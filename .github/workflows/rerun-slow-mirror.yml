@@ -79,7 +79,17 @@ jobs:
               echo "job $id ($name): failed for another reason"
             fi
           done <<< "$jobs"
+          # A run whose failed jobs already run again, rerun by hand or by an
+          # earlier attempt of this workflow, refuses the request with the
+          # message below; its jobs run again all the same. Any other refusal
+          # fails the step.
           if [ "$slow" = yes ]; then
-            gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs"
-            echo "run $RUN: failed jobs rerun"
+            if out=$(gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs" 2>&1); then
+              echo "run $RUN: failed jobs rerun"
+            elif grep -qF 'This workflow is already running' <<< "$out"; then
+              echo "run $RUN: its failed jobs already run again"
+            else
+              echo "$out"
+              exit 1
+            fi
           fi

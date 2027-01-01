@@ -207,8 +207,8 @@ CREATE AGGREGATE setUnion(jsonb) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE setUnion(jsonbset) (
@@ -218,8 +218,8 @@ CREATE AGGREGATE setUnion(jsonbset) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 

@@ -88,7 +88,7 @@ trgeometry_space_boxes(const Temporal *temp, double xsize, double ysize,
     return NULL;
 
   return tspatial_space_time_boxes(temp, xsize, ysize, zsize, NULL, sorigin,
-    0, bitmatrix, border_inc, &trgeometry_restrict_stbox, count);
+    0, bitmatrix, border_inc, NULL, &trgeometry_restrict_stbox, count);
 }
 
 /**
@@ -101,20 +101,24 @@ trgeometry_space_boxes(const Temporal *temp, double xsize, double ysize,
  * @param[in] torigin Origin of the temporal grid
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Trgeometry_time_boxes()
  */
 STBox *
 trgeometry_time_boxes(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin, bool bitmatrix, bool border_inc, int *count)
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
+  int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   return tspatial_space_time_boxes(temp, 0.0, 0.0, 0.0, duration, NULL,
-    torigin, bitmatrix, border_inc, &trgeometry_restrict_stbox, count);
+    torigin, bitmatrix, border_inc, zone, &trgeometry_restrict_stbox,
+    count);
 }
 
 /**
@@ -131,13 +135,15 @@ trgeometry_time_boxes(const Temporal *temp, const Interval *duration,
  * @param[in] torigin Origin of the temporal grid
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Trgeometry_space_time_boxes()
  */
 STBox *
 trgeometry_space_time_boxes(const Temporal *temp, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool bitmatrix, bool border_inc, int *count)
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
+  int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -148,11 +154,13 @@ trgeometry_space_time_boxes(const Temporal *temp, double xsize, double ysize,
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8))
     return NULL;
 
   return tspatial_space_time_boxes(temp, xsize, ysize, zsize, duration,
-    sorigin, torigin, bitmatrix, border_inc, &trgeometry_restrict_stbox, count);
+    sorigin, torigin, bitmatrix, border_inc, zone, &trgeometry_restrict_stbox,
+    count);
 }
 
 /*****************************************************************************/

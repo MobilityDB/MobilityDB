@@ -43,7 +43,7 @@
 #include "utils/formatting.h"
 #include "catalog/pg_collation_d.h"
 #include <pgtypes.h>
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
 /* all the options of interest for regex functions */
 typedef struct pg_re_flags

@@ -141,7 +141,7 @@ main(void)
     else
       printf("OK: pair %zu: teq %s, ever_eq %d\n", i + 1, out, ever);
     count++;
-    free(out); free(res); free(t1); free(t2);
+    meos_free(out); meos_free(res); meos_free(t1); meos_free(t2);
   }
 
   meos_finalize();

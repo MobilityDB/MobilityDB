@@ -116,6 +116,17 @@ SELECT tgeogpoint 'SRID=7844;{[Point(1 1)@2001-01-01 08:00:00],[SRID=4269;Point(
 SELECT format_type(oid, -1) FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
 SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'Instant','PointZ','5676']))
 FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+-- Each modifier is written, whichever others the column leaves open
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring 'SequenceSet','Point','4326']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring 'Sequence','5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring '5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring 'Sequence']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+SELECT format_type(oid, tgeogpoint_typmod_in(ARRAY[cstring 'Instant']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeogpoint') t;
 /* Errors */
 SELECT tgeometry_typmod_in(ARRAY[cstring 'Instant', NULL,'5676']);
 SELECT tgeometry_typmod_in(ARRAY[[cstring 'Instant'],[cstring 'PointZ'],[cstring '5676']]);
@@ -384,6 +395,15 @@ SELECT asEWKT(tgeogpoint(ST_Point(1,1), tstzspan '[2012-01-01, 2012-01-03]', 'st
 -- NULL
 SELECT asEWKT(tgeompoint(NULL, tstzspan '[2012-01-01, 2012-01-03]'));
 SELECT asEWKT(tgeogpoint(NULL, tstzspan '[2012-01-01, 2012-01-03]'));
+/* Errors: the M coordinate states the time in the conversion to a geometry */
+SELECT tgeompoint(geometry 'Point M(0 0 5)', timestamptz '2001-01-01');
+SELECT tgeompoint(geometry 'Point M(0 0 5)', tstzset '{2001-01-01, 2001-01-02}');
+SELECT tgeompoint(geometry 'Point M(0 0 5)', tstzspan '[2001-01-01, 2001-01-02]');
+SELECT tgeogpoint(geography 'Point ZM(0 0 1 5)', tstzspanset '{[2001-01-01, 2001-01-02]}');
+-- The M of the geometry an operation is given is not read
+SELECT eDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]', geometry 'Point M(5 1 7)', 1),
+  aDwithin(tgeompoint '[Point(0 0 1)@2001-01-01, Point(10 0 1)@2001-01-02]', geometry 'Point ZM(5 1 1 7)', 1);
+SELECT tIntersects(tgeogpoint 'Point(5 0)@2001-01-01', geography 'Point M(5 0 7)'), eIntersects(tgeogpoint 'Point(5 0)@2001-01-01', geography 'Point M(5 0 7)'), tDistance(tgeompoint 'Point(5 0)@2001-01-01', geometry 'Point M(5 3 7)');
 
 SELECT asEWKT(tgeompoint(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}'));
 SELECT asEWKT(tgeogpoint(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}'));
@@ -562,6 +582,9 @@ SELECT asText(appendInstant(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-
 SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', tgeompoint 'Point(3 3)@2001-01-02'));
 SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', tgeompoint 'Point(3 3 3)@2001-01-03'));
 SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', tgeompoint 'SRID=5676;Point(3 3)@2001-01-03'));
+-- An instant at an excluded end takes its place, and an excluded start stays excluded
+SELECT asText(appendInstant(tgeogpoint '[Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
+SELECT asText(appendInstant(tgeogpoint '(Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
 
 -------------------------------------------------------------------------------
 
@@ -1253,6 +1276,11 @@ SELECT st_astext(valueAtTimestamp(tgeogpoint '{[Point(1.5 1.5)@2001-01-01, Point
 SELECT st_astext(valueAtTimestamp(tgeogpoint '[Point(0 88)@2001-01-01, Point(180 88)@2001-01-03]', timestamptz '2001-01-02 12:00'), 6);
 -- A geodetic trajectory a few centimetres from the pole keeps its distance to the pole
 SELECT st_astext(valueAtTimestamp(tgeogpoint '[Point(0 89.999999)@2001-01-01, Point(0 89.9999999)@2001-01-03]', timestamptz '2001-01-02'), 8);
+-- A path that starts next to a pole runs along the meridian of its other end
+SELECT ST_AsText(valueAtTimestamp(tgeogpoint '[Point(0 89.99999999999999)@2001-01-01, Point(90 0)@2001-01-03]', timestamptz '2001-01-02'), 6);
+SELECT ST_AsText(valueAtTimestamp(tgeogpoint '[Point(90 0)@2001-01-01, Point(0 89.99999999999999)@2001-01-03]', timestamptz '2001-01-02'), 6);
+SELECT ST_AsText(valueAtTimestamp(tgeogpoint '[Point(0 -89.99999999999999)@2001-01-01, Point(90 0)@2001-01-03]', timestamptz '2001-01-02'), 6);
+SELECT ST_AsText(valueAtTimestamp(tgeogpoint '[Point(0 90)@2001-01-01, Point(90 0)@2001-01-03]', timestamptz '2001-01-02'), 6);
 -- A geodetic trajectory leaving the pole runs along the meridian of its end,
 -- whichever longitude states the pole; one between two positions of a
 -- meridian keeps that longitude, one between two positions of the equator
@@ -1687,5 +1715,27 @@ WITH s(temp) AS (
     stbox 'STBOX X((0.75,0),(3,2))') )
 SELECT numInstants(temp), asBinary(tgeompointFromBinary(asBinary(temp))) = asBinary(temp)
 FROM s;
+
+-------------------------------------------------------------------------------
+
+-- Values stored compressed out of line, of which only the header is read
+
+-- A long sequence, and a sequence set made of two of them
+CREATE TEMP TABLE tbl_tgeompoint_toast(k int, temp tgeompoint);
+INSERT INTO tbl_tgeompoint_toast
+SELECT 1, tgeompointSeq(array_agg(tgeompoint(ST_Point((i * i) % 97, i % 7, 5676),
+  timestamptz '2001-01-01' + i * interval '1 minute') ORDER BY i))
+FROM generate_series(1, 5000) i;
+INSERT INTO tbl_tgeompoint_toast
+SELECT 2, merge(temp, shiftTime(temp, interval '10 days'))
+FROM tbl_tgeompoint_toast WHERE k = 1;
+SELECT k, pg_column_compression(temp) IS NOT NULL FROM tbl_tgeompoint_toast ORDER BY k;
+
+-- Call each function that uses temporal_slice, so that the tests fail if one
+-- of them reads past the header
+SELECT k, SRID(temp) FROM tbl_tgeompoint_toast ORDER BY k;
+SELECT k, stbox(temp) FROM tbl_tgeompoint_toast ORDER BY k;
+SELECT extent(temp) FROM tbl_tgeompoint_toast;
+DROP TABLE tbl_tgeompoint_toast;
 
 -------------------------------------------------------------------------------

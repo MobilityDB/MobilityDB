@@ -76,7 +76,7 @@ check(const char *span, int weekdays, const char *expected)
       expected ? expected : "an error");
     failures++;
   }
-  free(s); free(res); free(out);
+  meos_free(s); meos_free(res); meos_free(out);
   errors = 0;
   meos_errno_reset();
 }
@@ -87,7 +87,7 @@ count(const Span *s, int weekdays)
 {
   Set *res = datespan_weekdays(s, weekdays);
   int result = res ? set_num_values(res) : 0;
-  free(res);
+  meos_free(res);
   return result;
 }
 
@@ -152,7 +152,7 @@ main(void)
       failures++;
     }
   }
-  free(year);
+  meos_free(year);
 
   printf("%d of %d case(s) failed\n", failures, cases);
   meos_finalize();

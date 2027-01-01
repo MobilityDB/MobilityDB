@@ -29,8 +29,8 @@
 #include "utils/varlena.h"
 
 #include "pgtypes.h"
-#include "../../meos/include/meos_error.h"
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_error.h"
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
 /*****************************************************************************/
 
@@ -284,6 +284,22 @@ JsonbValueToJsonb(const JsonbValue *val)
     memcpy(VARDATA(out), val->val.binary.data, val->val.binary.len);
   }
   return out;
+}
+
+/**
+ * @brief Return the JSONB value of a JSONB value in memory, the last step of an
+ * operation that builds one (MEOS)
+ * @details The containers the operation built are in the list of the values to
+ * free, which no later operation needs once the value is converted. Emptying the
+ * list here frees them as #json_reset_tofree does after a parsing, so that a
+ * sequence of operations holds the memory of one
+ */
+Jsonb *
+jsonb_from_state(const JsonbValue *val)
+{
+  Jsonb *result = JsonbValueToJsonb(val);
+  json_reset_tofree();
+  return result;
 }
 
 /*

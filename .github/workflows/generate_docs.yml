@@ -37,22 +37,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y dblatex dbtoepub xsltproc texlive-lang-spanish
 
+      # State in the style sheets of the manual where those of DocBook are, as
+      # doc/CMakeLists.txt does
+      - name: Configure the style sheets
+        run: |
+          cd doc
+          sed -i "s|@DOCBOOK_XSL@|/usr/share/xml/docbook/stylesheet/docbook-xsl|" html.xsl epub.xsl
+
       # generate the documentation files
       - name: Generate English documentation
         run: |
           cd doc
-          dblatex -s texstyle.sty -o mobilitydb-manual.pdf mobilitydb-manual.xml
-          # EPUB 3, whose HTML5 content keeps the @start attribute a continued
-          # list needs. The EPUB 2 content is XHTML 1.1, which has no @start,
-          # so a list carrying continuation="continues" restarts its numbering.
-          dbtoepub -s /usr/share/xml/docbook/stylesheet/docbook-xsl/epub3/chunk.xsl -o mobilitydb-manual.epub mobilitydb-manual.xml
-          xsltproc --stringparam html.stylesheet "docbook.css" --stringparam chunker.output.encoding "UTF-8" --xinclude -o index.html /usr/share/xml/docbook/stylesheet/docbook-xsl/html/chunk.xsl mobilitydb-manual.xml
+          dblatex -s texstyle.sty -p dblatex.xsl -o mobilitydb-manual.pdf mobilitydb-manual.xml
+          dbtoepub -c docbook.css -s epub.xsl -o mobilitydb-manual.epub mobilitydb-manual.xml
+          xsltproc --stringparam html.stylesheet "docbook.css" --xinclude -o index.html html.xsl mobilitydb-manual.xml
 
       # generate the documentation files
       - name: Generate Spanish documentation
         run: |
           cd doc
-          dblatex -s texstyle.sty -o es/mobilitydb-manual.pdf es/mobilitydb-manual.xml
+          dblatex -s texstyle.sty -p dblatex.xsl -o es/mobilitydb-manual.pdf es/mobilitydb-manual.xml
           # The Spanish chapters reach the figures as ../images, which an .epub
           # container has no way to express, so the packager drops every figure.
           # Build the .epub from a tree where the figures sit beside the
@@ -62,9 +66,9 @@ jobs:
           cp es/*.xml epub-es/
           cp -r images epub-es/images
           sed -i 's|\.\./images/|images/|g' epub-es/*.xml
-          dbtoepub -s /usr/share/xml/docbook/stylesheet/docbook-xsl/epub3/chunk.xsl -o es/mobilitydb-manual.epub epub-es/mobilitydb-manual.xml
+          dbtoepub -c docbook.css -s epub.xsl -o es/mobilitydb-manual.epub epub-es/mobilitydb-manual.xml
           rm -rf epub-es
-          xsltproc --stringparam html.stylesheet "docbook.css" --stringparam chunker.output.encoding "UTF-8" --xinclude -o es/index.html /usr/share/xml/docbook/stylesheet/docbook-xsl/html/chunk.xsl es/mobilitydb-manual.xml
+          xsltproc --stringparam html.stylesheet "docbook.css" --xinclude -o es/index.html html.xsl es/mobilitydb-manual.xml
           cp docbook.css es/
 
       # store the documentation files
@@ -92,9 +96,12 @@ jobs:
     # Serialize gh-pages deploys across both doc workflows: each merge to
     # master triggers a doc build, and two concurrent runs pushing to the
     # shared gh-pages branch make the loser fail non-fast-forward. A common
-    # concurrency group makes the deploy jobs run one at a time.
+    # concurrency group makes the deploy jobs run one at a time, and its queue
+    # keeps every waiting deploy: by default a new one cancels the one waiting,
+    # whose documentation is then not published.
     concurrency:
       group: gh-pages-deploy
+      queue: max
       cancel-in-progress: false
 
     steps:
@@ -110,11 +117,26 @@ jobs:
           name: doc-files
           path: docs-temp
 
-      # Rename the directory to branch name
+      # Rename the directory to branch name. The runs of two merges may end in
+      # the other order, so the directory states the commit it is built from,
+      # and the run of an earlier commit leaves that of a later one in place.
       - name: Rename the directory to branch name
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIR: ${{ github.ref_name }}
         run: |
-          rm -rf ${{ github.ref_name }}
-          mv docs-temp ${{ github.ref_name }}
+          published=$(cat "$DIR/commit.txt" 2> /dev/null || true)
+          if [ -n "$published" ]; then
+            order=$(gh api "repos/$GITHUB_REPOSITORY/compare/$published...$GITHUB_SHA" --jq .status || true)
+            if [ "$order" = behind ]; then
+              echo "$DIR is built from $published, later than $GITHUB_SHA"
+              rm -rf docs-temp
+              exit 0
+            fi
+          fi
+          rm -rf "$DIR"
+          mv docs-temp "$DIR"
+          echo "$GITHUB_SHA" > "$DIR/commit.txt"
 
       # add, commit and push to gh-pages
       - name: Commit changes

@@ -368,6 +368,26 @@ Dateset_origins(PG_FUNCTION_ARGS)
   PG_RETURN_SET_P(result);
 }
 
+PGDLLEXPORT Datum Dateset_origins_interval(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Dateset_origins_interval);
+/**
+ * @ingroup mobilitydb_setspan_conversion
+ * @brief Return the instants at which the clock of a time zone reads a local
+ * time on the days of a date set
+ * @sqlfn origins()
+ */
+Datum
+Dateset_origins_interval(PG_FUNCTION_ARGS)
+{
+  Set *s = PG_GETARG_SET_P(0);
+  text *zone = PG_GETARG_TEXT_P(1);
+  Interval *local = PG_GETARG_INTERVAL_P(2);
+  Set *result = dateset_origins_interval(s, zone, local);
+  PG_FREE_IF_COPY(s, 0);
+  PG_FREE_IF_COPY(zone, 1);
+  PG_RETURN_SET_P(result);
+}
+
 PGDLLEXPORT Datum Tstzset_to_dateset(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Tstzset_to_dateset);
 /**

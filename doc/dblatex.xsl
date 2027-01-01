@@ -22,7 +22,9 @@
 </xsl:template>
 
 <!-- Monospaced inline text states an apostrophe upright, as a listing already does, and not as
-     the right single quotation mark that the typewriter text font gives it -->
+     the right single quotation mark that the typewriter text font gives it. A dotted name of
+     four parts or more, such as a class with its package, may break after each of its dots,
+     since LaTeX has no other place to break it. -->
 <xsl:template name="inline.monoseq">
   <xsl:param name="content">
     <xsl:apply-templates/>
@@ -37,7 +39,20 @@
       <xsl:call-template name="scape-replace">
         <xsl:with-param name="from">'</xsl:with-param>
         <xsl:with-param name="to">\textquotesingle{}</xsl:with-param>
-        <xsl:with-param name="string" select="$content"/>
+        <xsl:with-param name="string">
+          <xsl:choose>
+            <xsl:when test="string-length($content) - string-length(translate($content, '.', '')) &gt; 2">
+              <xsl:call-template name="scape-replace">
+                <xsl:with-param name="from">.</xsl:with-param>
+                <xsl:with-param name="to">.\allowbreak{}</xsl:with-param>
+                <xsl:with-param name="string" select="$content"/>
+              </xsl:call-template>
+            </xsl:when>
+            <xsl:otherwise>
+              <xsl:value-of select="$content"/>
+            </xsl:otherwise>
+          </xsl:choose>
+        </xsl:with-param>
       </xsl:call-template>
     </xsl:with-param>
   </xsl:call-template>

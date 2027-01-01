@@ -85,49 +85,49 @@ int main(void)
   numeric_result = float4_to_numeric(float4_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("float4_to_numeric(%f): %s\n", float4_in, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric float8_to_numeric(double num); */
   numeric_result = float8_to_numeric(float8_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("float8_to_numeric(%lf): %s\n", float8_in, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric int16_to_numeric(int16_t num); */
   numeric_result = int16_to_numeric(int16_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("int16_to_numeric(%d): %s\n", int16_in, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric int64_to_numeric(int64_t num); */
   numeric_result = int64_to_numeric(int64_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("int64_to_numeric(%" PRId64 "): %s\n", int64_in, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric(Numeric num, int32_t typmod); */
   numeric_result = numeric(num1_in, -1);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric(%s, -1): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_abs(Numeric num); */
   numeric_result = numeric_abs(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_abs(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_add(Numeric num1, Numeric num2); */
   numeric_result = numeric_add(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_add(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_ceil(Numeric num); */
   numeric_result = numeric_ceil(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_ceil(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* int32_t numeric_cmp(Numeric num1, Numeric num2); */
   int32_result = numeric_cmp(num1_in, num2_in);
@@ -137,19 +137,19 @@ int main(void)
   numeric_result = numeric_copy(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_copy(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_div(Numeric num1, Numeric num2); */
   numeric_result = numeric_div(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_div(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_div_trunc(Numeric num1, Numeric num2); */
   numeric_result = numeric_div_trunc(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_div_trunc(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* bool numeric_eq(Numeric num1, Numeric num2); */
   bool_result = numeric_eq(num1_in, num2_in);
@@ -159,25 +159,25 @@ int main(void)
   numeric_result = numeric_exp(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_exp(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_fac(int64_t num); */
   numeric_result = numeric_fac(int64_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_fac(%" PRId64 "): %s\n", int64_in, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_floor(Numeric num); */
   numeric_result = numeric_floor(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_floor(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_gcd(Numeric num1, Numeric num2); */
   numeric_result = numeric_gcd(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_gcd(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* bool numeric_ge(Numeric num1, Numeric num2); */
   bool_result = numeric_ge(num1_in, num2_in);
@@ -199,19 +199,19 @@ int main(void)
   numeric_result = numeric_inc(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_inc(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_larger(Numeric num1, Numeric num2); */
   numeric_result = numeric_larger(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_larger(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_lcm(Numeric num1, Numeric num2); */
   numeric_result = numeric_lcm(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_lcm(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* bool numeric_le(Numeric num1, Numeric num2); */
   bool_result = numeric_le(num1_in, num2_in);
@@ -221,13 +221,13 @@ int main(void)
   numeric_result = numeric_ln(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_ln(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_log(Numeric num1, Numeric num2); */
   numeric_result = numeric_log(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_log(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* bool numeric_lt(Numeric num1, Numeric num2); */
   bool_result = numeric_lt(num1_in, num2_in);
@@ -241,19 +241,19 @@ int main(void)
   numeric_result = numeric_minus(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_minus(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_mod(Numeric num1, Numeric num2); */
   numeric_result = numeric_mod(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_mod(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_mul(Numeric num1, Numeric num2); */
   numeric_result = numeric_mul(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_mul(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
   
   /* bool numeric_ne(Numeric num1, Numeric num2); */
   bool_result = numeric_ne(num1_in, num2_in);
@@ -263,13 +263,13 @@ int main(void)
   numeric_result = numeric_pow(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_pow(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_round(Numeric num, int32_t scale); */
   numeric_result = numeric_round(num1_in, 2);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_round(%s, 2): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* int32_t numeric_scale(Numeric num); */
   int32_result = numeric_scale(num1_in);
@@ -279,19 +279,19 @@ int main(void)
   numeric_result = numeric_sign(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_sign(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_smaller(Numeric num1, Numeric num2); */
   numeric_result = numeric_smaller(num1_in, num2_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_smaller(%s, %s): %s\n", num1_out, num2_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_sqrt(Numeric num); */
   numeric_result = numeric_sqrt(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_sqrt(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* float numeric_to_float4(Numeric num); */
   float4_result = numeric_to_float4(num1_in);
@@ -317,25 +317,25 @@ int main(void)
   numeric_result = numeric_trim_scale(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_trim_scale(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_trunc(Numeric num, int32_t scale); */
   numeric_result = numeric_trunc(num1_in, 2);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_trunc(%s, 2): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_uminus(Numeric num); */
   numeric_result = numeric_uminus(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_uminus(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* Numeric numeric_uplus(Numeric num); */
   numeric_result = numeric_uplus(num1_in);
   char_result = numeric_out(numeric_result, &size_out);
   printf("numeric_uplus(%s): %s\n", num1_out, char_result);
-  free(numeric_result); free(char_result);
+  meos_free(numeric_result); meos_free(char_result);
 
   /* int32_t numeric_width_bucket(Numeric operand, Numeric bound1, Numeric bound2, int32_t count); */
   Numeric bound1 = numeric_in("1", -1);
@@ -344,14 +344,14 @@ int main(void)
   char *bound2_out = numeric_out(bound2, &size_out);
   int32_result = numeric_width_bucket(num1_in, bound1, bound2, int32_in);
   printf("numeric_width_bucket(%s, %s, %s, %d): %u\n", num1_out, bound1_out, bound2_out, int32_in, int32_result);
-  free(bound1); free(bound2);
-  free(bound1_out); free(bound2_out);
+  meos_free(bound1); meos_free(bound2);
+  meos_free(bound1_out); meos_free(bound2_out);
 
   printf("****************************************************************\n");
 
   /* Clean up */
-  free(num1_in); free(num2_in);
-  free(num1_out); free(num2_out);
+  meos_free(num1_in); meos_free(num2_in);
+  meos_free(num1_out); meos_free(num2_out);
 
   /* Finalize MEOS */
   meos_finalize();

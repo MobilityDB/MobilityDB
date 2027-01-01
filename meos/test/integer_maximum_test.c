@@ -67,7 +67,7 @@ intmaxcheck_report(const char *what, Temporal *result, bool expect_error)
       "an answer and no error");
     failures++;
   }
-  free(result);
+  meos_free(result);
   meos_errno_reset();
 }
 
@@ -78,7 +78,7 @@ intmaxcheck_tsum(const char *str1, const char *str2)
   Temporal *temp1 = tint_in(str1), *temp2 = tint_in(str2);
   SkipList *state = tint_tsum_transfn(NULL, temp1);
   state = tint_tsum_transfn(state, temp2);
-  free(temp1); free(temp2);
+  meos_free(temp1); meos_free(temp2);
   return state ? temporal_tagg_finalfn(state) : NULL;
 }
 
@@ -122,22 +122,22 @@ int main(void)
     tint_shift_value(ss, 1), true);
   intmaxcheck_report("sequence shifted below INT_MAX",
     tint_shift_value(low, 1), false);
-  free(seq); free(ss); free(low);
+  meos_free(seq); meos_free(ss); meos_free(low);
 
   Temporal *inst = tint_in("2147483646@2001-01-01");
   intmaxcheck_report("instant shifted to INT_MAX", tint_shift_value(inst, 1),
     true);
   intmaxcheck_report("instant shifted below INT_MAX",
     tint_shift_value(inst, -1), false);
-  free(inst);
+  meos_free(inst);
 
   Temporal *delta = tint_in("[-1@2001-01-01, 2147483646@2001-01-02, 0@2001-01-03]");
   intmaxcheck_report("delta reaching INT_MAX", tnumber_delta_value(delta),
     true);
-  free(delta);
+  meos_free(delta);
   delta = tint_in("[0@2001-01-01, 2147483646@2001-01-02, 0@2001-01-03]");
   intmaxcheck_report("delta below INT_MAX", tnumber_delta_value(delta), false);
-  free(delta);
+  meos_free(delta);
 
   intmaxcheck_report("tsum reaching INT_MAX",
     intmaxcheck_tsum("[2147483646@2001-01-01, 0@2001-01-02]",

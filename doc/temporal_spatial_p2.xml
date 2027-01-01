@@ -7,7 +7,9 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="tgeo_p2">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="tgeo_p2">
 	<title>Temporal Geometry Types (Part 2)</title>
 
 	<sect1 xml:id="tgeo_restrictions">
@@ -17,13 +19,13 @@
 				<indexterm significance="normal"><primary><varname>atGeometry</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusGeometry</varname></primary></indexterm>
 				<para>Restrict to (the complement of) a geometry &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atGeometry(tgeom,geometry) → tgeom
 minusGeometry(tgeom,geometry) → tgeom
 </programlisting>
 				<para>A geometry without Z is read in 2D, and the result preserves the Z dimension of the temporal point, if it exists. A geometry with Z is read in 2D by a temporal value without Z, and in 3D by a temporal point with Z in step or discrete interpolation, each of its positions meeting the geometry where the exact 3D intersection of the two holds, as in <varname>tIntersects</varname>. A temporal point with Z in linear interpolation, and a temporal geometry other than a point with Z, are not yet supported against a geometry with Z.</para>
 				<para>A geodetic point is restricted to a <varname>geography</varname>, which must be a polygon or a multipolygon, and the computation is done on the sphere: the point travels the great circle between two positions and the region is bounded by the great circles through its own vertices, so the trip enters and leaves where those paths cross. The difference grows with latitude, a trip along a parallel standing well to the north of it.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atGeometry(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04)',
   geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))'));
 -- {"[POINT(1 1)@2001-01-02, POINT(2 2)@2001-01-03]"}
@@ -37,7 +39,7 @@ SELECT asText(atGeometry(tgeometry 'Linestring(1 1,10 1)@2001-01-01',
   'Polygon((0 0,0 5,5 5,5 0,0 0))'));
 -- LINESTRING(1 1,5 1)@2001-01-01
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(minusGeometry(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04)',
   geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))'));
 /* {[POINT(0 0)@2001-01-01, POINT(1 1)@2001-01-02), (POINT(2 2)@2001-01-03,
@@ -52,12 +54,17 @@ SELECT asText(minusGeometry(tgeompoint '[Point(1 1 1)@2001-01-01, Point(3 1 1)@2
 SELECT asText(minusGeometry(tgeometry 'Linestring(1 1,10 1)@2001-01-01',
   'Polygon((0 0,0 5,5 5,5 0,0 0))'));
 -- LINESTRING(5 1,10 1)@2001-01-01
+SELECT asText(minusGeometry(tgeometry '[Linestring(1 1,10 1)@2001-01-01,
+  Linestring(1 1,4 1)@2001-01-02, Linestring(2 1,8 1)@2001-01-03]',
+  'Polygon((0 0,0 5,5 5,5 0,0 0))'));
+/* {[LINESTRING(5 1,10 1)@2001-01-01, LINESTRING(5 1,10 1)@2001-01-02),
+   [LINESTRING(5 1,8 1)@2001-01-03]} */
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-170 65)@2001-01-01,
   Point(-100 65)@2001-01-03]',
   geography 'SRID=4326;Polygon((-150 60,-150 70,-120 70,-120 60,-150 60))'), 6);
-/* {[POINT(-150 68.423603)@2001-01-01 14:39:22.550164,
+/* {[POINT(-150 68.423603)@2001-01-01 14:39:22.550165,
    POINT(-120 68.423603)@2001-01-02 09:20:37.449835]} */
 </programlisting>
 			</listitem>
@@ -66,20 +73,20 @@ SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-170 65)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>atStbox</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusStbox</varname></primary></indexterm>
 				<para>Restrict to (the complement of) an <varname>stbox</varname> &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atStbox(tgeom,stbox,borderInc boolean=true) → tgeompoint
 minusStbox(tgeom,stbox,borderInc boolean=true) → tgeompoint
 </programlisting>
 				<para>The third optional argument is used for multidimensional tiling (see <xref linkend="ttype_tiling"/>) to exclude the upper border of the tiles when a temporal value is split in multiple tiles, so that all fragments of the temporal geometry are exclusive.</para>
 				<para>A temporal point is restricted in 3D. The Z dimension is taken into account only when both the temporal point and the box have it, see <xref linkend="tgeo_different_dimensions"/>, and the result preserves the Z dimension of the temporal point. The body of a temporal geometry is instead clipped in 2D: a box holding coordinates refuses a temporal geometry having Z dimension, while a box holding only a period restricts it in time as for any other temporal type. The restriction of a <varname>tgeography</varname> to a spatiotemporal box is not implemented.</para>
 				<para>A geodetic temporal point travels the great circle between two positions, and the box holds it where that circle enters and leaves the box: a trip from <varname>Point(10 60)</varname> to <varname>Point(50 60)</varname> reaches latitude 61.518762, and a trip across the antimeridian sweeps the longitudes the short way round. Two boxes meeting at a crossing state the same instant for it, so the pieces of a trip hold the period of the trip and its positions.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atStbox(tgeogpoint '[Point(10 60)@2001-01-01, Point(50 60)@2001-01-02]',
   stbox 'SRID=4326;GEODSTBOX X((0 55),(60 61))', false), 6);
 /* {[POINT(10 60)@2001-01-01, POINT(18.168064 61)@2001-01-01 05:02:50.433397),
    [POINT(41.831936 61)@2001-01-01 18:57:09.566602, POINT(50 60)@2001-01-02]} */
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atStbox(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04)',
   stbox 'STBOX XT(((0,0),(2,2)),[2001-01-02, 2001-01-04])'));
 -- {[POINT(1 1)@2001-01-02, POINT(2 2)@2001-01-03]}
@@ -92,7 +99,7 @@ SELECT asText(atStbox(tgeometry '[Point(1 1)@2001-01-01, Linestring(1 1,3 3)@200
 -- {[LINESTRING(2 2,3 3)@2001-01-03, POINT(2 2)@2001-01-04, POINT(3 3)@2001-01-09]}
 </programlisting>
 
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(minusStbox(tgeompoint '[Point(1 1)@2001-01-01, Point(4 4)@2001-01-04)',
   stbox 'STBOX XT(((1,1),(2,2)),[2001-01-03,2001-01-04])'));
 -- {(POINT(2 2)@2001-01-02, POINT(3 3)@2001-01-03)}
@@ -112,12 +119,12 @@ SELECT asText(minusStbox(tgeometry '[Point(1 1)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>atElevation</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusElevation</varname></primary></indexterm>
 				<para>Restrict to (the complement of) an elevation span &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atElevation(tpoint,floatspan) → tpoint
 minusElevation(tpoint,floatspan) → tpoint
 </programlisting>
 				<para>The elevation of a temporal point is its Z coordinate, which runs linearly in time whether the point is planar or geodetic, so the periods the span admits are the same for both. The positions at the bounds of those periods are not: a geodetic point travels the great circle between two positions and reaches the elevation of a bound there rather than on the straight line in longitude and latitude.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT astext(atElevation(tgeompoint '[Point(1 1 1)@2001-01-01, Point(4 4 4)@2001-01-04,
   Point(1 1 1)@2001-01-07]', floatspan '[2,3]'));
 /* {[POINT Z (2 2 2)@2001-01-02, POINT Z (3 3 3)@2001-01-03],
@@ -129,7 +136,7 @@ SELECT astext(minusElevation(tgeompoint '[Point(1 1 1)@2001-01-01,
    POINT Z (3 3 3)@2001-01-05), (POINT Z (2 2 2)@2001-01-06,
    POINT Z (1 1 1)@2001-01-07]} */
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atElevation(tgeogpoint 'SRID=4326;[Point(1 1 1)@2001-01-01,
   Point(4 4 4)@2001-01-04, Point(1 1 1)@2001-01-07]', floatspan '[2,3]'), 6);
 /* {[POINT Z (1.998577 2.00071 2)@2001-01-02, POINT Z (2.998373 3.000812 3)@2001-01-03],
@@ -146,12 +153,12 @@ SELECT asText(atElevation(tgeogpoint 'SRID=4326;[Point(1 1 1)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>SRID</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>setSRID</varname></primary></indexterm>
 				<para>Return or set the spatial reference identifier &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 SRID(tspatial) → integer
 setSRID(tspatial,integer) → tspatial
 </programlisting>
 <para>The SRID is set as <link linkend="geo_srid"><varname>setSRID</varname></link> sets it on a geometry, an SRID beyond the reserved range being folded into it, and the values and the bounding box take that one SRID. The invalid SRID is refused, and a negative SRID is set as the unknown SRID 0, as on a geometry.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT SRID(tgeompoint 'Point(0 0)@2001-01-01');
 -- 0
 SELECT asEWKT(setSRID(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02)', 4326));
@@ -163,7 +170,7 @@ SELECT asEWKT(setSRID(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02)
 				<indexterm significance="normal"><primary><varname>transform</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>transformPipeline</varname></primary></indexterm>
 				<para>Transform to a spatial reference identifier &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 transform(tspatial,integer) → tspatial
 transformPipeline(tspatial,pipeline text,srid integer,
   is_forward boolean=true) → tspatial
@@ -175,14 +182,14 @@ transformPipeline(geo,pipeline text,srid integer,
 				<para>The <varname>transformPipeline</varname> function specifies the transformation with a defined coordinate transformation pipeline represented with the following string format:</para>
 				<para><varname>urn:ogc:def:coordinateOperation:AUTHORITY::CODE</varname></para>
 				<para>The SRID of the input temporal point is ignored, and the SRID of the output temporal point will be set to zero unless a value is provided via the optional <varname>srid</varname> parameter. As stated by the last parameter, the pipeline is executed by default in a forward direction; by setting the parameter to false, the pipeline is executed in the inverse direction.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(transform(tgeompoint 'SRID=4326;Point(4.35 50.85)@2001-01-01', 3812));
 -- SRID=3812;POINT(648679.018035303 671067.055638114)@2001-01-01
 SELECT ST_AsText(transformPipeline(geometry 'SRID=4326;Point(2 49)',
   'urn:ogc:def:coordinateOperation:EPSG::16031'), 3);
 -- POINT(426857.988 5427937.523)
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH test(tgeo, pipeline) AS (
   SELECT tgeogpoint 'SRID=4326;{Point(4.3525 50.846667 100.0)@2001-01-01,
     Point(-0.1275 51.507222 100.0)@2001-01-02}',
@@ -199,7 +206,7 @@ SELECT asEWKT(transformPipeline(transformPipeline(tgeo, pipeline, 4326), pipelin
 	<sect1 xml:id="tgeo_different_dimensions">
 		<title>Operands of Different Dimensions</title>
 		<para><emphasis role="strong">An operation relating two spatial values reads only the dimensions both of them have.</emphasis> Two values with Z are read in 3D. If one of them has no Z, both are read in 2D, the Z of the other one is ignored, and neither an error nor a notice is raised. The order of the operands does not change the answer.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 -- A car with no Z and a plane above it are at the distance of the map
 SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]' |=|
   tgeompoint '[Point(0 0 10000)@2001-01-01, Point(10 0 10000)@2001-01-02]';
@@ -230,19 +237,69 @@ SELECT tgeompoint 'SRID=3857;Point(0 0)@2001-01-01' |=|
 				<para>A type with two dimensions, such as a temporal circular buffer or a temporal rigid geometry, reads the X and Y of a 3D operand of its distances, but two temporal rigid geometries of different dimensions raise an error, since the shadow in the plane of a body turning in three dimensions is not a rigid body. Its other relationships raise an error on an operand with Z.</para>
 			</listitem>
 			<listitem>
-				<para>A geography is measured on the surface of the earth: its Z is not read, whether or not the other operand has one.</para>
+				<para>Two geographies with Z are measured with their heights, as stated below. If one of them has no Z, both are measured on the surface of the earth.</para>
 			</listitem>
 			<listitem>
 				<para>Values in two spatial reference systems always raise an error, since their units are not comparable.</para>
 			</listitem>
 		</itemizedlist>
 		<para>Since the rule raises no error, a value that lacks its Z by mistake answers in 2D with no warning. The functions <link linkend="tgeo_force"><varname>force2D</varname> and <varname>force3D</varname></link> state the dimensions to read. A column declared with a Z dimension, such as <varname>tgeompoint(Sequence, PointZ)</varname>, accepts no value with no Z, so that a table cannot hold one.</para>
+		<para>A temporal geometry, a temporal geography, and a temporal point accept no value with an M dimension, whether it is read from text or from binary or given to a constructor. The time belongs to the temporal value, and it is the M dimension of the geometry a temporal value is converted to, as shown in <xref linkend="tgeo_conversions" />. A measure of the user is kept beside the value as a <varname>tfloat</varname>. A set of geometries or geographies, which has no time, accepts values with an M dimension. The distances, the relationships, and the restriction to a geometry do not read the M dimension of the geometry they are given.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', timestamptz '2001-01-01');
+-- ERROR:  The geometry cannot have M dimension
+SELECT asText(tgeometry(ST_Force2D(geometry 'Linestring M(0 0 5,1 1 6)'),
+  timestamptz '2001-01-01'));
+-- LINESTRING(0 0,1 1)@2001-01-01
+</programlisting>
+
+		<sect2 xml:id="tgeo_geography_height">
+			<title>The Height of a Geography</title>
+			<para>The Z of a geography is a height in meters. The distance between two positions with Z is the square root of <emphasis>s</emphasis><superscript>2</superscript> + <emphasis>h</emphasis><superscript>2</superscript>, where <emphasis>s</emphasis> is their distance on the surface of the earth and <emphasis>h</emphasis> the difference of their heights. The height along an edge of a line runs linearly from one end to the other. The distance between two geographies made of points and lines is the least one between their positions, and it decides the distance within and the intersection: two geographies with Z intersect where they share a position at one height.</para>
+				<programlisting language="sql" xml:space="preserve">
+-- Two positions at one place, 1000 meters apart in height
+SELECT distance(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)');
+-- 1000
+-- The distance on the surface
+SELECT distance(ST_Force2D(geometry 'Point Z(0 0 0)')::geography,
+  geography 'Point Z(0 0 1000)');
+-- 0
+-- A route and another one 200 meters above it do not intersect
+SELECT intersects(geography 'Linestring Z(-1 0 100,1 0 100)',
+  geography 'Linestring Z(0 -1 300,0 1 300)');
+-- f
+-- Two sloping lines pass their crossing at one height
+SELECT intersects(geography 'Linestring Z(-1 0 0,1 0 100)',
+  geography 'Linestring Z(0 -1 100,0 1 0)');
+-- t
+</programlisting>
+			<itemizedlist>
+				<listitem>
+					<para><emphasis role="strong">This differs from PostGIS</emphasis>, whose <varname>ST_Distance</varname>, <varname>ST_DWithin</varname>, and <varname>ST_Intersects</varname> do not read the Z of a geography, although its <varname>ST_Length</varname> does. Dropping the Z of either argument gives the answer of PostGIS: the function <varname>force2D</varname> drops it from a temporal value, and <varname>ST_Force2D</varname> from a geography converted to a geometry and back.</para>
+				</listitem>
+				<listitem>
+					<para>The height of a temporal point runs linearly in time between two instants, as its position does along the great circle. The nearest approach, the temporal distance, the shortest line, the cumulative length, the speed, the similarity distances, and the ever, always, and temporal relationships read it in the same way, so that two flights crossing 300 meters apart in height have a nearest approach of 300 meters. The shortest line states the heights of its two ends.</para>
+				</listitem>
+				<listitem>
+					<para>The function <varname>tDwithin</varname> raises an error for a temporal point and a line that both have Z when the distance exceeds about 9500 kilometers. Dropping the Z of either argument answers on the surface at every distance.</para>
+				</listitem>
+				<listitem>
+					<para>A polygon states heights on its boundary and none inside, so the distance to a geography with a polygon is the one on the surface.</para>
+				</listitem>
+				<listitem>
+					<para>The closest positions of two lines are found on the sphere, to within 0.1 micrometers plus 10<superscript>-12</superscript> of the distance, and the distance between them is measured on the spheroid by default.</para>
+				</listitem>
+				<listitem>
+					<para>Whether two lines meet is decided with no tolerance. Lines that share a vertex, or that cross where one of them is level, at the middle of both, or on the equator and a meridian, are decided exactly. If the heights of two sloping lines agree at their crossing to every digit computed and nothing proves them equal, the functions <varname>intersects</varname>, <varname>disjoint</varname>, and <varname>dwithin</varname> with a distance of 0 raise an error rather than guess. A vertex shared by the two lines at the crossing states that they meet.</para>
+				</listitem>
+			</itemizedlist>
+		</sect2>
 	</sect1>
 
 	<sect1 xml:id="tgeo_empty_geometries">
 		<title>Empty Geometries</title>
 		<para><emphasis role="strong">An empty geometry is the empty set of points: it is nowhere.</emphasis> As in PostGIS, an operation gives it the answer the empty set gives, and neither an error nor a notice is raised, except where the geometry must be the position of a value.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 -- It meets nothing
 SELECT eIntersects(geometry 'Point empty',
   tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]');
@@ -288,12 +345,15 @@ SELECT tgeompoint(geometry 'Point empty', timestamptz '2001-01-01');
 			<listitem xml:id="tpoint_expandSpace">
 				<indexterm significance="normal"><primary><varname>expandSpace</varname></primary></indexterm>
 				<para>Return the spatiotemporal bounding box expanded in the spatial dimension by a float value &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<para>The value is in the units of the coordinates, or in metres for a geodetic box. A geodetic box expanded by a distance holds the longitude and the latitude of every position within that distance of a position of the box, and holds every longitude when it reaches a pole or the meridian at 180 degrees.</para>
+				<programlisting role="syntax" xml:space="preserve">
 expandSpace({spatial,tspatial},float) → stbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT expandSpace(geography 'Linestring(0 0,1 1)', 2);
--- SRID=4326;GEODSTBOX X((-2,-2),(3,3))
+				<programlisting language="sql" xml:space="preserve">
+SELECT round(expandSpace(geography 'Linestring(0 0,1 1)', 1000), 6);
+-- SRID=4326;GEODSTBOX X((-0.009045,-0.009044),(1.009045,1.009044))
+SELECT round(expandSpace(geography 'Point(179.999 0)', 1000), 6);
+-- SRID=4326;GEODSTBOX X((-180,-0.009044),(180,0.009044))
 SELECT expandSpace(tgeompoint 'Point(0 0)@2001-01-01', 2);
 -- STBOX XT(((-2,-2),(2,2)),[2001-01-01,2001-01-01])
 </programlisting>
@@ -309,13 +369,14 @@ SELECT expandSpace(tgeompoint 'Point(0 0)@2001-01-01', 2);
 			<listitem xml:id="tgeo_nearestApproachDistance">
 				<indexterm significance="normal"><primary><varname>|=|</varname></primary></indexterm>
 				<para>Return the smallest distance ever &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {geo,tgeo,stbox} |=| {geo,tgeo,stbox} → float
 nearestApproachDistance({geography,tgeog,stbox},{geography,tgeog,stbox},
   spheroid boolean=true) → float
 </programlisting>
+				<para>The nearest approach of two temporal geometry points with linear interpolation, in 2D or in 3D, is the smallest distance over continuous time, even where they are nearest each other between two microseconds.</para>
 				<para>For geographies, the operator computes on the WGS 84 spheroid, and the function <varname>nearestApproachDistance</varname> computes on the sphere, faster, if its last argument is false.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tgeompoint '[Point(0 0)@2001-01-02, Point(1 1)@2001-01-04,
   Point(0 0)@2001-01-06)' |=| geometry 'Linestring(2 2,2 1,3 1)';
 -- 1
@@ -339,7 +400,7 @@ SELECT round(nearestApproachDistance(
 </programlisting>
 				<para>The operator <varname>|=|</varname> can be used for doing nearest neighbor searches using a GiST or an SP-GiST index (see <xref linkend="ttype_indexing"/>). This operator corresponds to the PostGIS function <varname>ST_DistanceCPA</varname>, altough the latter requires both arguments to be a trajectory.</para>
 				<para>When one argument is a spatiotemporal box carrying a period, the distance is measured from the part of the temporal value inside that period, and the result is <varname>NULL</varname> when no part of it is. A box carrying no period measures the whole temporal value.</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT ST_DistanceCPA(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-03,
   Point(0 0 0)@2001-01-05)'::geometry,
   tgeompoint '[Point(2 0 0)@2001-01-02, Point(1 1 1)@2001-01-04,
@@ -351,13 +412,13 @@ SELECT ST_DistanceCPA(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01
 			<listitem xml:id="tgeo_nearestApproachInstant">
 				<indexterm significance="normal"><primary><varname>nearestApproachInstant</varname></primary></indexterm>
 				<para>Return the instant of the first temporal point at which the two arguments are at the nearest distance &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 nearestApproachInstant({geo,tgeo},{geo,tgeo}) → tgeo
 nearestApproachInstant({geography,tgeog},{geography,tgeog},spheroid boolean=true) → tgeog
 </programlisting>
 				<para>The function will only return the first instant that it finds if there are more than one. The resulting instant may be at an exclusive bound. For geographies, the closest points of each segment are located on the sphere and their distances are compared on the WGS 84 spheroid by default, as the PostGIS function <varname>ST_Distance</varname> measures a geography distance. If the last argument is false, they are compared on the sphere.</para>
 				<para>A nearest approach inside a segment is dated at the microsecond nearest to it, the instant at which the temporal distance states it.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(nearestApproachInstant(tgeompoint '(Point(1 1)@2001-01-01,
   Point(3 1)@2001-01-03]', geometry 'Linestring(1 3,2 2,3 3)'));
 -- POINT(2 1)@2001-01-02
@@ -379,7 +440,7 @@ SELECT asText(nearestApproachInstant(tgeogpoint '{Point(0 1)@2001-01-01,
 -- POINT(0.998 0)@2001-01-02
 </programlisting>
 				<para>Function <varname>nearestApproachInstant</varname> generalizes the PostGIS function <varname>ST_ClosestPointOfApproach</varname>. First, the latter function requires both arguments to be trajectories. Second, function <varname>nearestApproachInstant</varname> returns both the point and the timestamp of the nearest point of approach while the PostGIS function only provides the timestamp as shown next.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT to_timestamp(ST_ClosestPointOfApproach( tgeompoint '[Point(0 0 0)@2001-01-01,
   Point(1 1 1)@2001-01-03, Point(0 0 0)@2001-01-05)'::geometry,
   tgeompoint '[Point(2 0 0)@2001-01-02, Point(1 1 1)@2001-01-04,
@@ -391,12 +452,12 @@ SELECT to_timestamp(ST_ClosestPointOfApproach( tgeompoint '[Point(0 0 0)@2001-01
 			<listitem xml:id="tgeo_minDistance">
 				<indexterm significance="normal"><primary><varname>minDistance</varname></primary></indexterm>
 				<para>Return the minimum spatial distance between two sets of temporal geometries, ignoring time</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 minDistance(tgeo[],tgeo[]) → float
 minDistance(tgeog[],tgeog[],spheroid boolean=true) → float
 </programlisting>
 				<para>The distance is measured between the trajectories with time discarded, equal to <varname>ST_Distance</varname> of the trajectory of each argument, and the result is the minimum over every pair drawn from the two sets. Two values that follow the same path at different times are therefore at distance zero. The time-synchronous quantity, which compares two arguments only at the instants they share, is <link linkend="tgeo_nearestApproachDistance"><varname>nearestApproachDistance</varname></link>. A single pair is the one-element case. For geographies, the computation is done on the WGS 84 spheroid by default. If the last argument is false, a faster spherical calculation is used.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT minDistance(ARRAY[tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-03)',
   tgeompoint '[Point(5 5)@2001-01-01, Point(6 6)@2001-01-03)'],
   ARRAY[tgeompoint '[Point(0 1)@2001-01-01, Point(1 0)@2001-01-03)']);
@@ -411,12 +472,12 @@ SELECT round(minDistance(
 			<listitem xml:id="tgeo_shortestLine">
 				<indexterm significance="normal"><primary><varname>shortestLine</varname></primary></indexterm>
 				<para>Return the line connecting the nearest approach point &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shortestLine({geo,tgeo},{geo,tgeo}) → geo
 shortestLine({geography,tgeog},{geography,tgeog},spheroid boolean=true) → geography
 </programlisting>
 				<para>The function will only return the first line that it finds if there are more than one. For geographies, the line joins the points at the nearest approach instant, which the WGS 84 spheroid decides by default and the sphere if the last argument is false.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(shortestLine(tgeompoint '(Point(1 1)@2001-01-01, Point(3 1)@2001-01-03]',
   geometry 'Linestring(1 3,2 2,3 3)'));
 -- LINESTRING(2 1,2 2)
@@ -435,7 +496,7 @@ SELECT ST_AsText(shortestLine(tgeogpoint '{Point(0 1)@2001-01-01,
 -- LINESTRING(0.998 0,0 0)
 </programlisting>
 				<para>Function <varname>shortestLine</varname> can be used to obtain the result provided by the PostGIS function <varname>ST_CPAWithin</varname> when both arguments are trajectories as shown next.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_Length(shortestLine( tgeompoint '[Point(0 0 0)@2001-01-01,
   Point(1 1 1)@2001-01-03, Point(0 0 0)@2001-01-05)',
   tgeompoint '[Point(2 0 0)@2001-01-02, Point(1 1 1)@2001-01-04,
@@ -459,12 +520,12 @@ SELECT ST_CPAWithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-0
 			<listitem xml:id="tgeo_tdistance">
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Return the temporal distance &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {geo,tgeo} &lt;-&gt; {geo,tgeo} → tfloat
 tDistance({geography,tgeog},{geography,tgeog},spheroid boolean=true) → tfloat
 </programlisting>
 				<para>For geographies, the operator computes on the WGS 84 spheroid, and the function <varname>tDistance</varname> computes on the sphere, faster, if its last argument is false.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-03)' &lt;-&gt;
   geometry 'Point(0 1)';
 -- [1@2001-01-01, 0.707106781186548@2001-01-02, 1@2001-01-03)
@@ -496,14 +557,14 @@ SELECT round(tDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02
 				<para>An operation is available for geographies when it is defined on the ellipsoid. This is the case of the metric operations, such as the distance, the distance within, the length, the area, the azimuth, or the centroid, which are computed on the WGS 84 spheroid, or on the sphere, faster, when their argument <varname>spheroid</varname> is false. It is also the case of the intersection and the disjointness, since two geographies intersect when their distance is zero, and of a polygonal geography covering, containing or touching a temporal geography point, decided exactly on the degrees, its edges the shorter great-circle arcs between its vertices. It is not the case of the planar constructions, such as the union or the intersection of two geometries, which PostGIS does not define for geographies either. These functions raise an error for geographies.</para>
 			</listitem>
 			<listitem>
-				<para>The ever, always, and temporal versions of an operation available for geographies are computed exactly. The value of a temporal geography, and of a temporal geography point with discrete or step interpolation, is constant between two instants, so the operation is evaluated at each instant. A temporal geography point with linear interpolation moves along a great circle between two instants, and the result of a temporal relationship changes at the instants at which its geodetic distance to the other argument crosses the given distance. These instants are computed when the other argument is a geography point or a temporal geography point. Against other geographies, such as lines and polygons, they are computed from the crossings of the great circle of each segment with the vertices and the edges of the geography on the sphere. On the spheroid, each instant at which the distance on the sphere stops increasing or decreasing near the given distance is moved to the extremum of the distance on the spheroid, and every crossing is computed on the distance on the spheroid.</para>
+				<para>The ever, always, and temporal versions of an operation available for geographies are computed exactly. The value of a temporal geography, and of a temporal geography point with discrete or step interpolation, is constant between two instants, so the operation is evaluated at each instant. A temporal geography point with linear interpolation moves along a great circle between two instants, and the result of a temporal relationship changes at the instants at which its geodetic distance to the other argument crosses the given distance. The distance to a line or a polygon is the least one to the points of its edges, the shorter great-circle arcs between its vertices. The period during which the two are within a distance holds the whole microseconds at which they are. At a distance of zero, the point meets a line that it crosses, or a point that it passes, at the microsecond nearest to that instant. A polygon covers the point, and the restriction to the polygon holds it, at the whole microseconds at which it lies on the polygon; the point touches the polygon where it meets its edges, as lines, and the polygon contains it where it covers it and the point does not touch it. On the spheroid, a distance above about 9500 km to a line or a polygon is computed in double precision, as is every distance but zero on a spheroid whose equatorial radius is at least 1.41 times the polar one, which no spheroid of the Earth is.</para>
 			</listitem>
 			<listitem>
 				<para>A temporal relationship available for geographies accepts a geography or a temporal geography on either side, as its planar version accepts a geometry or a temporal geometry.</para>
 			</listitem>
 		</orderedlist>
 		<para>A temporal geometry in SRID 4326 is converted into a temporal geography with the same values by the cast <varname>::tgeography</varname>, and back by the cast <varname>::tgeometry</varname>. The function <varname>transform</varname> reprojects it instead into a planar spatial reference system whose unit is the meter, in which distances and areas are planar.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT round(nearestApproachDistance(tgeometry 'SRID=4326;[Polygon((4.35 50.84,
   4.40 50.84,4.40 50.88,4.35 50.84))@2001-01-01, Point(4.37 50.85)@2001-01-02]',
   geometry 'SRID=4326;Point(4.45 50.84)')::numeric, 4);
@@ -520,7 +581,7 @@ SELECT round(nearestApproachDistance(tgeometry 'SRID=4326;[Polygon((4.35 50.84,
 		<para>Operands of different dimensions read the dimensions both of them have, see <xref linkend="tgeo_different_dimensions"/>.</para>
 		<para>Each relationship of this section has two forms. The scalar form compares two values, a geometry or a temporal geometry on each side, and returns whether the relationship holds at some instant (prefix <varname>e</varname>, ever) or at every instant (prefix <varname>a</varname>, always) of the time they share. The array form, whose name ends in <varname>Pairs</varname>, compares every element of an array of temporal geometries with every element of another and returns, one row per pair, the one-based indexes <varname>i</varname> and <varname>j</varname> of the pairs for which the scalar form returns true. A pair sharing no instant, for which the scalar form returns null, is not returned. The array form states in a single call the spatial join of two sets of moving objects, which the scalar form states by comparing every pair of their cross product: the spatiotemporal box of each element settles the pairs whose boxes alone decide the relationship, and the relationship is computed exactly on the others. The indexes are positions in the arrays, and an <varname>array_agg</varname> of the identifiers in the order of the array of values maps them back to the objects. The array form is defined for temporal points and temporal geometries, planar and geodetic, where the scalar form is, except touches, contains and covers, whose array forms take temporal geometries. In the array form of contains and covers, the element of the first array is the one that contains or covers the element of the second.</para>
 		<para>The following example returns, for each pair of ships, whether they ever come within a distance of 2 of each other, first with the scalar form on two of them, then with the array form on all of them, mapping the indexes back to the identifiers.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT eDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(0 10)@2001-01-02]',
   tgeompoint '[Point(1 0)@2001-01-01, Point(1 10)@2001-01-02]', 2);
 -- true
@@ -542,7 +603,7 @@ WHERE i &lt; j;
 					<indexterm significance="normal"><primary><varname>eContainsPairs</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>aContainsPairs</varname></primary></indexterm>
 					<para>Ever or always contains &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 eContains({geometry,tgeom},{geometry,tgeom}) → boolean
 eContains(geography,tgeogpoint) → boolean
 aContains({geometry,tgeom},{geometry,tgeom}) → boolean
@@ -550,8 +611,8 @@ aContains(geography,tgeogpoint) → boolean
 eContainsPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 aContainsPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 </programlisting>
-					<para>This function returns true if the first argument contains the second at some instant (ever) or at every instant (always) of the time they share, reading the value each argument takes at that instant. A temporal point moves continuously, so a geometry contains it at some instant if its trajectory meets the interior of the geometry, and at every instant if its trajectory lies in that interior; a point contains a geometry only where the geometry is that point. Recall that a geometry does not contain things in its boundary and thus, polygons and lines do not contain lines and points lying in their boundary. A polygonal geography contains a temporal geography point exactly on the degrees, its edges the shorter great-circle arcs between its vertices, where the point lies in it and not on its boundary. Please refer to the documentation of the <ulink url="https://postgis.net/docs/ST_Contains.html">ST_Contains</ulink> function in PostGIS.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<para>This function returns true if the first argument contains the second at some instant (ever) or at every instant (always) of the time they share, reading the value each argument takes at that instant. A temporal point moves continuously, so a geometry contains it at some instant if its trajectory meets the interior of the geometry, and at every instant if its trajectory lies in that interior; a point contains a geometry only where the geometry is that point. Recall that a geometry does not contain things in its boundary and thus, polygons and lines do not contain lines and points lying in their boundary. A polygonal geography contains a temporal geography point exactly on the degrees, its edges the shorter great-circle arcs between its vertices, where the point lies in it and not on its boundary. Please refer to the documentation of the <link xl:href="https://postgis.net/docs/ST_Contains.html">ST_Contains</link> function in PostGIS.</para>
+					<programlisting language="sql" xml:space="preserve">
 SELECT eContains(geometry 'Linestring(1 1,3 3)',
   tgeompoint '[Point(4 2)@2001-01-01, Point(2 4)@2001-01-02]');
 -- false
@@ -572,7 +633,7 @@ SELECT aContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
 -- false
 </programlisting>
 					<para>The array form returns the pairs whose first element ever or always contains the second. In the following examples, the first point of the second array leaves the square on 2001-01-02, and the third one is never inside it.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j FROM eContainsPairs(
   ARRAY[tgeometry '[Polygon((0 0,4 0,4 4,0 4,0 0))@2001-01-01,
     Polygon((0 0,4 0,4 4,0 4,0 0))@2001-01-03]'],
@@ -598,7 +659,7 @@ SELECT i, j FROM aContainsPairs(
 					<indexterm significance="normal"><primary><varname>eCoversPairs</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>aCoversPairs</varname></primary></indexterm>
 					<para>Ever or always covers &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 eCovers({geometry,tgeom},{geometry,tgeom}) → boolean
 eCovers(geography,tgeogpoint) → boolean
 aCovers({geometry,tgeom},{geometry,tgeom}) → boolean
@@ -606,8 +667,8 @@ aCovers(geography,tgeogpoint) → boolean
 eCoversPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 aCoversPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 </programlisting>
-					<para>This function returns true if the first argument covers the second at some instant (ever) or at every instant (always) of the time they share, reading the value each argument takes at that instant. A temporal point moves continuously, so a geometry covers it at every instant if it covers its trajectory. A polygonal geography covers a temporal geography point exactly on the degrees, its edges the shorter great-circle arcs between its vertices and its boundary covered whole. Please refer to the documentation of the <ulink url="https://postgis.net/docs/ST_Contains.html">ST_Contains</ulink> and the <ulink url="https://postgis.net/docs/ST_Covers.html">ST_Covers</ulink> function in PostGIS for detailed explanations about the difference between the two functions.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<para>This function returns true if the first argument covers the second at some instant (ever) or at every instant (always) of the time they share, reading the value each argument takes at that instant. A temporal point moves continuously, so a geometry covers it at every instant if it covers its trajectory. A polygonal geography covers a temporal geography point exactly on the degrees, its edges the shorter great-circle arcs between its vertices and its boundary covered whole. Please refer to the documentation of the <link xl:href="https://postgis.net/docs/ST_Contains.html">ST_Contains</link> and the <link xl:href="https://postgis.net/docs/ST_Covers.html">ST_Covers</link> function in PostGIS for detailed explanations about the difference between the two functions.</para>
+					<programlisting language="sql" xml:space="preserve">
 SELECT eCovers(geometry 'Linestring(1 1,3 3)',
   tgeompoint '[Point(4 2)@2001-01-01, Point(2 4)@2001-01-02]');
 -- false
@@ -628,7 +689,7 @@ SELECT aCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
 -- false
 </programlisting>
 					<para>The array form returns the pairs whose first element ever or always covers the second. In the following examples, the first point of the second array lies on the boundary of the square, which covers it without containing it.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j FROM eCoversPairs(
   ARRAY[tgeometry '[Polygon((0 0,4 0,4 4,0 4,0 0))@2001-01-01,
     Polygon((0 0,4 0,4 4,0 4,0 0))@2001-01-03]'],
@@ -652,13 +713,13 @@ SELECT i, j FROM aCoversPairs(
 					<indexterm significance="normal"><primary><varname>eDisjointPairs</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>aDisjointPairs</varname></primary></indexterm>
 					<para>Is ever or always disjoint &Z_support; &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 eDisjoint({geo,tgeo},{geo,tgeo}) → boolean
 aDisjoint({geo,tgeo},{geo,tgeo}) → boolean
 eDisjointPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 aDisjointPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 </programlisting>
-						<programlisting language="sql" xml:space="preserve" format="linespecific">
+						<programlisting language="sql" xml:space="preserve">
 SELECT eDisjoint(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))',
   tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-03)');
 -- false
@@ -667,7 +728,7 @@ SELECT eDisjoint(geometry 'Polygon((0 0 0,0 1 1,1 1 1,1 0 0,0 0 0))',
 -- true
 </programlisting>
 					<para>The array form returns the pairs that are ever or always disjoint. In the following examples, the first trip of the second array crosses the trip of the first array, which is ever but not always disjoint from it.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j FROM eDisjointPairs(
   ARRAY[tgeompoint '[Point(0 0)@2001-01-01, Point(0 10)@2001-01-02]'],
   ARRAY[tgeompoint '[Point(5 0)@2001-01-01, Point(-5 10)@2001-01-02]',
@@ -686,7 +747,7 @@ SELECT i, j FROM aDisjointPairs(
 					<indexterm significance="normal"><primary><varname>eDwithinPairs</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>aDwithinPairs</varname></primary></indexterm>
 					<para>Is ever or always at distance within &Z_support; &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 eDwithin({geo,tgeo},{geo,tgeo},float) → boolean
 aDwithin({geometry,tgeom},{geometry,tgeom},float) → boolean
 eDwithin({geography,tgeog},{geography,tgeog},float,spheroid boolean=true) → boolean
@@ -696,8 +757,9 @@ aDwithinPairs(tgeom[],tgeom[],float) → setof(i integer,j integer)
 eDwithinPairs(tgeog[],tgeog[],float,spheroid boolean=true) → setof(i integer,j integer)
 aDwithinPairs(tgeog[],tgeog[],float,spheroid boolean=true) → setof(i integer,j integer)
 </programlisting>
+					<para>A temporal point with linear interpolation is read over continuous time: it is ever within the distance even where it is so between two microseconds only, and always within it only where it never leaves it, not even between two of them. An instant at an exclusive bound is not one of its instants.</para>
 					<para>For geographies, the computation is done on the WGS 84 spheroid by default. If the last argument is false, a faster spherical calculation is used. Geographies are supported as stated in <xref linkend="tgeo_geodetic"/>.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT eDwithin(geometry 'Point(1 1 1)',
   tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 0)@2001-01-02]', 1);
 -- true
@@ -715,7 +777,7 @@ SELECT aDwithin(tgeogpoint 'Interp=Step;[Point(0.5 2.5)@2001-01-01, Point(2.5 2.
 -- true
 </programlisting>
 					<para>The array form returns the pairs that are ever or always within the distance. For geographies, as for the scalar form, the distance is measured on the WGS 84 spheroid by default and on the sphere if the last argument is false.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j FROM aDwithinPairs(
   ARRAY[tgeompoint '[Point(0 0)@2001-01-01, Point(0 10)@2001-01-02]'],
   ARRAY[tgeompoint '[Point(1 0)@2001-01-01, Point(1 10)@2001-01-02]',
@@ -737,13 +799,14 @@ SELECT count(*) FROM eDwithinPairs(
 					<indexterm significance="normal"><primary><varname>eIntersectsPairs</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>aIntersectsPairs</varname></primary></indexterm>
 					<para>Ever or always intersects &Z_support; &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 eIntersects({geo,tgeo},{geo,tgeo}) → boolean
 aIntersects({geometry,tgeom},{geometry,tgeom}) → boolean
 eIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 aIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<para>A temporal point moves continuously, so it intersects a geometry it crosses between two microseconds, although <varname>tIntersects</varname>, whose instants are whole microseconds, may hold no instant at which it does.</para>
+					<programlisting language="sql" xml:space="preserve">
 SELECT eIntersects(geometry 'Polygon((0 0 0,0 1 0,1 1 0,1 0 0,0 0 0))',
   tgeompoint '[Point(0 0 1)@2001-01-01, Point(1 1 1)@2001-01-03)');
 -- false
@@ -752,7 +815,7 @@ SELECT eIntersects(geometry 'Polygon((0 0 0,0 1 1,1 1 1,1 0 0,0 0 0))',
 -- true
 </programlisting>
 					<para>The array form returns the pairs that ever or always intersect. Two temporal points always intersect when they are equal at every instant they share.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j FROM eIntersectsPairs(
   ARRAY[tgeompoint '[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03]'],
   ARRAY[tgeompoint '[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03]',
@@ -774,7 +837,7 @@ SELECT i, j FROM aIntersectsPairs(
 					<indexterm significance="normal"><primary><varname>eTouchesPairs</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>aTouchesPairs</varname></primary></indexterm>
 					<para>Ever or always touches &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 eTouches({geometry,tgeom},{geometry,tgeom}) → boolean
 eTouches(geography,tgeogpoint) → boolean
 eTouches(tgeogpoint,geography) → boolean
@@ -785,7 +848,7 @@ eTouchesPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 aTouchesPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 </programlisting>
 					<para>A polygonal geography and a temporal geography point touch, in either order, where the point lies on the boundary of the geography, decided exactly on the degrees, its edges the shorter great-circle arcs between its vertices.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT eTouches(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))',
   tgeompoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-03)');
 -- true
@@ -797,7 +860,7 @@ SELECT aTouches(tgeogpoint '[Point(0 2)@2001-01-01, Point(0 8)@2001-01-03]',
 -- true
 </programlisting>
 					<para>The array form returns the pairs of temporal geometries that ever or always touch. In the following examples, the first geometry of the second array touches the geometry of the first array until it moves away on 2001-01-02.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j FROM eTouchesPairs(
   ARRAY[tgeometry '[Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-01,
     Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-03]'],
@@ -827,14 +890,14 @@ SELECT i, j FROM aTouchesPairs(
 					<indexterm significance="normal"><primary><varname>tContains</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tContainsPairs</varname></primary></indexterm>
 					<para>Temporal contains &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tContains(geometry,tgeom) → tbool
 tContains(geography,tgeogpoint) → tbool
 tContains(tgeometry,{geometry,tgeometry}) → tbool
 tContainsPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer,periods tstzspanset)
 </programlisting>
 					<para>A polygonal geography contains a temporal geography point where the point lies in it and not on its boundary, decided exactly on the degrees. An instant at which the point crosses the boundary is dated as the restriction of the point to the geography dates it, and the geography does not contain the point at that instant.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tContains(geometry 'Linestring(1 1,3 3)',
   tgeompoint '[Point(4 2)@2001-01-01, Point(2 4)@2001-01-02]');
 -- {[f@2001-01-01, f@2001-01-02]}
@@ -852,7 +915,7 @@ SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
 -- {[f@2001-01-01, f@2001-01-02], (t@2001-01-02, t@2001-01-03]}
 </programlisting>
 					<para>The array form returns the pairs whose first element contains the second at some instant, with the periods during which it contains it.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j, periods FROM tContainsPairs(
   ARRAY[tgeometry '[Polygon((0 0,4 0,4 4,0 4,0 0))@2001-01-01,
     Polygon((0 0,4 0,4 4,0 4,0 0))@2001-01-03]'],
@@ -866,14 +929,14 @@ SELECT i, j, periods FROM tContainsPairs(
 					<indexterm significance="normal"><primary><varname>tCovers</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tCoversPairs</varname></primary></indexterm>
 					<para>Temporal covers &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tCovers(geometry,tgeom) → tbool
 tCovers(geography,tgeogpoint) → tbool
 tCovers(tgeometry,{geometry,tgeometry}) → tbool
 tCoversPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer,periods tstzspanset)
 </programlisting>
-					<para>A geometry covers a moving point when the point lies in the geometry or on its boundary, which is the temporal intersects of the two. A polygonal geography covers a temporal geography point exactly on the degrees, its edges the shorter great-circle arcs between its vertices. Please refer to the documentation of the <ulink url="https://postgis.net/docs/ST_Covers.html">ST_Covers</ulink> function in PostGIS for the difference between covers and contains.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<para>A geometry covers a moving point when the point lies in the geometry or on its boundary, which is the temporal intersects of the two. A polygonal geography covers a temporal geography point exactly on the degrees, its edges the shorter great-circle arcs between its vertices. Please refer to the documentation of the <link xl:href="https://postgis.net/docs/ST_Covers.html">ST_Covers</link> function in PostGIS for the difference between covers and contains.</para>
+					<programlisting language="sql" xml:space="preserve">
 SELECT tCovers(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
   tgeompoint '[Point(0 1)@2001-01-01, Point(4 1)@2001-01-05]');
 -- {[f@2001-01-01, t@2001-01-02, t@2001-01-04], (f@2001-01-04, f@2001-01-05]}
@@ -886,7 +949,7 @@ SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
 --   (f@2001-01-01 08:00:00.562767, f@2001-01-02]}
 </programlisting>
 					<para>The array form returns the pairs whose first element covers the second at some instant, with the periods during which it covers it.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j, periods FROM tCoversPairs(
   ARRAY[tgeometry '[Polygon((0 0,4 0,4 4,0 4,0 0))@2001-01-01,
     Polygon((0 0,4 0,4 4,0 4,0 0))@2001-01-03]'],
@@ -899,12 +962,12 @@ SELECT i, j, periods FROM tCoversPairs(
 					<indexterm significance="normal"><primary><varname>tDisjoint</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tDisjointPairs</varname></primary></indexterm>
 					<para>Temporal disjoint &Z_support; &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tDisjoint({geo,tgeo},{geo,tgeo}) → tbool
 tDisjointPairs(tgeo[],tgeo[]) → setof(i integer,j integer,periods tstzspanset)
 </programlisting>
 					<para>The function is the negation of <varname>tIntersects</varname>. Geographies are supported as stated in <xref linkend="tgeo_geodetic"/>.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tDisjoint(geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04)');
 -- {[t@2001-01-01, f@2001-01-02, f@2001-01-03], (t@2001-01-03, t@2001-01-04]}
@@ -913,7 +976,7 @@ SELECT tDisjoint(tgeompoint '[Point(0 3)@2001-01-01, Point(3 0)@2001-01-05)',
 -- {[t@2001-01-01, f@2001-01-03], (t@2001-01-03, t@2001-01-05)}
 </programlisting>
 					<para>The array form returns the pairs that are disjoint at some instant, with the periods during which they are disjoint.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j, periods FROM tDisjointPairs(
   ARRAY[tgeompoint '[Point(0 3)@2001-01-01, Point(3 0)@2001-01-05)'],
   ARRAY[tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-05)']);
@@ -924,13 +987,13 @@ SELECT i, j, periods FROM tDisjointPairs(
 					<indexterm significance="normal"><primary><varname>tDwithin</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tDwithinPairs</varname></primary></indexterm>
 					<para>Temporal distance within &Z_support; &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tDwithin({geo,tgeo},{geo,tgeo},float) → tbool
 tDwithin({geography,tgeog},{geography,tgeog},float,spheroid boolean=true) → tbool
 tDwithinPairs(tgeom[],tgeom[],float) → setof(i integer,j integer,periods tstzspanset)
 </programlisting>
 					<para>Geographies are supported as stated in <xref linkend="tgeo_geodetic"/>. The distance is measured on the WGS 84 spheroid by default. If the last argument is false, it is measured on the sphere. A segment of a temporal geography point moves along a great circle, and the result changes its value at every instant at which the geodetic distance crosses the given distance, which a segment may cross several times.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tDwithin(geometry 'Point(1 1)',
   tgeompoint '[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03)', sqrt(2));
 --  {[t@2001-01-01, t@2001-01-03)}
@@ -951,7 +1014,7 @@ SELECT tDwithin(tgeography '[Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-01,
 -- [t@2001-01-01, f@2001-01-02, t@2001-01-03]
 </programlisting>
 					<para>The array form returns the pairs that are within the distance at some instant, with the periods during which they are within it.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j, periods FROM tDwithinPairs(
   ARRAY[tgeompoint '[Point(0 0)@2001-01-01, Point(0 10)@2001-01-03]',
     tgeompoint '[Point(50 50)@2001-01-01, Point(50 60)@2001-01-03]'],
@@ -965,12 +1028,12 @@ SELECT i, j, periods FROM tDwithinPairs(
 					<indexterm significance="normal"><primary><varname>tIntersects</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tIntersectsPairs</varname></primary></indexterm>
 					<para>Temporal intersects &Z_support; &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tIntersects({geo,tgeo},{geo,tgeo}) → tbool
 tIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer,periods tstzspanset)
 </programlisting>
-					<para>Two temporal points intersect at the instants at which they are equal. Two temporal geometries or geographies, whose values are constant between their instants, intersect at the instants at which their values intersect, and two geographies intersect where their distance is zero. Geographies are supported as stated in <xref linkend="tgeo_geodetic"/>.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<para>Two temporal points intersect at the instants at which they are equal. A temporal geometry point intersects a line that it crosses, a point that it passes, or, in 3D, a polygon that it goes through, at the microsecond nearest to that instant, and it intersects a line that it follows, a polygon in whose plane it moves, or a solid, during the whole microseconds at which it lies on it. Two temporal geometries or geographies, whose values are constant between their instants, intersect at the instants at which their values intersect, and two geographies intersect where their distance is zero. Geographies are supported as stated in <xref linkend="tgeo_geodetic"/>.</para>
+					<programlisting language="sql" xml:space="preserve">
 SELECT tIntersects(geometry 'MultiPoint(1 1,2 2)',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04)');
 /* {[f@2001-01-01, t@2001-01-02], (f@2001-01-02, t@2001-01-03],
@@ -987,7 +1050,7 @@ SELECT tIntersects(tgeography '[Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-01,
 -- [t@2001-01-01, f@2001-01-02, f@2001-01-03]
 </programlisting>
 					<para>The array form returns the pairs that intersect at some instant, with the periods during which they intersect.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j, periods FROM tIntersectsPairs(
   ARRAY[tgeompoint '[Point(0 3)@2001-01-01, Point(3 0)@2001-01-05)'],
   ARRAY[tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-05)',
@@ -1000,14 +1063,14 @@ SELECT i, j, periods FROM tIntersectsPairs(
 					<indexterm significance="normal"><primary><varname>tTouches</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tTouchesPairs</varname></primary></indexterm>
 					<para>Temporal touches &geography_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tTouches({geometry,tgeom},{geometry,tgeom}) → tbool
 tTouches(geography,tgeogpoint) → tbool
 tTouches(tgeogpoint,geography) → tbool
 tTouchesPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer,periods tstzspanset)
 </programlisting>
 					<para>A polygonal geography and a temporal geography point touch, in either order, at the instants the point lies on the boundary of the geography, decided exactly on the degrees, each crossing dated as the restriction of the point to the geography dates it.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tTouches(geometry 'Polygon((1 0,1 2,2 2,2 0,1 0))',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 0)@2001-01-04)');
 -- {[f@2001-01-01, t@2001-01-02, t@2001-01-03], (f@2001-01-03, f@2001-01-04]}
@@ -1019,7 +1082,7 @@ SELECT tTouches(tgeogpoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-03]',
 -- {[f@2001-01-01, t@2001-01-02, t@2001-01-03]}
 </programlisting>
 					<para>The array form returns the pairs of temporal geometries that touch at some instant, with the periods during which they touch.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT i, j, periods FROM tTouchesPairs(
   ARRAY[tgeometry '[Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-01,
     Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-03]'],

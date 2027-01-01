@@ -132,9 +132,9 @@ rec_skiplist_free(SkipList *list)
   if (! list)
     return;
   if (list->extra)
-    free(list->extra);
+    meos_free(list->extra);
   if (list->freed)
-    free(list->freed);
+    meos_free(list->freed);
   if (list->elems)
   {
     /* Free the keys and values of the elements if they are not NULL */
@@ -143,20 +143,20 @@ rec_skiplist_free(SkipList *list)
     {
       SkipListElem *elem = &list->elems[cur];
       if (elem->key)
-        free(elem->key);
+        meos_free(elem->key);
       if (elem->value)
       {
         trip_record *rec = (trip_record *) (elem->value);
-        free(rec->trip);
-        free(rec->SOG);
-        free(elem->value);
+        meos_free(rec->trip);
+        meos_free(rec->SOG);
+        meos_free(elem->value);
       }
       cur = elem->next[0];
     }
     /* Free the element list */
-    free(list->elems);
+    meos_free(list->elems);
   }
-  free(list);
+  meos_free(list);
   return;
 }
 
@@ -334,7 +334,7 @@ int main(void)
     {
       GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
       inst = tpointinst_make(gs, rec.T);
-      free(gs);
+      meos_free(gs);
       /* Ensure there is still space for storing the temporal point instant */
       if (! rec1->trip)
       {
@@ -353,7 +353,7 @@ int main(void)
       last = TSEQUENCE_INST_N(rec1->trip, rec1->trip->count - 1);
       if (last->t == inst->t)
       {
-        free(inst);
+        meos_free(inst);
         /* Uncomment the next lines to display a marker each time a Trip
          * observation has the same timestamp as the previous one */
         // printf("T");
@@ -403,7 +403,7 @@ int main(void)
       last = TSEQUENCE_INST_N(rec1->SOG, rec1->SOG->count - 1);
       if (last->t == inst->t)
       {
-        free(inst);
+        meos_free(inst);
         // Uncomment the next lines to display a marker each time a SOG
         // observation has the same timestamp as the previous one
         // printf("S");

@@ -56,6 +56,7 @@
 #include "temporal/temporal_compops.h"
 #include "temporal/lifting.h"
 #include "temporal/tsequence.h"
+#include "temporal/tsequenceset.h"
 #include "temporal/type_util.h"
 #include "geo/postgis_funcs.h"
 #include "geo/tgeo.h"
@@ -991,16 +992,16 @@ dist_settle(const DistOps *ops, DistEvents *ev, const DistSegm *dseg,
   const DistRefPoly *ra, Datum start1, Datum end1, const DistRefPoly *rb,
   const DistPart *part, Datum start2, Datum end2)
 {
-  double near = sqrt(distwalk_ftol(dseg, ra, rb ? rb : &part->body));
+  double reach = sqrt(distwalk_ftol(dseg, ra, rb ? rb : &part->body));
   bool settle = false;
   for (int i = 0; i < ev->count && ! settle; i++)
-    settle = (ev->ev[i].dist <= near);
+    settle = (ev->ev[i].dist <= reach);
   if (! settle)
     return;
   double *axy = distrefpoly_xy(ra);
   const Pose *a1 = DatumGetPoseP(start1), *a2 = DatumGetPoseP(end1);
   if (! rb)
-    distevents_settle(ev, near, axy, ra->nvert, a1->data, a2->data, part->xy,
+    distevents_settle(ev, reach, axy, ra->nvert, a1->data, a2->data, part->xy,
       part->npts, NULL, NULL);
   else
   {
@@ -1008,7 +1009,7 @@ dist_settle(const DistOps *ops, DistEvents *ev, const DistSegm *dseg,
     dist_value_pose(ops, start2, b1);
     dist_value_pose(ops, end2, b2);
     double *bxy = distrefpoly_xy(rb);
-    distevents_settle(ev, near, axy, ra->nvert, a1->data, a2->data, bxy,
+    distevents_settle(ev, reach, axy, ra->nvert, a1->data, a2->data, bxy,
       rb->nvert, b1, b2);
     pfree(bxy);
   }
@@ -2435,34 +2436,9 @@ dist_normalize(Temporal *temp)
 {
   if (! temp || temp->subtype == TINSTANT)
     return temp;
-  Temporal *result;
-  if (temp->subtype == TSEQUENCE)
-  {
-    const TSequence *seq = (const TSequence *) temp;
-    int count;
-    const TInstant **instants = tsequence_insts_p(seq, &count);
-    result = (Temporal *) tsequence_make((TInstant **) instants, count,
-      seq->period.lower_inc, seq->period.upper_inc,
-      MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
-    pfree(instants);
-  }
-  else
-  {
-    const TSequenceSet *ss = (const TSequenceSet *) temp;
-    TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
-    for (int i = 0; i < ss->count; i++)
-    {
-      const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
-      int count;
-      const TInstant **instants = tsequence_insts_p(seq, &count);
-      sequences[i] = tsequence_make((TInstant **) instants, count,
-        seq->period.lower_inc, seq->period.upper_inc,
-        MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
-      pfree(instants);
-    }
-    result = (Temporal *) tsequenceset_make_free(sequences, ss->count,
-      NORMALIZE);
-  }
+  Temporal *result = (temp->subtype == TSEQUENCE) ?
+    (Temporal *) tsequence_normalize((const TSequence *) temp) :
+    (Temporal *) tsequenceset_normalize((const TSequenceSet *) temp);
   pfree(temp);
   return result;
 }
@@ -2701,7 +2677,7 @@ nai_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (dims > 0)
   {
     TInstant *result = (t->temptype == T_TRGEOMETRY) ? nai_trgeometry_geo(t, g) :
-      nai_value_of(temp, nai_tgeo_geo(t, g, false));
+      nai_value_of(temp, t, nai_tgeo_geo(t, g, false));
     trgeometry_operand_free(temp, t);
     trgeometry_operand_free(gs, g);
     return result;
@@ -2718,9 +2694,8 @@ nai_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   Temporal *dist = tdistance_trgeometry_geo_intl(temp, gs, -1.0);
   if (dist != NULL)
   {
-    const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound */
-    result = nai_value_at(temp, min->t);
+    result = nai_value_at(temp, dist, temporal_min_inst_p(dist));
     pfree(dist);
   }
   return result;
@@ -2746,7 +2721,7 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   if (dims > 0)
   {
     TInstant *result = (t1->temptype == T_TRGEOMETRY) ? nai_trgeometry_tpoint(t1, t2) :
-      nai_value_of(temp1, nai_tgeo_tgeo(t1, t2, false));
+      nai_value_of(temp1, t1, nai_tgeo_tgeo(t1, t2, false));
     trgeometry_operand_free(temp1, t1);
     trgeometry_operand_free(temp2, t2);
     return result;
@@ -2761,10 +2736,8 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_trgeometry_tpoint_intl(temp1, temp2, -1.0);
   if (dist != NULL)
   {
-    /* The instant is read in place, dist being freed only after it */
-    const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound */
-    result = nai_value_at(temp1, min->t);
+    result = nai_value_at(temp1, dist, temporal_min_inst_p(dist));
     pfree(dist);
   }
   return result;
@@ -2790,7 +2763,7 @@ nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   if (dims > 0)
   {
     TInstant *result = (t1->temptype == T_TRGEOMETRY) ? nai_trgeometry_trgeometry(t1, t2) :
-      nai_value_of(temp1, nai_tgeo_tgeo(t1, t2, false));
+      nai_value_of(temp1, t1, nai_tgeo_tgeo(t1, t2, false));
     trgeometry_operand_free(temp1, t1);
     trgeometry_operand_free(temp2, t2);
     return result;
@@ -2805,10 +2778,8 @@ nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0);
   if (dist != NULL)
   {
-    /* The instant is read in place, dist being freed only after it */
-    const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound. */
-    result = nai_value_at(temp1, min->t);
+    result = nai_value_at(temp1, dist, temporal_min_inst_p(dist));
     pfree(dist);
   }
   return result;
@@ -2856,6 +2827,11 @@ nad_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
     return -1.0;
+
+  /* As in #nad_trgeometry_trgeometry, the answer is 0 where they meet */
+  if (! MEOS_FLAGS_GET_Z(temp->flags) &&
+      edwithin_trgeometry_geo_intl(temp, gs, 0.0) == 1)
+    return 0.0;
 
   /* A geometry is defined at every instant of the temporal value, so the
    * temporal distance is NULL only where it raises an error */
@@ -3015,6 +2991,13 @@ nad_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
       ! ensure_trgeometry_not_linear_3d(temp2))
     return -1.0;
 
+  /* The distance is never below 0, so the answer is 0 where the bodies meet
+   * and the rest of the distance is not computed. It is costly for bodies that
+   * stay in contact, as a value and itself. */
+  if (! MEOS_FLAGS_GET_Z(temp1->flags) &&
+      edwithin_trgeometry_trgeometry_intl(temp1, temp2, 0.0) == 1)
+    return 0.0;
+
   int last_errno = meos_errno_reset();
   Temporal *dist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0);
   /* The temporal distance is NULL where the operands share no time, which
@@ -3031,6 +3014,24 @@ nad_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 /*****************************************************************************
  * ShortestLine
  *****************************************************************************/
+
+/**
+ * @brief Return the geometry of a temporal rigid geometry on a side of a
+ * timestamp
+ */
+static bool
+trgeometry_value_at_side(const Temporal *temp, TimestampTz t, TimeSide side,
+  Datum *result)
+{
+  Datum pose;
+  if (! temporal_value_at_side(temp, t, side, &pose))
+    return false;
+  GSERIALIZED *gs = pose_apply_geo(DatumGetPoseP(pose),
+    trgeometry_geom_p(temp));
+  pfree(DatumGetPointer(pose));
+  *result = PointerGetDatum(gs);
+  return gs != NULL;
+}
 
 /**
  * @ingroup meos_rgeo_dist
@@ -3068,9 +3069,10 @@ shortestline_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (dist == NULL)
     return NULL;
   const TInstant *inst = temporal_min_inst_p(dist);
-  /* Timestamp t may be at an exclusive bound */
+  /* The timestamp may be at an exclusive bound */
+  TimeSide side = temporal_inst_side(dist, inst);
   Datum value;
-  trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &value);
+  trgeometry_value_at_side(temp, inst->t, side, &value);
   GSERIALIZED *result = (FLAGS_GET_Z(gs->gflags) ? geom_shortestline3d :
     geom_shortestline2d)(DatumGetGserializedP(value), gs);
   pfree(DatumGetPointer(value)); pfree(dist);
@@ -3112,10 +3114,11 @@ shortestline_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   if (dist == NULL)
     return NULL;
   const TInstant *inst = temporal_min_inst_p(dist);
-  /* Timestamp t may be at an exclusive bound */
+  /* The timestamp may be at an exclusive bound */
+  TimeSide side = temporal_inst_side(dist, inst);
   Datum value1, value2;
-  trgeometry_value_at_timestamptz_intl(temp1, inst->t, false, &value1);
-  temporal_value_at_timestamptz(temp2, inst->t, false, &value2);
+  trgeometry_value_at_side(temp1, inst->t, side, &value1);
+  temporal_value_at_side(temp2, inst->t, side, &value2);
   GSERIALIZED *result = (MEOS_FLAGS_GET_Z(temp1->flags) ?
     geom_shortestline3d : geom_shortestline2d)(DatumGetGserializedP(value1),
     DatumGetGserializedP(value2));
@@ -3158,10 +3161,11 @@ shortestline_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   if (dist == NULL)
     return NULL;
   const TInstant *inst = temporal_min_inst_p(dist);
-  /* Timestamp t may be at an exclusive bound */
+  /* The timestamp may be at an exclusive bound */
+  TimeSide side = temporal_inst_side(dist, inst);
   Datum value1, value2;
-  trgeometry_value_at_timestamptz_intl(temp1, inst->t, false, &value1);
-  trgeometry_value_at_timestamptz_intl(temp2, inst->t, false, &value2);
+  trgeometry_value_at_side(temp1, inst->t, side, &value1);
+  trgeometry_value_at_side(temp2, inst->t, side, &value2);
   GSERIALIZED *result = (MEOS_FLAGS_GET_Z(temp1->flags) ?
     geom_shortestline3d : geom_shortestline2d)(DatumGetGserializedP(value1),
     DatumGetGserializedP(value2));

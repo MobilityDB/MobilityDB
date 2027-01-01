@@ -88,6 +88,17 @@ CREATE FUNCTION tgeompoint(ts2cell)
 
 CREATE CAST (ts2cell AS tgeompoint) WITH FUNCTION tgeompoint(ts2cell);
 
+-- The polygon of the cell is its shape, so it is the cast to a temporal geometry
+-- or geography, as the centre is the cast to a temporal point
+CREATE CAST (ts2cell AS tgeography) WITH FUNCTION cellToBoundary(ts2cell);
+
+CREATE FUNCTION tgeometry(ts2cell)
+  RETURNS tgeometry
+  AS 'MODULE_PATHNAME', 'Ts2cell_to_tgeometry'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (ts2cell AS tgeometry) WITH FUNCTION tgeometry(ts2cell);
+
 CREATE FUNCTION ts2CellToToken(ts2cell)
   RETURNS ttext
   AS 'MODULE_PATHNAME', 'Ts2cell_cell_to_token'
@@ -97,17 +108,17 @@ CREATE FUNCTION ts2CellToToken(ts2cell)
  * Grid distance
  *
  * The number of steps between edge neighbours from one cell to the other at
- * each instant, the `<->` operator on `ts2cell` as `th3GridDistance` is on
+ * each instant, `tGridDistance` and the `<->` operator on `ts2cell` as on
  * `th3index` (285_th3index_traversal.in.sql).
  ******************************************************************************/
 
-CREATE FUNCTION ts2GridDistance(ts2cell, ts2cell)
+CREATE FUNCTION tGridDistance(ts2cell, ts2cell)
   RETURNS tbigint
   AS 'MODULE_PATHNAME', 'Ts2cell_grid_distance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR <-> (
-  PROCEDURE = ts2GridDistance,
+  PROCEDURE = tGridDistance,
   LEFTARG = ts2cell, RIGHTARG = ts2cell,
   COMMUTATOR = <->
 );

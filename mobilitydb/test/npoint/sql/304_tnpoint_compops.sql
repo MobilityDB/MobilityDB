@@ -105,3 +105,7 @@ SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-03]' ?&& tnpo
 SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-03]' %&& tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-03]';
 -- Values sharing no time
 SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-02]' ?&& tnpoint '[Npoint(1, 0.2)@2001-01-03, Npoint(1, 0.6)@2001-01-04]';
+-- Two values are one where their input segments are, whichever of them starts first
+SELECT tnpoint '[Npoint(1, 0.5)@2001-01-01 00:00:01, Npoint(1, 0.5)@2001-01-01 00:00:10]' #= tnpoint '[Npoint(1, 0)@2001-01-01 00:00:00, Npoint(1, 1)@2001-01-01 00:00:06]';
+SELECT tnpoint '[Npoint(1, 0.5)@2001-01-01 00:00:01, Npoint(1, 0.5)@2001-01-01 00:00:10]' ?= tnpoint '[Npoint(1, 0)@2001-01-01 00:00:00, Npoint(1, 1)@2001-01-01 00:00:06]', tnpoint '[Npoint(1, 0.5)@2001-01-01 00:00:01, Npoint(1, 0.5)@2001-01-01 00:00:10]' %<> tnpoint '[Npoint(1, 0)@2001-01-01 00:00:00, Npoint(1, 1)@2001-01-01 00:00:06]';
+SELECT tnpoint '[Npoint(1, 0.5)@2001-01-01 00:00:01, Npoint(1, 0.5)@2001-01-01 00:00:10]' #= tnpoint '[Npoint(2, 0)@2001-01-01 00:00:00, Npoint(2, 1)@2001-01-01 00:00:06]';

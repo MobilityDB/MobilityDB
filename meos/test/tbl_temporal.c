@@ -172,7 +172,7 @@ main(int argc, char **argv)
       printf("Value of k %d in %s exceeds %d characters\n", k, path,
         SCAN_LEN_TEMP);
       fclose(file);
-      free(interv);
+      meos_free(interv);
       meos_finalize();
       return 1;
     }
@@ -181,7 +181,7 @@ main(int argc, char **argv)
     {
       printf("Error reading input file %s\n", path);
       fclose(file);
-      free(interv);
+      meos_free(interv);
       meos_finalize();
       return 1;
     }
@@ -200,16 +200,16 @@ main(int argc, char **argv)
       /* Get the number of instants of the result */
       int count = temporal_num_instants(rest);
       printf("k: %d, Number of instants: %d\n", k, count);
-      free(rest);
+      meos_free(rest);
       nrows++;
     }
-    free(temp);
+    meos_free(temp);
   } while (! feof(file));
 
   printf("%s (%s): number of non-empty answers: %d\n", path,
     meostype_name(temptype), nrows);
 
-  free(interv);
+  meos_free(interv);
   fclose(file);
 
   /* Finalize MEOS */

@@ -27,12 +27,12 @@ SELECT geoToS2Cell(geography 'SRID=4326;Point(4.35 50.85)', -1);
 -------------------------------------------------------------------------------
 
 -- A point gives the set of its one cell
-SELECT numValues(geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10)),
-  startValue(geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10)) =
+SELECT numValues(geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10)),
+  startValue(geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10)) =
   geoToS2Cell(geography 'SRID=4326;Point(4.35 50.85)', 10);
 
 -- The same point twice gives one cell
-SELECT numValues(geoToS2CellSet(
+SELECT numValues(geoToS2Set(
   geography 'SRID=4326;MULTIPOINT((4.35 50.85), (4.35 50.85))', 10));
 
 -- THE COVER IS EXACTLY THE CELLS THE GEOGRAPHY MEETS. Each geography is read
@@ -53,7 +53,7 @@ geogs(name, geog) AS (VALUES
     4.34 50.83))'),
   ('line', geography 'SRID=4326;LINESTRING(4.30 50.80, 4.45 50.90)')),
 cover AS (
-  SELECT name, unnest(geoToS2CellSet(geog, 13)) AS cell FROM geogs),
+  SELECT name, unnest(geoToS2Set(geog, 13)) AS cell FROM geogs),
 oracle AS (
   SELECT g.name, c.cell
   FROM geogs g, parent p, unnest(cellToChildren(p.cell, 13)) AS c(cell)
@@ -70,15 +70,15 @@ FROM geogs g, parent p
 ORDER BY g.name;
 
 -- A collection gives the union of the covers of its components
-SELECT geoToS2CellSet(geography 'SRID=4326;GEOMETRYCOLLECTION(
+SELECT geoToS2Set(geography 'SRID=4326;GEOMETRYCOLLECTION(
     POINT(4.35 50.85), LINESTRING(4.40 50.88, 4.42 50.90),
     POLYGON((4.30 50.80, 4.32 50.80, 4.32 50.82, 4.30 50.82, 4.30 50.80)))',
     12) =
   setUnion(setUnion(
-    geoToS2CellSet(geography 'SRID=4326;POINT(4.35 50.85)', 12),
-    geoToS2CellSet(geography 'SRID=4326;LINESTRING(4.40 50.88, 4.42 50.90)',
+    geoToS2Set(geography 'SRID=4326;POINT(4.35 50.85)', 12),
+    geoToS2Set(geography 'SRID=4326;LINESTRING(4.40 50.88, 4.42 50.90)',
       12)),
-    geoToS2CellSet(geography 'SRID=4326;POLYGON((4.30 50.80, 4.32 50.80,
+    geoToS2Set(geography 'SRID=4326;POLYGON((4.30 50.80, 4.32 50.80,
       4.32 50.82, 4.30 50.82, 4.30 50.80))', 12));
 
 -- A polygon holding a pole, where the faces of the cube meet: the cover holds
@@ -87,23 +87,23 @@ SELECT geoToS2CellSet(geography 'SRID=4326;GEOMETRYCOLLECTION(
 WITH p(poly, ring) AS (VALUES (
   geography 'SRID=4326;POLYGON((0 88, 120 88, -120 88, 0 88))',
   geography 'SRID=4326;LINESTRING(0 88, 120 88, -120 88, 0 88)'))
-SELECT numValues(geoToS2CellSet(poly, 10)) > numValues(geoToS2CellSet(ring, 10)),
+SELECT numValues(geoToS2Set(poly, 10)) > numValues(geoToS2Set(ring, 10)),
   geoToS2Cell(geography 'SRID=4326;Point(0 90)', 10) <@
-    geoToS2CellSet(poly, 10),
+    geoToS2Set(poly, 10),
   (SELECT bool_and(ST_Intersects(cellToBoundary(c), poly))
-     FROM unnest(geoToS2CellSet(poly, 10)) AS c)
+     FROM unnest(geoToS2Set(poly, 10)) AS c)
 FROM p;
 
 -- An empty geography holds no cell
-SELECT geoToS2CellSet(geography 'SRID=4326;POINT EMPTY', 10) IS NULL;
+SELECT geoToS2Set(geography 'SRID=4326;POINT EMPTY', 10) IS NULL;
 
 -- A level outside 0 to 30 and a cover of more cells than a set is built from.
 -- At level 21 the cells the polygon encloses exceed that number, which is
 -- found without walking its rings through millions of cells
 /* Errors */
-SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 31);
-SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', -1);
-SELECT geoToS2CellSet(geography 'SRID=4326;POLYGON((4.30 50.80, 4.45 50.80,
+SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 31);
+SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', -1);
+SELECT geoToS2Set(geography 'SRID=4326;POLYGON((4.30 50.80, 4.45 50.80,
   4.45 50.90, 4.30 50.90, 4.30 50.80))', 21);
 
 -------------------------------------------------------------------------------
@@ -265,7 +265,7 @@ FROM part, mixed;
 -- The compacted cover of a polygon states the region of the cover with fewer
 -- cells: it uncompacts back to the cover and holds no four children of one
 -- parent
-WITH s(cells) AS (VALUES (geoToS2CellSet(geography 'SRID=4326;POLYGON((4.30 50.80,
+WITH s(cells) AS (VALUES (geoToS2Set(geography 'SRID=4326;POLYGON((4.30 50.80,
   4.45 50.80, 4.45 50.95, 4.30 50.95, 4.30 50.80))', 14)))
 SELECT numValues(cells) AS cover, numValues(compactCells(cells)) AS compacted,
   uncompactCells(compactCells(cells), 14) = cells AS same_region,

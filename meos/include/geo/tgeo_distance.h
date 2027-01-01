@@ -41,6 +41,7 @@
 #include <liblwgeom.h>
 /* MEOS */
 #include <meos.h>
+#include <meos_internal_geo.h>
 #include "temporal/temporal.h"
 #include "geo/geo_funcs.h"
 #include "temporal/lifting.h"
@@ -48,7 +49,27 @@
 
 /*****************************************************************************/
 
-extern void point_coords_get(Datum point, int ndims, double *c);
+/**
+ * @brief Set the coordinates of a point, as #datum_pt_distance2d and
+ * #datum_pt_distance3d read them
+ * @param[in] point Point
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] c Coordinates
+ */
+static inline void
+point_coords_get(Datum point, int ndims, double *c)
+{
+  if (ndims == 3)
+  {
+    const POINT3DZ *p = DATUM_POINT3DZ_P(point);
+    c[0] = p->x; c[1] = p->y; c[2] = p->z;
+    return;
+  }
+  const POINT2D *p = DATUM_POINT2D_P(point);
+  c[0] = p->x; c[1] = p->y;
+  return;
+}
+
 extern bool point3d_min_dist(const POINT3DZ *p1, const POINT3DZ *p2,
   const POINT3DZ *p3, const POINT3DZ *p4, double *fraction);
 
@@ -192,11 +213,34 @@ typedef struct
   bool set;        /**< whether a candidate has been recorded */
 } DistNai;
 
-extern TInstant *nai_value_at(const Temporal *temp, TimestampTz t);
-extern TInstant *nai_value_of(const Temporal *temp, TInstant *inst);
+/**
+ * @brief Side of a timestamp on which a temporal value is read, where the
+ * sides differ when two sequences of a sequence set meet at the timestamp
+ */
+typedef enum
+{
+  SIDE_AT,      /**< At the timestamp */
+  SIDE_BEFORE,  /**< Limit of the values before the timestamp */
+  SIDE_AFTER,   /**< Limit of the values after the timestamp */
+} TimeSide;
+
+extern bool temporal_value_at_side(const Temporal *temp, TimestampTz t,
+  TimeSide side, Datum *result);
+extern TimeSide temporal_inst_side(const Temporal *temp, const TInstant *inst);
+extern bool nai_values(const Temporal *temp1, const Temporal *temp2,
+  TimestampTz t, LiftedFunctionInfo *lfinfo, Datum *value1, Datum *value2);
+extern TInstant *nai_inst_make(const Temporal *temp, Datum value,
+  TimestampTz t);
+extern TInstant *nai_value_geo(const Temporal *temp, const GSERIALIZED *gs,
+  TimestampTz t, datum_func2 func);
+extern TInstant *nai_value_at(const Temporal *temp, const Temporal *other,
+  const TInstant *inst);
+extern TInstant *nai_value_of(const Temporal *temp, const Temporal *other,
+  TInstant *inst);
 extern bool dist_geom_build(const GSERIALIZED *gs, DistGeom *g);
 extern void dist_geom_free(DistGeom *g);
 extern bool dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g);
+extern void dist_geom_one_face(DistGeom *g);
 extern void dist_geom_collect(const LWGEOM *lw, MeosArray *edges,
   MeosArray *faces, int *nfaces);
 extern void dist_arc_power_coefs(double cx1, double cy1, double dcx,
@@ -282,7 +326,6 @@ extern GSERIALIZED *dist_temporal_shortestline(const Temporal *temp,
   const GSERIALIZED *gs, DistInstDisc disc, DistTempScale scale);
 extern bool dist_geom_point_inside(double x, double y, const DistGeom *g);
 extern void dist_nad_init(DistCands *n);
-extern void dist_nad_settle(DistCands *n, double floor);
 extern double dist_disc_nad(double cx, double cy, double r,
   const DistGeom *g);
 extern double dist_nad_exact(DistCands *n);
@@ -311,5 +354,8 @@ typedef struct
 
 extern TspatialarrPair *tspatialarr_pairs(const Temporal **arr1, int count1,
   const Temporal **arr2, int count2);
+
+extern double geog_distance_model(const LWGEOM *geo1, const LWGEOM *geo2,
+  const SPHEROID *s, double tolerance, bool *undecided);
 
 #endif /* __TGEO_DISTANCE_H__ */

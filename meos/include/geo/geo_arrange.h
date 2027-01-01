@@ -73,10 +73,47 @@ typedef struct
   bool arc;        /**< An arc rather than a segment */
 } ArrangePiece;
 
+/* What the merge pass told of a pair of segments between tangent points by
+ * the orientations of the ends of the second against the line of the first
+ * (#arr_merge_stretches), which #arr_stretches_apart reads in their place */
+#define ARR_TOLD_NONE   0   /* Not told */
+#define ARR_TOLD_APART  1   /* Both ends strictly on one side */
+#define ARR_TOLD_SIDES  2   /* Not both strictly on one side */
+
+/**
+ * @brief A pair of edges whose boxes meet (#arr_box_pairs)
+ */
+typedef struct
+{
+  uint32_t i, j;  /**< Positions of the two edges, in the order of the sweep */
+  uint8_t told;   /**< #ARR_TOLD_NONE, #ARR_TOLD_APART or #ARR_TOLD_SIDES */
+} ArrPair;
+
+/* What a rise of the winding number of the second operand of a matrix weighs
+ * beside one of the first (#arrange_relate_areas) */
+#define ARR_SECOND 65536
+
+extern ArrangeStatus arrange_relate_areas(const MeosArray *edges,
+  const int32_t *weights, const int32_t members[2], int8_t cells[3][3]);
+extern ArrangeStatus arrange_relate_line_area(const MeosArray *edges,
+  uint32_t nline, const int32_t *weights, int32_t members, int8_t cells[3][3]);
+/**
+ * @brief What is handed each stretch of the boundary of a region, the part of
+ * one edge between two meetings, in the sense of the edge
+ * (#arrange_region_stretches)
+ */
+typedef void (*ArrStretchFn)(void *state, const Edge *e,
+  const MeetPoint *from, const MeetPoint *to);
+
+extern ArrangeStatus arrange_region_stretches(const MeosArray *edges,
+  const int32_t *weights, int32_t members, ArrStretchFn fn, void *state);
 extern ArrangeStatus arrange_wound_boundary(const MeosArray *edges,
   MeosArray ***rings, uint32_t *nrings);
 extern ArrangeStatus arrange_wound_surfaces(const MeosArray *edges,
   MeosArray ***rings, uint32_t *nrings, int32_t **owner);
+extern ArrangeStatus arrange_weighted_surfaces(const MeosArray *edges,
+  const int32_t *weights, int outside, MeosArray ***rings, uint32_t *nrings,
+  int32_t **owner);
 extern ArrangeStatus arrange_union_surfaces(const MeosArray *edges,
   const uint32_t *soff, uint32_t nsurf, MeosArray ***rings, uint32_t *nrings,
   int32_t **owner);
@@ -110,6 +147,12 @@ extern bool point_segment_far_exact(double px, double py, double ax,
   double ay, double bx, double by, double d);
 extern void arrange_rings_free(MeosArray **rings, uint32_t nrings);
 extern Ival arr_segment_position(const Edge *s, Ival px, Ival py);
+extern void arr_circle(const Edge *arc, Ival *cx, Ival *cy, Ival *r2);
+extern void arr_box(const Edge *e, double box[4]);
+extern ArrPair *arr_box_pairs(const double (*box)[4], uint32_t n,
+  uint32_t *npairs);
+extern Ival arr_segarc_position(const Edge *s, Ival ccx, Ival ccy, Ival cr2,
+  bool smaller);
 extern void arr_cross_ivals(const Edge *p, const Edge *q, Ival *tp, Ival *tq,
   Ival *bx, Ival *by);
 

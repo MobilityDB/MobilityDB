@@ -128,8 +128,8 @@ check_nearest(const char *what, bool want_npoint)
     failures++;
   printf("%s %s: %s, errno %d\n", ok ? "ok  " : "FAIL", what,
     np ? "a network point" : "NULL", err);
-  free(np);
-  free(gs);
+  meos_free(np);
+  meos_free(gs);
 }
 
 /* Check that #get_srid_ways refuses the network, as #check_route checks that

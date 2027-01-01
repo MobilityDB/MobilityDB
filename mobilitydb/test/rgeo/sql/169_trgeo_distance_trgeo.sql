@@ -76,4 +76,15 @@ SELECT tDistance(
   trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 0),0)@2001-01-02}',
   trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(10 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02}');
 
+-- The period of a discrete value may hold that of a continuous one while none
+-- of its instants does: the two share no time and the answer is NULL
+SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-10}' <->
+  trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(0 0),0)@2001-01-04, Pose(Point(1 1),0)@2001-01-05]';
+SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(0 0),0)@2001-01-04, Pose(Point(1 1),0)@2001-01-05]' |=|
+  trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-10}';
+SELECT eIntersects(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-10}',
+  trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(0 0),0)@2001-01-04, Pose(Point(1 1),0)@2001-01-05]');
+SELECT tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-10}',
+  tgeompoint '[Point(0 0)@2001-01-04, Point(1 1)@2001-01-05]');
+
 -------------------------------------------------------------------------------

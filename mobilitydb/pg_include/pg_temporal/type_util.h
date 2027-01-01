@@ -63,10 +63,6 @@
 
 /* PostgreSQL call helpers */
 
-extern Datum call_input(Oid typid, char *str, bool end);
-extern char *call_output(Oid typid, Datum value);
-extern Datum call_recv(MeosType type, StringInfo buf);
-extern bytea *call_send(MeosType type, Datum value);
 
 extern Datum call_function1(PGFunction func, Datum arg1);
 
@@ -83,7 +79,6 @@ extern RangeType *range_make(Datum from, Datum to, bool lower_inc,
 
 extern Datum *datumarr_extract(ArrayType *array, int *count);
 extern text **textarr_extract(ArrayType *array, int *count);
-extern TimestampTz *timestamparr_extract(ArrayType *array, int *count);
 #if CBUFFER
 extern Cbuffer **cbufferarr_extract(ArrayType *array, int *count);
 extern ArrayType *cbufferarr_to_array(Cbuffer **cbarr, int count,
@@ -104,7 +99,6 @@ extern Temporal **temparr_extract(ArrayType *array, int *count);
 extern ArrayType *datumarr_to_array(Datum *values, int count, MeosType type);
 extern ArrayType *boolarr_to_array(bool *values, int count);
 extern ArrayType *int64arr_to_array(int64 *longints, int count);
-extern ArrayType *datearr_to_array(DateADT *dates, int count);
 extern ArrayType *tstzarr_to_array(TimestampTz *times, int count);
 extern ArrayType *spanarr_to_array(Span *spans, int count);
 extern ArrayType *strarr_to_textarray(char **strarr, int count);

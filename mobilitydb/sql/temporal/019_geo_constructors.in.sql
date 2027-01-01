@@ -34,37 +34,37 @@
 
 CREATE FUNCTION point(float, float)
   RETURNS point
-  AS 'MODULE_PATHNAME', 'point_constructor'
+  AS 'MODULE_PATHNAME', 'Point_constructor'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION line(float, float, float)
   RETURNS line
-  AS 'MODULE_PATHNAME', 'line_constructor'
+  AS 'MODULE_PATHNAME', 'Line_constructor'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION lseg(point, point)
   RETURNS lseg
-  AS 'MODULE_PATHNAME', 'lseg_constructor'
+  AS 'MODULE_PATHNAME', 'Lseg_constructor'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION box(point, point)
   RETURNS box
-  AS 'MODULE_PATHNAME', 'box_constructor'
+  AS 'MODULE_PATHNAME', 'Box_constructor'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION circle(point, float)
   RETURNS circle
-  AS 'MODULE_PATHNAME', 'circle_constructor'
+  AS 'MODULE_PATHNAME', 'Circle_constructor'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION path(point[])
   RETURNS path
-  AS 'MODULE_PATHNAME', 'path_constructor'
+  AS 'MODULE_PATHNAME', 'Path_constructor'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION polygon(point[])
   RETURNS polygon
-  AS 'MODULE_PATHNAME', 'poly_constructor'
+  AS 'MODULE_PATHNAME', 'Poly_constructor'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************/

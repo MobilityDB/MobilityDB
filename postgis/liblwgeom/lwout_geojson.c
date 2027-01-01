@@ -43,7 +43,7 @@ enum {
 	geojson_untagged
 };
 
-static void asgeojson_geometry(stringbuffer_t *sb, const LWGEOM *geom, const geojson_opts *opts);
+static int asgeojson_geometry(stringbuffer_t *sb, const LWGEOM *geom, const geojson_opts *opts);
 
 
 
@@ -105,20 +105,27 @@ static void
 asgeojson_bbox(stringbuffer_t *sb, const geojson_opts *opts)
 {
 	if (!opts->bbox) return;
-	if (!opts->hasz)
-		stringbuffer_aprintf(sb, "\"bbox\":[%.*f,%.*f,%.*f,%.*f],",
-			opts->precision, opts->bbox->xmin,
-			opts->precision, opts->bbox->ymin,
-			opts->precision, opts->bbox->xmax,
-			opts->precision, opts->bbox->ymax);
-	else
-		stringbuffer_aprintf(sb, "\"bbox\":[%.*f,%.*f,%.*f,%.*f,%.*f,%.*f],",
-			opts->precision, opts->bbox->xmin,
-			opts->precision, opts->bbox->ymin,
-			opts->precision, opts->bbox->zmin,
-			opts->precision, opts->bbox->xmax,
-			opts->precision, opts->bbox->ymax,
-			opts->precision, opts->bbox->zmax);
+	/* MEOS: Write the numbers as those of the coordinates, without trailing
+	 * zeros. PostGIS does this since version 3.6.5. */
+	stringbuffer_append(sb, "\"bbox\":[");
+	stringbuffer_append_double(sb, opts->bbox->xmin, opts->precision);
+	stringbuffer_append_char(sb, ',');
+	stringbuffer_append_double(sb, opts->bbox->ymin, opts->precision);
+	if (opts->hasz)
+	{
+		stringbuffer_append_char(sb, ',');
+		stringbuffer_append_double(sb, opts->bbox->zmin, opts->precision);
+	}
+	stringbuffer_append_char(sb, ',');
+	stringbuffer_append_double(sb, opts->bbox->xmax, opts->precision);
+	stringbuffer_append_char(sb, ',');
+	stringbuffer_append_double(sb, opts->bbox->ymax, opts->precision);
+	if (opts->hasz)
+	{
+		stringbuffer_append_char(sb, ',');
+		stringbuffer_append_double(sb, opts->bbox->zmax, opts->precision);
+	}
+	stringbuffer_append(sb, "],");
 	return;
 }
 
@@ -304,7 +311,7 @@ asgeojson_multipolygon(stringbuffer_t *sb, const LWMPOLY *mpoly, const geojson_o
 /**
  * Collection Geometry
  */
-static void
+static int
 asgeojson_collection(stringbuffer_t *sb, const LWCOLLECTION *col, const geojson_opts *opts)
 {
 	uint32_t i, ngeoms = col->ngeoms;
@@ -326,14 +333,15 @@ asgeojson_collection(stringbuffer_t *sb, const LWCOLLECTION *col, const geojson_
 	for (i=0; i<ngeoms; i++)
 	{
 		if (i) stringbuffer_append_char(sb, ',');
-		asgeojson_geometry(sb, col->geoms[i], &subopts);
+		if (! asgeojson_geometry(sb, col->geoms[i], &subopts))
+			return LW_FAILURE; /* MEOS */
 	}
 
 	stringbuffer_append_len(sb, "]}", 2);
-	return;
+	return LW_SUCCESS;
 }
 
-static void
+static int
 asgeojson_geometry(stringbuffer_t *sb, const LWGEOM *geom, const geojson_opts *opts)
 {
 	switch (geom->type)
@@ -362,20 +370,20 @@ asgeojson_geometry(stringbuffer_t *sb, const LWGEOM *geom, const geojson_opts *o
 	case TINTYPE:
 	case COLLECTIONTYPE:
 		if (opts->isCollectionElement) {
-		{
 			lwerror("GeoJson: geometry not supported.");
-			return; /* MEOS */
+			return LW_FAILURE; /* MEOS */
 		}
-		}
-		asgeojson_collection(sb, (LWCOLLECTION*)geom, opts);
-		break;
+		return asgeojson_collection(sb, (LWCOLLECTION*)geom, opts);
 	default:
 		lwerror("lwgeom_to_geojson: '%s' geometry type not supported", lwtype_name(geom->type));
+		return LW_FAILURE; /* MEOS */
 	}
+	return LW_SUCCESS;
 }
 
 /**
- * Takes a GEOMETRY and returns a GeoJson representation
+ * Takes a GEOMETRY and returns a GeoJson representation, NULL where GeoJSON
+ * cannot state the geometry
  */
 lwvarlena_t *
 lwgeom_to_geojson(const LWGEOM *geom, const char *srs, int precision, int has_bbox)
@@ -402,7 +410,12 @@ lwgeom_to_geojson(const LWGEOM *geom, const char *srs, int precision, int has_bb
 	/* serialize the geom */
 	stringbuffer_init_varlena(&sb);
 	/* Now serialize the geometry */
-	asgeojson_geometry(&sb, geom, &opts);
+	if (! asgeojson_geometry(&sb, geom, &opts))
+	{
+		/* MEOS: the error handler returns, and what is written is no GeoJSON */
+		stringbuffer_release(&sb);
+		return NULL;
+	}
 	/* Leave the initially allocated buffer in place */
 	/* and write the varlena_t metadata into the slot we */
 	/* left at the start */

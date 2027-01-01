@@ -78,7 +78,7 @@ check(const char *place, const char *wkt, double expected)
     printf("    closed form %.12g\n", expected);
     failures++;
   }
-  free(temp); free(gs);
+  meos_free(temp); meos_free(gs);
 }
 
 /*
@@ -101,7 +101,7 @@ check_rel(const char *place, const char *wkt, double expected)
     printf("    exact %.17g\n", expected);
     failures++;
   }
-  free(temp); free(gs);
+  meos_free(temp); meos_free(gs);
 }
 
 /* Main program */

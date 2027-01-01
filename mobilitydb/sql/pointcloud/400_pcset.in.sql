@@ -489,6 +489,18 @@ CREATE FUNCTION set(pcpoint)
 
 CREATE CAST (pcpoint AS pcpointset) WITH FUNCTION set(pcpoint);
 
+CREATE FUNCTION geometry(pcpointset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(pcpointset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (pcpointset AS geometry) WITH FUNCTION geometry(pcpointset);
+CREATE CAST (pcpointset AS geography) WITH FUNCTION geography(pcpointset);
+
 /******************************************************************************
  * pcpointset — Accessors
  ******************************************************************************/
@@ -560,8 +572,8 @@ CREATE AGGREGATE setUnion(pcpoint) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE setUnion(pcpointset) (
@@ -571,8 +583,8 @@ CREATE AGGREGATE setUnion(pcpointset) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 
@@ -915,6 +927,18 @@ CREATE FUNCTION set(pcpatch)
 
 CREATE CAST (pcpatch AS pcpatchset) WITH FUNCTION set(pcpatch);
 
+CREATE FUNCTION geometry(pcpatchset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(pcpatchset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (pcpatchset AS geometry) WITH FUNCTION geometry(pcpatchset);
+CREATE CAST (pcpatchset AS geography) WITH FUNCTION geography(pcpatchset);
+
 /******************************************************************************
  * pcpatchset — Accessors
  ******************************************************************************/
@@ -986,8 +1010,8 @@ CREATE AGGREGATE setUnion(pcpatch) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE setUnion(pcpatchset) (
@@ -997,8 +1021,8 @@ CREATE AGGREGATE setUnion(pcpatchset) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 

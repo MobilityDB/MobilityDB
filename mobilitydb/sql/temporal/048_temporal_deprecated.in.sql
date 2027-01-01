@@ -33,8 +33,9 @@
  * @details Each function and aggregate below keeps a name or a signature of
  * MobilityDB 1.3 that version 1.4 renames or re-signs, so that queries and
  * restored dumps written for 1.3 keep working during version 1.4. Each calls
- * its 1.4 replacement, which its comment names. The file is removed in
- * MobilityDB 1.5.
+ * its 1.4 replacement, which its comment names; a function whose argument is
+ * internal, which LANGUAGE SQL refuses, binds the C function of its
+ * replacement. The file is removed in MobilityDB 1.5.
  */
 
 /*****************************************************************************/
@@ -165,6 +166,62 @@ CREATE FUNCTION mobilitydb_full_version()
 COMMENT ON FUNCTION mobilitydb_full_version() IS
   'Deprecated, removed in MobilityDB 1.5: use mobilitydbFullVersion()';
 
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, intspan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, intspan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, intspan)';
+
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, bigintspan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, bigintspan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, bigintspan)';
+
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, floatspan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, floatspan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, floatspan)';
+
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, datespan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, datespan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, datespan)';
+
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, tstzspan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, tstzspan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, tstzspan)';
+
+CREATE FUNCTION _mobdb_span_joinsel(regclass, text, regclass, text, regoper)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanJoinSel($1, $2, $3, $4, $5) $$;
+COMMENT ON FUNCTION _mobdb_span_joinsel(regclass, text, regclass, text, regoper) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanJoinSel(regclass, text, regclass, text, regoper)';
+
+CREATE FUNCTION taggstate_serialize(internal)
+  RETURNS bytea
+  AS 'MODULE_PATHNAME', 'Taggstate_serialize'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+COMMENT ON FUNCTION taggstate_serialize(internal) IS
+  'Deprecated, removed in MobilityDB 1.5: use temporalAggSerialize(internal)';
+
+CREATE FUNCTION taggstate_deserialize(bytea, internal)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Taggstate_deserialize'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+COMMENT ON FUNCTION taggstate_deserialize(bytea, internal) IS
+  'Deprecated, removed in MobilityDB 1.5: use temporalAggDeserialize(bytea, internal)';
+
 CREATE AGGREGATE spanUnion(intspanset) (
   SFUNC = spansetUnionTransition,
   STYPE = internal,
@@ -172,8 +229,8 @@ CREATE AGGREGATE spanUnion(intspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(intspanset) IS
@@ -186,8 +243,8 @@ CREATE AGGREGATE spanUnion(bigintspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(bigintspanset) IS
@@ -200,8 +257,8 @@ CREATE AGGREGATE spanUnion(floatspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(floatspanset) IS
@@ -214,8 +271,8 @@ CREATE AGGREGATE spanUnion(datespanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(datespanset) IS
@@ -228,8 +285,8 @@ CREATE AGGREGATE spanUnion(tstzspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(tstzspanset) IS

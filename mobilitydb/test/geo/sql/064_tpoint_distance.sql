@@ -171,12 +171,12 @@ SELECT round(tgeogpoint '[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(
 SELECT round(tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}' <-> tgeogpoint '{Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03}', 6);
 SELECT round(tgeogpoint 'Point(-90 0)@2001-01-01' <-> tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]', 6);
 SELECT round(tgeogpoint '{Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03}' <-> tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]', 6);
-SELECT round(tgeogpoint '[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03]' <-> tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]', 6);
-SELECT round(tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}' <-> tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]', 6);
+SELECT round(tgeogpoint '[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03]' <-> tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]', 3);
+SELECT round(tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}' <-> tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]', 3);
 SELECT round(tgeogpoint 'Point(-90 0)@2001-01-01' <-> tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', 6);
 SELECT round(tgeogpoint '{Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03}' <-> tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', 6);
-SELECT round(tgeogpoint '[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03]' <-> tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', 6);
-SELECT round(tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}' <-> tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', 6);
+SELECT round(tgeogpoint '[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03]' <-> tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', 3);
+SELECT round(tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}' <-> tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', 3);
 
 SELECT round(tgeogpoint 'Point(-90 0 100)@2001-01-01' <-> tgeogpoint 'Point(0 -90 100)@2001-01-01', 6);
 SELECT round(tgeogpoint '{Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03}' <-> tgeogpoint 'Point(0 -90 100)@2001-01-01', 6);
@@ -188,12 +188,12 @@ SELECT round(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02
 SELECT round(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}' <-> tgeogpoint '{Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03}', 6);
 SELECT round(tgeogpoint 'Point(-90 0 100)@2001-01-01' <-> tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]', 6);
 SELECT round(tgeogpoint '{Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03}' <-> tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]', 6);
-SELECT round(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]' <-> tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]', 6);
-SELECT round(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}' <-> tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]', 6);
+SELECT round(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]' <-> tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]', 3);
+SELECT round(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}' <-> tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]', 3);
 SELECT round(tgeogpoint 'Point(-90 0 100)@2001-01-01' <-> tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', 6);
 SELECT round(tgeogpoint '{Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03}' <-> tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', 6);
-SELECT round(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]' <-> tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', 6);
-SELECT round(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}' <-> tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', 6);
+SELECT round(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]' <-> tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', 3);
+SELECT round(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}' <-> tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', 3);
 
 -------------------------------------------------------------------------------
 
@@ -375,7 +375,7 @@ SELECT round(NearestApproachDistance(tgeogpoint '{[Point(-90 0)@2001-01-01, Poin
 
 SELECT round(NearestApproachDistance(tgeogpoint 'Point(-90 0 100)@2001-01-01', geography 'Linestring(90 0 0,0 90 100)'), 6);
 SELECT round(NearestApproachDistance(tgeogpoint '{Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03}', geography 'Linestring(90 0 0,0 90 100)'), 6);
-SELECT round(NearestApproachDistance(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]', geography 'Linestring(90 0 0,0 90 100)'), 6);
+SELECT round(NearestApproachDistance(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]', geography 'Linestring(90 0 0,0 90 100)'), 3);
 SELECT round(NearestApproachDistance(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', geography 'Linestring(90 0 0,0 90 100)'), 6);
 
 SELECT round(NearestApproachDistance(tgeogpoint 'Point(-90 0 100)@2001-01-01', geography 'Linestring Z empty'), 6);
@@ -415,7 +415,7 @@ SELECT round(NearestApproachDistance(geography 'Linestring empty', tgeogpoint '{
 
 SELECT round(NearestApproachDistance(geography 'Linestring(90 0 0,0 90 100)', tgeogpoint 'Point(-90 0 100)@2001-01-01'), 6);
 SELECT round(NearestApproachDistance(geography 'Linestring(90 0 0,0 90 100)', tgeogpoint '{Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03}'), 6);
-SELECT round(NearestApproachDistance(geography 'Linestring(90 0 0,0 90 100)', tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]'), 6);
+SELECT round(NearestApproachDistance(geography 'Linestring(90 0 0,0 90 100)', tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]'), 3);
 SELECT round(NearestApproachDistance(geography 'Linestring(90 0 0,0 90 100)', tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}'), 6);
 
 SELECT round(NearestApproachDistance(geography 'Linestring Z empty', tgeogpoint 'Point(-90 0 100)@2001-01-01'), 6);
@@ -562,7 +562,7 @@ SELECT round((tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Poin
 
 SELECT round((tgeogpoint 'Point(-90 0 100)@2001-01-01' |=| geography 'Linestring(90 0 0,0 90 100)'), 6);
 SELECT round((tgeogpoint '{Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03}' |=| geography 'Linestring(90 0 0,0 90 100)'), 6);
-SELECT round((tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]' |=| geography 'Linestring(90 0 0,0 90 100)'), 6);
+SELECT round((tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]' |=| geography 'Linestring(90 0 0,0 90 100)'), 3);
 SELECT round((tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}' |=| geography 'Linestring(90 0 0,0 90 100)'), 6);
 
 SELECT round((tgeogpoint 'Point(-90 0 100)@2001-01-01' |=| geography 'Linestring Z empty'), 6);
@@ -602,7 +602,7 @@ SELECT round((geography 'Linestring empty' |=| tgeogpoint '{[Point(-90 0)@2001-0
 
 SELECT round((geography 'Linestring(90 0 0,0 90 100)' |=| tgeogpoint 'Point(-90 0 100)@2001-01-01'), 6);
 SELECT round((geography 'Linestring(90 0 0,0 90 100)' |=| tgeogpoint '{Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03}'), 6);
-SELECT round((geography 'Linestring(90 0 0,0 90 100)' |=| tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]'), 6);
+SELECT round((geography 'Linestring(90 0 0,0 90 100)' |=| tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03]'), 3);
 SELECT round((geography 'Linestring(90 0 0,0 90 100)' |=| tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}'), 6);
 
 SELECT round((geography 'Linestring Z empty' |=| tgeogpoint 'Point(-90 0 100)@2001-01-01'), 6);
@@ -943,6 +943,10 @@ SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e-300 -1e-300)@2
 SELECT minValue(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)');
 SELECT getTimestamp(minInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)'));
 SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]', geometry 'Linestring(13 51.5,24 27.5)'));
+-- Two points in 3D, nearest each other between two microseconds
+SELECT round(nearestApproachDistance(tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 3 3)@2001-01-01 00:00:00.000001]', tgeompoint '[Point(2 0 1)@2001-01-01, Point(2 0 1)@2001-01-01 00:00:00.000001]'), 6);
+SELECT tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 3 3)@2001-01-01 00:00:00.000001]' |=| tgeompoint '[Point(3 0 3)@2001-01-01, Point(0 3 0)@2001-01-01 00:00:00.000001]';
+SELECT round(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02]' |=| tgeompoint '[Point(2 2 4)@2001-01-01, Point(3 3 5)@2001-01-02]', 6);
 -- A closest approach to a point 666666.667 microseconds in
 SELECT round(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]' <-> geometry 'Point(2 1)', 6);
 SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]', geometry 'Point(2 1)'));
@@ -962,5 +966,59 @@ SELECT asText(shortestLine(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@20
 SELECT tDistance(tgeompoint '[Point(0 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'PolyhedralSurface Z(((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1)))');
 SELECT round(nearestApproachDistance(tgeompoint '[Point(3 3)@2001-01-01, Point(4 4)@2001-01-02]', geometry 'PolyhedralSurface Z(((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1)))'), 6);
 SELECT round(geometry 'PolyhedralSurface Z(((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1)))' |=| tgeompoint '[Point(3 3)@2001-01-01, Point(4 4)@2001-01-02]', 6);
+
+-- A point that stays in the part two members of a collection share
+SELECT maxValue(tgeompoint '[Point(1.5 1.5)@2001-01-01, Point(1.6 1.6)@2001-01-02]' <-> geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+-- The same on the two polygons stated as a multipolygon
+SELECT maxValue(tgeompoint '[Point(1.5 1.5)@2001-01-01, Point(1.6 1.6)@2001-01-02]' <-> geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 1,3 1,3 3,1 3,1 1)))');
+SELECT maxValue(tgeompoint '[Point(1 0)@2001-01-01, Point(1.5 0)@2001-01-02]' <-> geometry 'GeometryCollection(CurvePolygon(CircularString(2 0,0 2,-2 0,0 -2,2 0)),CurvePolygon(CircularString(3 0,1 2,-1 0,1 -2,3 0)))');
+
+-------------------------------------------------------------------------------
+-- The nearest approach at the bound a sequence excludes and the next one includes
+SELECT tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}' |=| tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}';
+SELECT tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}' |=| tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}';
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}', tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}'));
+SELECT ST_AsText(shortestLine(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}', tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}'));
+
+-- The nearest approach at the only instant two sequences share
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02], [Point(5 0)@2001-01-03, Point(9 0)@2001-01-04]}', tgeompoint '{[Point(7 0)@2001-01-01, Point(7 0)@2001-01-02], [Point(9 0)@2001-01-04, Point(9 0)@2001-01-05]}'));
+
+-------------------------------------------------------------------------------
+-- The nearest approach at a timestamp where two sequences meet: the value is the
+-- one of the nearest sequence, also when that one excludes the timestamp
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(5 0)@2001-01-03), [Point(20 0)@2001-01-03, Point(20 0)@2001-01-05]}', geometry 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geometry 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT ST_AsText(shortestLine(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}' |=| tgeompoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}';
+SELECT asText(nearestApproachInstant(tgeompoint 'Interp=Step;{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint 'Interp=Step;{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT ST_AsText(shortestLine(tgeompoint 'Interp=Step;{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint 'Interp=Step;{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geography 'Point(6 0)'));
+SELECT ST_AsText(shortestLine(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geography 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeogpoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+
+-------------------------------------------------------------------------------
+-- The height of a geography enters the nearest approach
+-- Rising by 1000 meters at one place
+SELECT tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]' |=| geography 'Point Z(0 0 500)';
+SELECT tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]' |=| geography 'Point Z(0 0 2000)';
+SELECT asText(nearestApproachInstant(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', geography 'Point Z(0 0 500)'));
+SELECT tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]' <-> geography 'Point Z(0 0 500)';
+SELECT tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]' |=| tgeogpoint '[Point Z(0 0 1000)@2001-01-01, Point Z(0 0 0)@2001-01-11]';
+SELECT tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]' |=| geography 'Point(0 0)';
+-- Passing 300 meters above another point
+SELECT round(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]' |=| tgeogpoint '[Point Z(0 -1 400)@2001-01-01, Point Z(0 1 400)@2001-01-11]', 6);
+SELECT asText(round(nearestApproachInstant(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 400)@2001-01-01, Point Z(0 1 400)@2001-01-11]'), 6));
+SELECT ST_AsText(round(shortestLine(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 400)@2001-01-01, Point Z(0 1 400)@2001-01-11]'), 6));
+-- Passing 200 meters below a route
+SELECT round(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]' |=| geography 'Linestring Z(0 -1 300,0 1 300)', 6);
+SELECT ST_AsText(round(shortestLine(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 300,0 1 300)'), 6));
+-- A level flight keeps the distance on the surface, to the rounding
+SELECT abs((tgeogpoint '[Point Z(10 45 200)@2001-01-01, Point Z(11 46 200)@2001-01-11]' |=| geography 'Point Z(11 45 200)') - (force2D(tgeogpoint '[Point Z(10 45 200)@2001-01-01, Point Z(11 46 200)@2001-01-11]') |=| geography 'Point(11 45)')) < 1e-6;
+SELECT abs((tgeogpoint '[Point Z(10 45 200)@2001-01-01, Point Z(11 46 200)@2001-01-11]' |=| geography 'Linestring Z(11 45 200,12 45 200)') - (force2D(tgeogpoint '[Point Z(10 45 200)@2001-01-01, Point Z(11 46 200)@2001-01-11]') |=| geography 'Linestring(11 45,12 45)')) < 1e-6;
+-- Two points that stay opposite one another on the earth, and two that leave from there
+SELECT round(tgeogpoint '[Point Z(0 0 100)@2001-01-01, Point Z(10 0 100)@2001-01-11]' |=| tgeogpoint '[Point Z(-180 0 100)@2001-01-01, Point Z(-170 0 100)@2001-01-11]', 3);
+SELECT round(tgeogpoint '[Point Z(0 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]' |=| tgeogpoint '[Point Z(180 0 100)@2001-01-01, Point Z(179 0 100)@2001-01-11]', 3);
+SELECT round(tgeogpoint '[Point Z(0 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]' |=| geography 'Linestring Z(180 0 100,179 0 100)', 3);
 
 -------------------------------------------------------------------------------

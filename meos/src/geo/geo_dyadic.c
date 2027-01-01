@@ -40,7 +40,6 @@
 #include <math.h>
 #include "postgres.h"
 #include <utils/float.h>
-#include <utils/memutils.h>  /* TopMemoryContext */
 #include <pgtypes.h>
 #include <port/pg_bitutils.h>
 #include "liblwgeom.h"
@@ -1315,24 +1314,38 @@ dyadic_wide_to_fixed(const DyadicWide *a, int scale, bool up, uint64 *mag,
   /* The weight of the lowest bit of the magnitude in the output */
   int shift = a->exp + scale;
   bool lost = false;
+  /* Each limb moves whole: its bits below the weight 1 are lost, the others
+   * fill one word of the output and the next */
   for (int i = 0; i < a->len; i++)
   {
     uint64 l = a->limb[i];
     if (! l)
       continue;
-    for (int b = 0; b < 64; b++)
+    int pos = 64 * i + shift;
+    if (pos < 0)
     {
-      if (! ((l >> b) & 1))
-        continue;
-      int pos = 64 * i + b + shift;
-      if (pos < 0)
+      int drop = -pos;
+      if (drop >= 64)
       {
         lost = true;
         continue;
       }
-      if (pos >= 64 * nlimbs)
+      if (l & (((uint64) 1 << drop) - 1))
+        lost = true;
+      l >>= drop;
+      pos = 0;
+      if (! l)
+        continue;
+    }
+    int w = pos / 64, r = pos % 64;
+    if (w >= nlimbs)
+      return 2;
+    mag[w] |= l << r;
+    if (r && (l >> (64 - r)))
+    {
+      if (w + 1 >= nlimbs)
         return 2;
-      mag[pos / 64] |= (uint64) 1 << (pos % 64);
+      mag[w + 1] |= l >> (64 - r);
     }
   }
   if (up && lost)
@@ -1452,10 +1465,9 @@ square_products_wide(DyadicWideArena *ar, const double *left,
     DyadicWide *p = dyadic_wide_mul(ar, dyadic_wide_of_double(ar, left[j]),
       dyadic_wide_of_double(ar, right[j]));
     /* The multiplier moves the lowest bit and may negate */
-    if (factor[j] < 0.0)
-      p->sign = - p->sign;
-    p->exp += double_pow2_exponent(factor[j]);
-    acc = dyadic_wide_add(ar, acc, p);
+    dyadic_wide_ldexp(p, double_pow2_exponent(factor[j]));
+    acc = (factor[j] < 0.0) ? dyadic_wide_sub(ar, acc, p) :
+      dyadic_wide_add(ar, acc, p);
   }
   return acc;
 }
@@ -1506,7 +1518,7 @@ point_distance_offset_pair_side_sign(const double *p, const double *q,
   double hg = g / 2.0;
   if (hg * 2.0 == g)
   {
-    DDBound sq = {0.0, 0.0, 0.0};
+    DDBound sq = ddb_of_double(0.0);
     for (int i = 0; i < ndims; i++)
     {
       DDBound d;
@@ -1514,7 +1526,8 @@ point_distance_offset_pair_side_sign(const double *p, const double *q,
       d.e = 0.0;
       sq = ddb_add(sq, ddb_mul(d, d));
     }
-    DDBound rad = {r, rlo, 0.0}, cand = {c, 0.0, 0.0}, half = {hg, 0.0, 0.0};
+    DDBound rad = {r, rlo, 0.0}, cand = ddb_of_double(c),
+      half = ddb_of_double(hg);
     DDBound t = ddb_add(ddb_add(rad, cand), half);
     int sign = ddb_sign(ddb_sub(sq, ddb_mul(t, t)));
     if (sign != 0)
@@ -1572,9 +1585,7 @@ nearest_exact_side(uint64 bits, void *arg)
   const DyadicWide *low = dyadic_wide_of_double(ar, lo);
   const DyadicWide *up = dyadic_wide_add(ar, low,
     dyadic_wide_of_double(ar, gap));
-  DyadicWide *mid = dyadic_wide_add(ar, low, up);
-  if (mid->sign != 0)
-    mid->exp -= 1;
+  DyadicWide *mid = dyadic_wide_mid(ar, low, up);
   /* -v beyond mid is v below -mid */
   if (e->neg)
     mid->sign = - mid->sign;
@@ -1592,14 +1603,8 @@ nearest_double_in(DyadicWideArena *ar, double c, NearestSide side,
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
   int s0 = side(ar, dyadic_wide_zero(ar), arg);
   dyadic_wide_arena_release(ar, m);
-  if (s0 == 0)
-    return 0.0;
   NearestExactSide e = {ar, side, arg, s0 < 0};
-  c = fabs(c);
-  if (isnan(c))
-    c = DBL_MAX;
-  double result = nearest_double_search_exact(c, &nearest_exact_side, &e);
-  return e.neg ? - result : result;
+  return nearest_double_signed_exact(s0, c, &nearest_exact_side, &e);
 }
 
 double
@@ -1669,6 +1674,23 @@ nearest_offset_root_side(DyadicWideArena *ar, const DyadicWide *mid,
   DyadicWide *diff = dyadic_wide_sub(ar, dyadic_wide_mul(ar, v->b, v->b),
     dyadic_wide_mul(ar, dyadic_wide_mul(ar, a, a), v->s));
   return (sb > 0) ? diff->sign : - diff->sign;
+}
+
+/**
+ * @brief Return x0 D + (d[0] + d[1] + d[2]) n, exactly: the numerator over
+ * @p D of the value at the microsecond @p n of a segment of @p D microseconds
+ * that starts at @p x0 and varies by the sum of @p d
+ */
+DyadicWide *
+wide_linear_value(DyadicWideArena *ar, double x0, const double *d, int64 n,
+  int64 D)
+{
+  const DyadicWide *delta = dyadic_wide_add(ar, dyadic_wide_add(ar,
+    dyadic_wide_of_double(ar, d[0]), dyadic_wide_of_double(ar, d[1])),
+    dyadic_wide_of_double(ar, d[2]));
+  return dyadic_wide_add(ar, dyadic_wide_mul(ar, dyadic_wide_of_double(ar, x0),
+    dyadic_wide_of_int64(ar, D)), dyadic_wide_mul(ar, delta,
+    dyadic_wide_of_int64(ar, n)));
 }
 
 /* The double nearest `n / d`, d > 0, searched from the estimate of
@@ -2023,18 +2045,6 @@ ddb_set_int64(int64 x, DDBound *r)
   return true;
 }
 
-/* The magnitude of a bounded value */
-static DDBound
-ddb_abs(DDBound a)
-{
-  if (a.hi < 0.0)
-  {
-    a.hi = - a.hi;
-    a.lo = - a.lo;
-  }
-  return a;
-}
-
 /**
  * @brief Return the quotient of two pairs of doubles, the value of #ddb_div
  * without its bound
@@ -2045,7 +2055,7 @@ static pg_attribute_always_inline DDBound
 dd_div(DDBound a, DDBound b)
 {
   double bv = b.hi + b.lo;
-  DDBound q1 = { (a.hi + a.lo) / bv, 0.0, 0.0 }, q;
+  DDBound q1 = ddb_of_double((a.hi + a.lo) / bv), q;
   DDBound res = dd_sub(a, dd_mul(q1, b));
   two_sum(q1.hi, (res.hi + res.lo) / bv, &q.hi, &q.lo);
   q.e = 0.0;
@@ -2065,13 +2075,12 @@ ddb_div(DDBound a, DDBound b, DDBound *r)
   double blow = ddb_low(b);
   if (! (blow > 0.0))
     return false;
-  DDBound a0 = a, b0 = b;
-  a0.e = b0.e = 0.0;
+  DDBound a0 = ddb_mid(a), b0 = ddb_mid(b);
   DDBound q = dd_div(a0, b0);
   DDBound res2 = ddb_sub(a0, ddb_mul(q, b0));
   double e1 = ddb_mag_up(res2) / blow;
-  double e2 = (a.e + (fabs(q.hi) + fabs(q.lo) + e1) * DDB_UP * b.e) *
-    DDB_UP / blow;
+  DDBound qe = { q.hi, q.lo, e1 };
+  double e2 = (a.e + ddb_mag_up(qe) * b.e) * DDB_UP / blow;
   q.e = (e1 + e2) * DDB_UP;
   if (! isfinite(q.hi) || ! isfinite(q.lo) || ! isfinite(q.e))
     return false;
@@ -2088,7 +2097,7 @@ ddb_div(DDBound a, DDBound b, DDBound *r)
 static pg_attribute_always_inline DDBound
 dd_sqrt(DDBound a)
 {
-  DDBound s1 = { sqrt(a.hi + a.lo), 0.0, 0.0 }, s;
+  DDBound s1 = ddb_of_double(sqrt(a.hi + a.lo)), s;
   DDBound res = dd_sub(a, dd_mul(s1, s1));
   two_sum(s1.hi, (res.hi + res.lo) / (2.0 * s1.hi), &s.hi, &s.lo);
   s.e = 0.0;
@@ -2109,8 +2118,7 @@ ddb_sqrt(DDBound a, DDBound *r)
   double alow = ddb_low(a);
   if (! (alow > 0.0))
     return false;
-  DDBound a0 = a;
-  a0.e = 0.0;
+  DDBound a0 = ddb_mid(a);
   DDBound s = dd_sqrt(a0);
   DDBound res2 = ddb_sub(a0, ddb_mul(s, s));
   double slow = sqrt(alow) / DDB_UP;
@@ -2129,7 +2137,7 @@ ddb_sqrt(DDBound a, DDBound *r)
  * rest of the quotient within twice its own rounding, below 2^-104 of `q`;
  * the residuals #ddb_div forms for any divisor are not needed
  */
-static DDBound
+DDBound
 ddb_div_int(DDBound a, int k)
 {
   double dk = (double) k;
@@ -2156,9 +2164,7 @@ ddb_div_int(DDBound a, int k)
 static bool
 ddb_atan_degrees_halving(DDBound t, DDBound *r)
 {
-  DDBound one;
-  one.hi = 1.0;
-  one.lo = one.e = 0.0;
+  DDBound one = ddb_of_double(1.0);
   for (int h = 0; h < 3; h++)
   {
     DDBound s, q;
@@ -2185,14 +2191,7 @@ ddb_atan_degrees_halving(DDBound t, DDBound *r)
   }
   if (! done)
     return false;
-  sum.hi *= 8.0;
-  sum.lo *= 8.0;
-  sum.e *= 8.0;
-  DDBound deg;
-  deg.hi = DDB_DEG_HI;
-  deg.lo = DDB_DEG_LO;
-  deg.e = DDB_DEG_ERR;
-  *r = ddb_mul(sum, deg);
+  *r = ddb_mul(ddb_scale(sum, 8.0), ddb_deg());
   return isfinite(r->hi) && isfinite(r->lo) && isfinite(r->e);
 }
 
@@ -2254,12 +2253,12 @@ atan_ratio_degrees_core(DdbAtanTables *tab, DDBound n, DDBound d,
   int k = (int) lrint(Max(0.0, Min(1.0, th)) * DDB_ATAN_STEPS);
   if (! atan_set[k])
   {
-    DDBound c = { (double) k / DDB_ATAN_STEPS, 0.0, 0.0 };
+    DDBound c = ddb_of_double((double) k / DDB_ATAN_STEPS);
     if (! ddb_atan_degrees_halving(c, &atan_tab[k]))
       return false;
     atan_set[k] = true;
   }
-  DDBound c = { (double) k / DDB_ATAN_STEPS, 0.0, 0.0 };
+  DDBound c = ddb_of_double((double) k / DDB_ATAN_STEPS);
   DDBound u;
   if (bounded)
   {
@@ -2268,7 +2267,7 @@ atan_ratio_degrees_core(DdbAtanTables *tab, DDBound n, DDBound d,
   }
   else
     u = dd_div(dd_sub(n, dd_mul(c, d)), dd_add(d, dd_mul(c, n)));
-  DDBound u2 = { u.hi * u.hi, 0.0, 0.0 };
+  DDBound u2 = ddb_of_double(u.hi * u.hi);
   if (bounded)
     u2 = ddb_mul(u, u);
   /* The number of terms N: the first power u^(2N + 1) below the stop, read
@@ -2285,11 +2284,11 @@ atan_ratio_degrees_core(DdbAtanTables *tab, DDBound n, DDBound d,
   /* The reciprocals are stated in order, so one count says which are */
   while (tab->ninv <= nterms)
   {
-    DDBound one = { 1.0, 0.0, 0.0 };
+    DDBound one = ddb_of_double(1.0);
     inv[tab->ninv] = ddb_div_int(one, 2 * tab->ninv + 1);
     tab->ninv++;
   }
-  DDBound deg = { DDB_DEG_HI, DDB_DEG_LO, DDB_DEG_ERR };
+  DDBound deg = ddb_deg();
   if (bounded)
   {
     /* u (1/1 - u^2 (1/3 - u^2 (1/5 - ...))) by Horner's scheme */
@@ -2318,7 +2317,7 @@ atan_ratio_degrees_core(DdbAtanTables *tab, DDBound n, DDBound d,
         w = inv[i].hi - t * w;
       corr = u.hi * (t * w);
     }
-    DDBound cc = { corr, 0.0, 0.0 };
+    DDBound cc = ddb_of_double(corr);
     *r = dd_add(atan_tab[k], dd_mul(dd_sub(u, cc), deg));
     /* What the arithmetic leaves out is the caller's to bound: here the rest
      * of the series, the error of the correction, both in degrees, and the
@@ -2384,12 +2383,10 @@ atan_ratio_degrees_placed(DdbAtanTables *tab, DDBound n, DDBound d,
 {
   if (! atan_ratio_degrees_core(tab, n, d, stop, bounded, deg))
     return false;
-  deg->hi *= scale;
-  deg->lo *= scale;
-  deg->e *= fabs(scale);
+  *deg = ddb_scale(*deg, scale);
   if (offset != 0.0)
   {
-    DDBound k = { offset, 0.0, 0.0 };
+    DDBound k = ddb_of_double(offset);
     double e = deg->e;
     *deg = bounded ? ddb_add(k, *deg) : dd_add(k, *deg);
     if (! bounded)
@@ -2459,7 +2456,7 @@ ddb_of_wide(const DyadicWide *a, DDBound *r)
 {
   if (a->sign == 0)
   {
-    *r = (DDBound) {0.0, 0.0, 0.0};
+    *r = ddb_of_double(0.0);
     return true;
   }
   double v = dyadic_wide_approx(a);
@@ -2730,7 +2727,7 @@ ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg)
       ! atan_ratio_degrees_placed(atan_tables(), n, d, scale, offset,
         0x1p-112, true, &placed))
     return false;
-  *deg = ddb_mul((DDBound) {sign, 0.0, 0.0}, placed);
+  *deg = ddb_mul(ddb_of_double(sign), placed);
   return true;
 }
 
@@ -2793,7 +2790,7 @@ ddb_point_lon_nearest(double x, double y, double *result)
   if (! (ax >= 0x1p-900 && ax <= 0x1p900 && ay >= 0x1p-900 &&
       ay <= 0x1p900))
     return false;
-  DDBound X = {x, 0.0, 0.0}, Y = {y, 0.0, 0.0};
+  DDBound X = ddb_of_double(x), Y = ddb_of_double(y);
   return ddb_atan2_degrees_nearest(Y, X, result);
 }
 
@@ -2830,15 +2827,11 @@ ddb_mercator_lat_nearest(double r, double *result)
   if (! (ar > 0x1p-900 && ar <= 1.0))
     return false;
   DDBound pi, x, two, m, p;
-  pi.hi = DDB_PI_HI;
-  pi.lo = DDB_PI_LO;
-  pi.e = DDB_PI_ERR;
-  x.hi = ar / 8.0;
-  x.lo = x.e = 0.0;
+  pi = ddb_pi();
+  x = ddb_of_double(ar / 8.0);
   /* u = pi |r| / 8, below 1/2 */
   DDBound u = ddb_mul(pi, x);
-  two.hi = 2.0;
-  two.lo = two.e = 0.0;
+  two = ddb_of_double(2.0);
   m = p = u;
   bool done = false;
   for (int k = 2; k < 60 && ! done; k++)
@@ -2975,11 +2968,10 @@ ecef_foot_ddb_value(DDBound P2, DDBound K, DDBound C, DDBound Z, DDBound W)
 static DDBound
 ecef_foot_ddb_slope(DDBound P2, DDBound K, DDBound C, DDBound Z, DDBound W)
 {
-  DDBound two = {2.0, 0.0, 0.0};
   DDBound D = ddb_sub(W, Z);
   DDBound T = ddb_add(P2, ddb_mul(K, ddb_mul(W, W)));
-  return ddb_mul(two, ddb_sub(ddb_add(ddb_mul(D, T),
-    ddb_mul(ddb_mul(ddb_mul(D, D), K), W)), ddb_mul(C, W)));
+  return ddb_scale(ddb_sub(ddb_add(ddb_mul(D, T),
+    ddb_mul(ddb_mul(ddb_mul(D, D), K), W)), ddb_mul(C, W)), 2.0);
 }
 
 /**
@@ -3016,9 +3008,7 @@ void
 ecef_foot_narrow(EcefFoot *f)
 {
   DyadicWideArena *ar = f->ar;
-  DyadicWide *mid = dyadic_wide_add_signed(ar, f->lo, 1, f->hi, 1);
-  if (mid->sign != 0)
-    mid->exp -= 1;
+  const DyadicWide *mid = dyadic_wide_mid(ar, f->lo, f->hi);
   DyadicWideMark mark = dyadic_wide_arena_mark(ar);
   WideFrac x = {mid, NULL};
   const DyadicWide *v = wide_poly_value_at(ar, &f->quartic, &x);
@@ -3044,8 +3034,8 @@ ecef_foot_narrow(EcefFoot *f)
     f->newton = true;
     return;
   }
-  DDBound P2 = {p2, 0.0, 0.0}, K = {k, 0.0, 0.0}, C = {c, 0.0, 0.0};
-  DDBound M = {m, ml, 0.0}, Z = {z, 0.0, 0.0};
+  DDBound P2 = ddb_of_double(p2), K = ddb_of_double(k), C = ddb_of_double(c);
+  DDBound M = {m, ml, 0.0}, Z = ddb_of_double(z);
   double fp = ecef_foot_ddb_slope(P2, K, C, Z, M).hi;
   double fpp = 2.0 * (p2 + k * m * m) + 8.0 * k * m * d + 2.0 * k * d * d -
     2.0 * c;
@@ -3112,10 +3102,7 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
     return false;
   DDBound W;
   if (e2 == 0.0)
-  {
-    W.hi = az;
-    W.lo = W.e = 0.0;
-  }
+    W = ddb_of_double(az);
   else
   {
     long double p2 = (long double) x * x + (long double) y * y;
@@ -3131,8 +3118,9 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
         return false;
       w -= fw / fp;
     }
-    DDBound X = {x, 0.0, 0.0}, Y = {y, 0.0, 0.0}, Z = {az, 0.0, 0.0};
-    DDBound one = {1.0, 0.0, 0.0}, E = {e2, 0.0, 0.0}, A = {a, 0.0, 0.0};
+    DDBound X = ddb_of_double(x), Y = ddb_of_double(y), Z = ddb_of_double(az);
+    DDBound one = ddb_of_double(1.0), E = ddb_of_double(e2),
+      A = ddb_of_double(a);
     DDBound P2 = ddb_add(ddb_mul(X, X), ddb_mul(Y, Y));
     DDBound K = ddb_sub(one, E);
     DDBound AE = ddb_mul(A, E), C = ddb_mul(AE, AE);
@@ -3146,8 +3134,7 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
       DDBound step;
       if (! ddb_div(FW, FP, &step))
         return false;
-      W = ddb_sub(W, step);
-      W.e = 0.0;
+      W = ddb_mid(ddb_sub(W, step));
     }
     /* The bracket, its ends each a pair of doubles held exactly, proved by
      * the sign of the quartic at both ends */
@@ -3182,11 +3169,8 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
     W.e = delta;
   }
   if (z < 0.0)
-  {
-    W.hi = - W.hi;
-    W.lo = - W.lo;
-  }
-  DDBound X = {x, 0.0, 0.0}, Y = {y, 0.0, 0.0};
+    W = ddb_neg(W);
+  DDBound X = ddb_of_double(x), Y = ddb_of_double(y);
   return ddb_lat_degrees_nearest(X, Y, W, result);
 }
 
@@ -3195,16 +3179,14 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
  * [@p lo, @p hi], its middle with half its width added to its bound, and
  * return true, or false outside the range of #ddb_of_wide
  */
-static bool
+bool
 ddb_of_wide_range(const DyadicWide *lo, const DyadicWide *hi, DDBound *r)
 {
   DDBound l, h;
   if (! ddb_of_wide(lo, &l) || ! ddb_of_wide(hi, &h))
     return false;
-  DDBound m = ddb_add(l, h);
-  m.hi *= 0.5;
-  m.lo *= 0.5;
-  m.e = (m.e * 0.5 + 0.5 * ddb_mag_up(ddb_sub(h, l))) * DDB_UP;
+  DDBound m = ddb_scale(ddb_add(l, h), 0.5);
+  m.e = (m.e + 0.5 * ddb_mag_up(ddb_sub(h, l))) * DDB_UP;
   *r = m;
   return true;
 }
@@ -3258,7 +3240,7 @@ ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
       const DyadicWide *width = dyadic_wide_add_signed(ar, dhi, 1, dlo, -1);
       DyadicWide *t = dyadic_wide_signed(ar, dlo->sign > 0 ? dlo : dhi,
         dlo->sign);
-      t->exp -= 64;
+      dyadic_wide_ldexp(t, -64);
       bool narrow = dyadic_wide_cmp(width, t) <= 0;
       dyadic_wide_arena_release(ar, mark);
       if (narrow)
@@ -3272,7 +3254,7 @@ ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
     dyadic_wide_mul(ar, f->lo, f->lo), 1);
   const DyadicWide *shi = dyadic_wide_add_signed(ar, f->p2, 1,
     dyadic_wide_mul(ar, f->hi, f->hi), 1);
-  DDBound D, W, E = {e2, 0.0, 0.0}, S2, S, Q;
+  DDBound D, W, E = ddb_of_double(e2), S2, S, Q;
   if (! ddb_of_wide_range(dlo, dhi, &D) ||
       ! ddb_of_wide_range(f->lo, f->hi, &W) ||
       ! ddb_of_wide_range(slo, shi, &S2) || ! ddb_sqrt(S2, &S) ||
@@ -3300,7 +3282,7 @@ ddb_radial_h_nearest(DyadicWideArena *ar, const DyadicWide *p2, double a,
     *result = 0.0;
     return true;
   }
-  DDBound N, P2, P, Ad = {a, 0.0, 0.0}, H;
+  DDBound N, P2, P, Ad = ddb_of_double(a), H;
   if (! ddb_of_wide(num, &N) || ! ddb_of_wide(p2, &P2) ||
       ! ddb_sqrt(P2, &P) || ! ddb_div(N, ddb_add(P, Ad), &H))
     return false;
@@ -3319,7 +3301,7 @@ ddb_of_decimal(const char *s, DDBound *r)
   bool neg = (*s == '-');
   if (*s == '-' || *s == '+')
     s++;
-  DDBound acc = { 0.0, 0.0, 0.0 }, ten = { 10.0, 0.0, 0.0 };
+  DDBound acc = ddb_of_double(0.0), ten = ddb_of_double(10.0);
   int q = -1;
   for (; *s; s++)
   {
@@ -3328,22 +3310,19 @@ ddb_of_decimal(const char *s, DDBound *r)
       q = 0;
       continue;
     }
-    DDBound d = { *s - '0', 0.0, 0.0 };
+    DDBound d = ddb_of_double(*s - '0');
     acc = ddb_add(ddb_mul(acc, ten), d);
     if (q >= 0)
       q++;
   }
   q = Max(q, 0);
-  DDBound p = { 1.0, 0.0, 0.0 };
+  DDBound p = ddb_of_double(1.0);
   for (int i = 0; i < q; i++)
     p = ddb_mul(p, ten);
   if (! ddb_div(acc, p, r))
     return false;
   if (neg)
-  {
-    r->hi = - r->hi;
-    r->lo = - r->lo;
-  }
+    *r = ddb_neg(*r);
   return true;
 }
 
@@ -3357,19 +3336,19 @@ ddb_of_decimal(const char *s, DDBound *r)
  * decreasing terms, so the rest of each lies within the last term read, and
  * the quadrant k mod 4 turns them back
  */
-static bool
+bool
 ddb_sincos(DDBound x, DDBound *s, DDBound *c)
 {
   if (! isfinite(x.hi) || fabs(x.hi) > 1.0e6)
     return false;
   int64 kq = llrint(x.hi / M_PI_2);
-  DDBound half = { 0.5 * DDB_PI_HI, 0.5 * DDB_PI_LO, 0.5 * DDB_PI_ERR };
-  DDBound K = { (double) kq, 0.0, 0.0 };
+  DDBound half = ddb_scale(ddb_pi(), 0.5);
+  DDBound K = ddb_of_double((double) kq);
   DDBound y = ddb_sub(x, ddb_mul(K, half));
   if (! (fabs(y.hi) < 0.8))
     return false;
   DDBound y2 = ddb_mul(y, y);
-  DDBound ps = y, pc = { 1.0, 0.0, 0.0 }, ss = y, cc = pc;
+  DDBound ps = y, pc = ddb_of_double(1.0), ss = y, cc = pc;
   bool done = false;
   for (int n = 1; n < 30 && ! done; n++)
   {
@@ -3387,7 +3366,7 @@ ddb_sincos(DDBound x, DDBound *s, DDBound *c)
   }
   if (! done)
     return false;
-  DDBound nss = { - ss.hi, - ss.lo, ss.e }, ncc = { - cc.hi, - cc.lo, cc.e };
+  DDBound nss = ddb_neg(ss), ncc = ddb_neg(cc);
   switch (((kq % 4) + 4) % 4)
   {
     case 0: *s = ss; *c = cc; break;
@@ -3411,8 +3390,8 @@ ddb_sincos_degrees_fraction(DDBound deg, int num, int den, DDBound *s,
 {
   if (den <= 0 || den > INT_MAX / 180)
     return false;
-  DDBound pi = { DDB_PI_HI, DDB_PI_LO, DDB_PI_ERR };
-  DDBound k = { (double) num, 0.0, 0.0 };
+  DDBound pi = ddb_pi();
+  DDBound k = ddb_of_double((double) num);
   return ddb_sincos(ddb_div_int(ddb_mul(ddb_mul(deg, k), pi), 180 * den), s,
     c);
 }
@@ -3491,7 +3470,7 @@ ddb_gnomonic_face(const GnomonicFacePoint *p)
       return f;
   }
   DdbGnomonicFace f;
-  DDBound ax, three = { 3.0, 0.0, 0.0 }, seven = { 7.0, 0.0, 0.0 };
+  DDBound ax, three = ddb_of_double(3.0), seven = ddb_of_double(7.0);
   for (int i = 0; i < 3; i++)
     if (! ddb_of_decimal(p->center[i], &f.c[i]))
       return NULL;
@@ -3510,9 +3489,9 @@ ddb_gnomonic_face(const GnomonicFacePoint *p)
       ! ddb_sqrt(seven, &f.s7))
     return NULL;
   /* n = pole - (pole . c) c, n x c and |n| */
-  DDBound zero = { 0.0, 0.0, 0.0 }, one = { 1.0, 0.0, 0.0 };
-  f.n[0] = ddb_sub(zero, ddb_mul(f.c[2], f.c[0]));
-  f.n[1] = ddb_sub(zero, ddb_mul(f.c[2], f.c[1]));
+  DDBound one = ddb_of_double(1.0);
+  f.n[0] = ddb_neg(ddb_mul(f.c[2], f.c[0]));
+  f.n[1] = ddb_neg(ddb_mul(f.c[2], f.c[1]));
   f.n[2] = ddb_sub(one, ddb_mul(f.c[2], f.c[2]));
   for (int i = 0; i < 3; i++)
   {
@@ -3617,9 +3596,9 @@ dd_gnomonic_point_nearest(const DdbGnomonicFace *f, DDBound x, DDBound y,
   DdbAtanTables *tab = atan_tables();
   double vx = v[0].hi, vy = v[1].hi, vz = v[2].hi;
   DDBound X = v[0], Y = v[1], Z = v[2];
-  if (vx < 0.0) { X.hi = - X.hi; X.lo = - X.lo; }
-  if (vy < 0.0) { Y.hi = - Y.hi; Y.lo = - Y.lo; }
-  if (vz < 0.0) { Z.hi = - Z.hi; Z.lo = - Z.lo; }
+  if (vx < 0.0) X = ddb_neg(X);
+  if (vy < 0.0) Y = ddb_neg(Y);
+  if (vz < 0.0) Z = ddb_neg(Z);
   /* The longitude, atan2(vy, vx) */
   if (fabs(vx) > 4.0 * errv && fabs(vy) > 4.0 * errv)
   {
@@ -3704,9 +3683,8 @@ ddb_gnomonic_face_point_nearest(const GnomonicFacePoint *p, double *lon,
   if (! p->crossing)
   {
     /* D = 1: the halving is exact */
-    DDBound Ws = ddb_mul(W, f->s3);
-    x.hi = 0.5 * U.hi; x.lo = 0.5 * U.lo; x.e = 0.5 * U.e;
-    y.hi = 0.5 * Ws.hi; y.lo = 0.5 * Ws.lo; y.e = 0.5 * Ws.e;
+    x = ddb_scale(U, 0.5);
+    y = ddb_scale(ddb_mul(W, f->s3), 0.5);
   }
   else
   {
@@ -3753,7 +3731,7 @@ point_segment_side_sign_filter(const double *p, const double *a,
 {
   DDBound u[3], w[3], rr, wu, uu;
   point_segment_dd_dot(p, a, b, ndims, u, w, &wu, &uu);
-  rr.hi = r; rr.lo = 0.0; rr.e = 0.0;
+  rr = ddb_of_double(r);
   DDBound ww = ddb_dot3(w, w);
   DDBound val = ddb_sub(ddb_mul(uu, ddb_sub(ww, ddb_mul(rr, rr))),
     ddb_mul(wu, wu));
@@ -4016,7 +3994,7 @@ segment_interior_offset_filter(const double *a, const double *b,
   }
   if (! known)
     return 2;
-  rr.hi = r; rr.lo = 0.0; rr.e = 0.0;
+  rr = ddb_of_double(r);
   DDBound en = ddb_dot3(e, n);
   return ddb_sign_known(ddb_sub(ddb_mul(en, en),
     ddb_mul(ddb_mul(rr, rr), nn)));
@@ -4313,7 +4291,7 @@ plane_point_offset_sign(const double *a, const double *b, const double *c,
   }
   DDBound en, nn, dd;
   plane_point_ddb_values(a, b, c, p, &en, &nn);
-  dd.hi = d; dd.lo = 0.0; dd.e = 0.0;
+  dd = ddb_of_double(d);
   /* An exact zero, which the filter does not tell (#vector_triple_sign) */
   DDBound val = ddb_sub(ddb_mul(en, en), ddb_mul(ddb_mul(dd, dd), nn));
   if (ddb_is_zero(val))
@@ -4642,16 +4620,16 @@ incircle_sign_filter(double ax, double ay, double bx, double by, double cx,
   DDBound v[6];
   for (int i = 0; i < 6; i++)
   {
-    double err;
-    two_diff(from[i], to[i], &v[i].hi, &err);
-    double m = fabs(v[i].hi);
+    double h, err;
+    two_diff(from[i], to[i], &h, &err);
+    double m = fabs(h);
     if (err != 0.0 || (m != 0.0 && (m < 0x1p-200 || m > 0x1p200)))
       return 2;
-    v[i].lo = v[i].e = 0.0;
+    v[i] = ddb_of_double(h);
   }
   /* Each lift times the cross product of the other two points */
   static const int cu[3] = {2, 4, 0}, cv[3] = {4, 0, 2};
-  DDBound det = {0.0, 0.0, 0.0};
+  DDBound det = ddb_of_double(0.0);
   for (int k = 0; k < 3; k++)
   {
     DDBound lift = ddb_add(ddb_mul(v[2 * k], v[2 * k]),
@@ -4815,6 +4793,7 @@ arcseg_arena_init(ArcsegArena *arena, bool wide)
   arena->unsafe = false;
   arena->wide = wide;
   arena->filter = false;
+  arena->keep = 0;
   arena->blocks = NULL;
   arena->warena = NULL;
   if (wide)
@@ -4833,6 +4812,49 @@ arcseg_arena_init_filter(ArcsegArena *arena)
   arcseg_arena_init(arena, false);
   arena->filter = true;
   return;
+}
+
+/* An empty arena of expansions that keep their @p keep largest components,
+ * the others folded into their bound, which holds each value within its
+ * bound of the exact one as an expansion does at a fraction of its length
+ * (#arcseg_x_kept) */
+void
+arcseg_arena_init_keep(ArcsegArena *arena, int keep)
+{
+  assert(keep > 0);
+  arcseg_arena_init(arena, false);
+  arena->keep = keep;
+  return;
+}
+
+/* The sum of the magnitudes of the components of an expansion, read as
+ * #arcseg_x_sign reads its last one */
+static double
+arcseg_x_mag(ArcsegExact a)
+{
+  double m = 0.0;
+  for (int i = 0; i < a.n; i++)
+    m += fabs(a.e[i]);
+  return m * (1.0 + 0x1p-50);
+}
+
+/* An expansion of an arena that keeps some components (#ArcsegArena): the
+ * components below the kept ones sum to at most the sum of their
+ * magnitudes, which the bound carries, read in doubles as #arcseg_x_bounds
+ * reads one: each of its additions loses at most an epsilon of it */
+static ArcsegExact
+arcseg_x_kept(const ArcsegArena *arena, ArcsegExact r)
+{
+  if (arena->keep <= 0 || r.n <= arena->keep)
+    return r;
+  int drop = r.n - arena->keep;
+  ArcsegExact low = r;
+  low.n = drop;
+  r.err += arcseg_x_mag(low) * (1.0 + (double) drop * DBL_EPSILON) +
+    0x1p-1074;
+  r.e += drop;
+  r.n = arena->keep;
+  return r;
 }
 
 /* A value of a filter arena: one component and its bound */
@@ -4926,6 +4948,14 @@ arcseg_x_add(ArcsegArena *arena, ArcsegExact a, ArcsegExact b)
       arcseg_x_as_filter(b)));
   if (arena->wide)
     return arcseg_w_value(dyadic_wide_add(arena->warena, a.w, b.w));
+  /* The last component of an expansion is its largest: past 2^1022 a sum
+   * may pass the largest double, which no expansion holds */
+  if ((a.n > 0 && ! (fabs(a.e[a.n - 1]) <= 0x1p+1022)) ||
+      (b.n > 0 && ! (fabs(b.e[b.n - 1]) <= 0x1p+1022)))
+  {
+    arena->unsafe = true;
+    return arcseg_x_spent(arena);
+  }
   int cap = a.n + b.n;
   ArcsegExact r;
   r.w = NULL;
@@ -4947,7 +4977,7 @@ arcseg_x_add(ArcsegArena *arena, ArcsegExact a, ArcsegExact b)
   if (room)
     arcseg_arena_keep(arena, r.n);
   r.err = (a.err + b.err) * (1.0 + 0x1p-50);
-  return r;
+  return arcseg_x_kept(arena, r);
 }
 
 ArcsegExact
@@ -4962,14 +4992,27 @@ arcseg_x_scale(ArcsegArena *arena, ArcsegExact a, double k)
   if (arena->wide)
     return arcseg_w_value(dyadic_wide_mul(arena->warena, a.w,
       dyadic_wide_of_double(arena->warena, k)));
-  /* A power of two scales every component exactly */
+  /* A power of two scales every component exactly while each stays within
+   * the normal range: for a power above one the last, the largest, at most
+   * 2^1022, and for a power below one the first, the least, at least
+   * 2^-1022. A negation is exact */
+  if (a.n > 0 && ((fabs(k) > 1.0 && ! (fabs(a.e[a.n - 1] * k) <= 0x1p+1022)) ||
+      (fabs(k) < 1.0 && a.e[0] != 0.0 && fabs(a.e[0] * k) < 0x1p-1022)))
+  {
+    arena->unsafe = true;
+    return arcseg_x_spent(arena);
+  }
   ArcsegExact r;
   r.w = NULL;
   r.e = arcseg_arena_alloc(arena, a.n);
   for (int i = 0; i < a.n; i++)
     r.e[i] = a.e[i] * k;
   r.n = a.n;
+  /* The bound scaled by a power below one may round below the least
+   * subnormal, which the bound then carries */
   r.err = a.err * fabs(k);
+  if (fabs(k) < 1.0 && a.err > 0.0)
+    r.err += 0x1p-1074;
   return r;
 }
 
@@ -4977,17 +5020,6 @@ ArcsegExact
 arcseg_x_sub(ArcsegArena *arena, ArcsegExact a, ArcsegExact b)
 {
   return arcseg_x_add(arena, a, arcseg_x_scale(arena, b, -1.0));
-}
-
-/* The sum of the magnitudes of the components of an expansion, read as
- * #arcseg_x_sign reads its last one */
-static double
-arcseg_x_mag(ArcsegExact a)
-{
-  double m = 0.0;
-  for (int i = 0; i < a.n; i++)
-    m += fabs(a.e[i]);
-  return m * (1.0 + 0x1p-50);
 }
 
 ArcsegExact
@@ -5052,7 +5084,7 @@ arcseg_x_mul(ArcsegArena *arena, ArcsegExact a, ArcsegExact b)
     r.err = (arcseg_x_mag(a) * b.err + arcseg_x_mag(b) * a.err +
       a.err * b.err) * (1.0 + 0x1p-50) + 0x1p-1071;
   r.err += under;
-  return r;
+  return arcseg_x_kept(arena, r);
 }
 
 static inline int
@@ -5099,7 +5131,8 @@ arcseg_x_sign_checked(ArcsegArena *arena, ArcsegExact a)
 void
 dyadic_ctx_init(DyadicCtx *ctx, bool wide)
 {
-  arcseg_arena_init(&ctx->arena, false);
+  ctx->arena = &ctx->own;
+  arcseg_arena_init(ctx->arena, false);
   ctx->wide = wide;
   ctx->filter = false;
   ctx->dd = false;
@@ -5110,8 +5143,27 @@ dyadic_ctx_init(DyadicCtx *ctx, bool wide)
 void
 dyadic_ctx_free(DyadicCtx *ctx)
 {
-  arcseg_arena_free(&ctx->arena);
+  arcseg_arena_free(ctx->arena);
   dyadic_wide_arena_free(&ctx->warena);
+  return;
+}
+
+/**
+ * @brief Set an arithmetic whose expansions are taken from the arena of a
+ * caller, in the arithmetic that arena holds: doubles carrying a bound on
+ * their error, expansions or #DyadicWide (#arcseg_arena_init)
+ * @details The context owns nothing: it is not freed, and its values live
+ * as long as the arena does. Its own #DyadicWideArena is set empty, holding
+ * no block, so that nothing reads it unset
+ */
+void
+dyadic_ctx_of_arena(DyadicCtx *ctx, ArcsegArena *arena)
+{
+  ctx->arena = arena;
+  ctx->wide = false;
+  ctx->filter = false;
+  ctx->dd = false;
+  dyadic_wide_arena_init(&ctx->warena);
   return;
 }
 
@@ -5129,7 +5181,7 @@ dx_sign(DyadicCtx *ctx, DyadicX a)
     int s = arcseg_f_sign(a.f);
     if (s == 2)
     {
-      ctx->arena.unsafe = true;
+      ctx->arena->unsafe = true;
       return 0;
     }
     return s;
@@ -5140,12 +5192,12 @@ dx_sign(DyadicCtx *ctx, DyadicX a)
       return 0;
     int s = ddb_sign(a.d);
     if (s == 0)
-      ctx->arena.unsafe = true;
+      ctx->arena->unsafe = true;
     return s;
   }
   if (ctx->wide)
     return a.w->sign;
-  return arcseg_x_sign_checked(&ctx->arena, a.x);
+  return arcseg_x_sign_checked(ctx->arena, a.x);
 }
 
 /* A value as a double and a bound on its error */
@@ -5219,8 +5271,8 @@ static DyadicCtxMark
 dyadic_ctx_mark(const DyadicCtx *ctx)
 {
   DyadicCtxMark m;
-  m.used = ctx->arena.used;
-  m.nblocks = ctx->arena.n;
+  m.used = ctx->arena->used;
+  m.nblocks = ctx->arena->n;
   m.wmark = dyadic_wide_arena_mark(&ctx->warena);
   return m;
 }
@@ -5230,11 +5282,11 @@ dyadic_ctx_mark(const DyadicCtx *ctx)
 static void
 dyadic_ctx_release(DyadicCtx *ctx, DyadicCtxMark m)
 {
-  for (int j = m.nblocks; j < ctx->arena.n; j++)
-    pfree(ctx->arena.blocks[j]);
-  ctx->arena.n = m.nblocks;
-  ctx->arena.used = m.used;
-  ctx->arena.unsafe = false;
+  for (int j = m.nblocks; j < ctx->arena->n; j++)
+    pfree(ctx->arena->blocks[j]);
+  ctx->arena->n = m.nblocks;
+  ctx->arena->used = m.used;
+  ctx->arena->unsafe = false;
   dyadic_wide_arena_release(&ctx->warena, m.wmark);
   return;
 }

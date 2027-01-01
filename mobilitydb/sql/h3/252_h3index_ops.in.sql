@@ -32,7 +32,7 @@
  * @brief Static h3index cell operations
  * @details Non-temporal operations on the `h3index` base type: the
  * static-geometry
- * → cell / cell-set constructors (`latLngToCell`, `geoToH3IndexSet`) and the
+ * → cell / cell-set constructors (`geoToH3Cell`, `geoToH3Set`) and the
  * MobilityDB ports of the h3-pg SETOF-returning grid functions. h3-pg
  * returns rows; MobilityDB returns a single `h3indexset` (or `intset` for
  * icosahedron faces) — the finite collection companion type of `h3index`.
@@ -80,6 +80,19 @@ CREATE FUNCTION cellToBoundary(h3index)
   AS 'MODULE_PATHNAME', 'H3index_cell_to_boundary'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+-- The set of cells converts to the collection of their polygons
+CREATE FUNCTION geometry(h3indexset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(h3indexset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (h3indexset AS geometry) WITH FUNCTION geometry(h3indexset);
+CREATE CAST (h3indexset AS geography) WITH FUNCTION geography(h3indexset);
+
 /******************************************************************************
  * Metrics
  *
@@ -97,12 +110,12 @@ CREATE FUNCTION cellArea(h3index)
  * Static geometry → H3 cell (POINT only) / cell set (any geometry)
  ******************************************************************************/
 
-CREATE FUNCTION latLngToCell(geometry, resolution integer)
+CREATE FUNCTION geoToH3Cell(geometry, resolution integer)
   RETURNS h3index
   AS 'MODULE_PATHNAME', 'Geo_point_to_h3index'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE FUNCTION geoToH3IndexSet(geometry, integer)
+CREATE FUNCTION geoToH3Set(geometry, integer)
   RETURNS h3indexset
   AS 'MODULE_PATHNAME', 'Geo_to_h3indexset'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

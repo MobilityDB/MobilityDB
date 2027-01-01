@@ -127,7 +127,7 @@ check(const family *f, void **v, int n)
         if (k != c)
           badkey++;
       }
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       size_t sa = f->bytes(v[i]), sb = f->bytes(v[j]);
       size_t m = sa < sb ? sa : sb;
       int b = memcmp(v[i], v[j], m);
@@ -213,9 +213,9 @@ main(void)
   check(&frq, tiles, ntiles);
 
   for (int i = 0; i < nsegs; i++)
-    free(segs[i]);
+    meos_free(segs[i]);
   for (int i = 0; i < ntiles; i++)
-    free(tiles[i]);
+    meos_free(tiles[i]);
   printf("%ld failure(s)\n", failures);
   meos_finalize();
   return failures ? 1 : 0;

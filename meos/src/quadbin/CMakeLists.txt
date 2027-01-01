@@ -36,3 +36,4 @@ set(QUADBIN_SOURCES
 )
 
 add_library(quadbin OBJECT ${QUADBIN_SOURCES})
+target_link_libraries(quadbin PRIVATE meos_headers)

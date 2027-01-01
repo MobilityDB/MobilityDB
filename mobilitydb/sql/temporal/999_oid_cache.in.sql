@@ -42,7 +42,7 @@ CREATE TABLE mobilitydb_opcache (
 
 CREATE FUNCTION fill_oid_cache()
   RETURNS VOID
-  AS 'MODULE_PATHNAME', 'fill_oid_cache'
+  AS 'MODULE_PATHNAME', 'Fill_oid_cache'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 SELECT fill_oid_cache();

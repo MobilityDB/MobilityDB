@@ -28,7 +28,9 @@
 # The suite runs with pg_regress, see scripts/regress.cmake. Each module
 # registers its tests with mobilitydb_add_tests, and the schedule lists the
 # setup scripts of every module, which create and load the tables the tests
-# read, before the tests.
+# read, before the tests. The setup scripts run concurrently as well: each
+# creates, loads and analyzes tables of its own and uses nothing that another
+# one creates.
 #
 # The tests run concurrently, in one database, so a test leaves the tables of
 # the setup scripts as they are: it creates its tables as temporary tables and
@@ -61,9 +63,9 @@ get_filename_component(PG_REGRESS
   "${_pgxs_dir}/../test/regress/pg_regress${CMAKE_EXECUTABLE_SUFFIX}" ABSOLUTE)
 
 # Register the tests of the module of the current directory: its setup
-# scripts, which run first in the order given, and every other file of its
-# sql directory. The tests after ALONE run by themselves. A test whose name
-# ends in _pg<N> or _pgis<N> runs only with PostgreSQL or PostGIS <N> or later.
+# scripts, which run before the tests, and every other file of its sql
+# directory. The tests after ALONE run by themselves. A test whose name ends
+# in _pg<N> or _pgis<N> runs only with PostgreSQL or PostGIS <N> or later.
 function(mobilitydb_add_tests)
   cmake_parse_arguments(ARG "" "" "SETUP;ALONE" ${ARGN})
   foreach(_name ${ARG_SETUP} ${ARG_ALONE})
@@ -72,7 +74,7 @@ function(mobilitydb_add_tests)
         "${CMAKE_CURRENT_SOURCE_DIR}/sql/${_name}.sql")
     endif()
   endforeach()
-  file(GLOB _files "${CMAKE_CURRENT_SOURCE_DIR}/sql/*.sql")
+  file(GLOB _files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/sql/*.sql")
   list(SORT _files)
   foreach(_file ${_files})
     get_filename_component(_name ${_file} NAME_WE)
@@ -104,41 +106,15 @@ add_subdirectory(geo)
 if(MEST)
   add_subdirectory(mest)
 endif()
-if(CBUFFER)
-  add_subdirectory(cbuffer)
-endif()
-if(H3)
-  add_subdirectory(h3)
-endif()
-if(JSON)
-  add_subdirectory(json)
-endif()
-if(NPOINT)
-  add_subdirectory(npoint)
-endif()
-if(POINTCLOUD)
-  add_subdirectory(pointcloud)
-endif()
+foreach(_family ${FAMILIES})
+  add_subdirectory(${_family})
+endforeach()
 if(POSE)
-  add_subdirectory(pose)
   add_subdirectory(posechain)
-endif()
-if(QUADBIN)
-  add_subdirectory(quadbin)
-endif()
-if(RASTER)
-  add_subdirectory(raster)
-endif()
-if(RGEO)
-  add_subdirectory(rgeo)
-endif()
-if(S2CELL)
-  add_subdirectory(s2cell)
 endif()
 # The test of the input and output of every type reads the tables of every
 # module, so it is registered when every optional module is built
-if(CBUFFER AND H3 AND JSON AND NPOINT AND POINTCLOUD AND POSE AND QUADBIN AND
-    RASTER AND RGEO AND S2CELL)
+if(NOT "${FAMILY_DEFINITIONS}" MATCHES "=0")
   add_subdirectory(io)
 endif()
 
@@ -149,13 +125,10 @@ get_property(MOBILITYDB_TEST_DIRS GLOBAL PROPERTY MOBILITYDB_TEST_DIRS)
 get_property(_alone GLOBAL PROPERTY MOBILITYDB_TESTS_ALONE)
 
 # A line of the schedule is a group of tests pg_regress runs at the same time,
-# each line after the one before. The setup scripts run one after the other.
-# The tests follow in their order, in groups of at most 20, a test registered
-# with ALONE ending the group before it and running by itself.
+# each line after the one before. The setup scripts come first and the tests
+# follow in their order, in groups of at most 20, a test registered with ALONE
+# ending the group before it and running by itself.
 set(_schedule "")
-foreach(_test ${MOBILITYDB_TEST_SETUPS})
-  string(APPEND _schedule "test: ${_test}\n")
-endforeach()
 set(_group "")
 macro(_end_group)
   if(_group)
@@ -164,22 +137,35 @@ macro(_end_group)
     set(_group "")
   endif()
 endmacro()
+macro(_add_to_group _name)
+  list(APPEND _group ${_name})
+  list(LENGTH _group _length)
+  if(_length EQUAL 20)
+    _end_group()
+  endif()
+endmacro()
+foreach(_test ${MOBILITYDB_TEST_SETUPS})
+  _add_to_group(${_test})
+endforeach()
+_end_group()
 foreach(_test ${_tests})
   if(_test IN_LIST _alone)
     _end_group()
     string(APPEND _schedule "test: ${_test}\n")
   else()
-    list(APPEND _group ${_test})
-    list(LENGTH _group _length)
-    if(_length EQUAL 20)
-      _end_group()
-    endif()
+    _add_to_group(${_test})
   endif()
 endforeach()
 _end_group()
 file(WRITE ${MOBILITYDB_REGRESS_DIR}/schedule "${_schedule}")
 
-# The settings of the temporary instance
+# The settings of the temporary instance. The index tests disable the scans that
+# do not use the index. Before PostgreSQL 18 a scan disabled in this way still
+# has a cost of 1e10, which makes JIT compile each of their queries. This takes
+# much longer than the queries themselves, so JIT is off. The multi-entry index
+# tests scan most of a temporary index, of up to 27 MB for the temporal points,
+# in each query. A session keeps its temporary relations in temp_buffers, whose
+# default of 8 MB makes every scan read the index again.
 file(WRITE ${MOBILITYDB_REGRESS_DIR}/regress.conf
   "shared_preload_libraries = '${POSTGIS_LIBRARY}'\n"
   "max_locks_per_transaction = 128\n"
@@ -189,7 +175,9 @@ file(WRITE ${MOBILITYDB_REGRESS_DIR}/regress.conf
   "parallel_tuple_cost = 100\n"
   "parallel_setup_cost = 100\n"
   "min_parallel_table_scan_size = 0\n"
-  "min_parallel_index_scan_size = 0\n")
+  "min_parallel_index_scan_size = 0\n"
+  "jit = off\n"
+  "temp_buffers = '128MB'\n")
 
 # The extensions of the test database, in the order of their dependencies:
 # the ones the build requires and then mobilitydb
@@ -211,3 +199,11 @@ add_test(
 # 1500 seconds, would be that of all the tests together, which a debug build
 # exceeds. Two hours leave room for it and still stop a suite that hangs.
 set_tests_properties(regress PROPERTIES DEPENDS build TIMEOUT 7200)
+
+# make check runs the suite as ctest -R regress does, and make check
+# TESTS=<regular expression> the tests MOBILITYDB_TESTS would select. Make
+# passes a variable of its command line in the environment, as a generator such
+# as Ninja takes it from the environment: TESTS=tcbuffer ninja check.
+add_custom_target(check
+  COMMAND "${CMAKE_COMMAND}" -DCHECK=ON -P "${CMAKE_CURRENT_BINARY_DIR}/regress.cmake"
+  USES_TERMINAL)

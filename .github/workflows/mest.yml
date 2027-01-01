@@ -5,7 +5,8 @@ name: Multi-entry indexes
 # sequential scan, and their control. The tests build many indexes each, so
 # they run in shards, each within the timeout of the suite
 # (mobilitydb/test/CMakeLists.txt); a shard names its tests by a pattern of
-# MOBILITYDB_TESTS, the setup scripts running in every shard.
+# MOBILITYDB_TESTS and runs the setup scripts these need
+# (mobilitydb/test/scripts/regress.cmake).
 
 on:
   workflow_dispatch:
@@ -16,6 +17,7 @@ on:
       - '.github/workflows/mest.yml'
       - 'mobilitydb/mest/**'
       - 'mobilitydb/test/mest/**'
+      - 'mobilitydb/test/scripts/**'
       - 'mobilitydb/src/**/*_mest.c'
       - 'mobilitydb/pg_include/pg_temporal/temporal_mest.h'
       - 'mobilitydb/src/temporal/temporal_supportfn.c'
@@ -27,6 +29,7 @@ on:
       - '.github/workflows/mest.yml'
       - 'mobilitydb/mest/**'
       - 'mobilitydb/test/mest/**'
+      - 'mobilitydb/test/scripts/**'
       - 'mobilitydb/src/**/*_mest.c'
       - 'mobilitydb/pg_include/pg_temporal/temporal_mest.h'
       - 'mobilitydb/src/temporal/temporal_supportfn.c'

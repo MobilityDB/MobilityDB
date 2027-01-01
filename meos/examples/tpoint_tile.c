@@ -55,6 +55,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
 
   Temporal *tpoint = tgeompoint_in("[Point(1 1)@2020-03-01, Point(10 10)@2020-03-10]");
   Interval *interv = interval_in("2 days", -1);
@@ -73,14 +74,15 @@ int main(void)
   int count;
   if (spacesplit && timesplit)
     result = tgeo_space_time_split(tpoint, 2.0, 2.0, 2.0, interv, sorigin,
-      torigin, bitmatrix, border_inc, &space_bins, &time_bins, &count);
+      torigin, bitmatrix, border_inc, utc, &space_bins, &time_bins, &count);
   else if (spacesplit)
     result = tgeo_space_split(tpoint, 2.0, 2.0, 2.0, sorigin, bitmatrix,
       border_inc, &space_bins, &count);
   else
-    result = temporal_time_split(tpoint, interv, torigin, true, &time_bins,
+    result = temporal_time_split(tpoint, interv, torigin, true, utc,
+      &time_bins,
       &count);
-  free(sorigin); free(interv);
+  meos_free(sorigin); meos_free(interv);
 
   /* Print the input value to split */
   char *tpoint_str = tspatial_as_ewkt(tpoint, 3, &size_out);
@@ -88,7 +90,7 @@ int main(void)
   printf("| Value to split |\n");
   printf("------------------\n\n");
   printf("%s\n\n", tpoint_str);
-  free(tpoint_str); free(tpoint);
+  meos_free(tpoint_str); meos_free(tpoint);
 
   /* Output the resulting fragments */
   printf("-------------\n");
@@ -104,9 +106,9 @@ int main(void)
       "%s%s%s%s%s\n", space_str, spacesplit ? ", " : "",
       time_str, timesplit ? ", " : "", temp_str);
     printf("%s", output_buffer);
-    if (spacesplit) free(space_str);
-    if (timesplit) free(time_str);
-    free(temp_str);
+    if (spacesplit) meos_free(space_str);
+    if (timesplit) meos_free(time_str);
+    meos_free(temp_str);
   }
 
   /* Print information about the result */
@@ -117,14 +119,15 @@ int main(void)
   /* Clean up */
   for (i = 0; i < count; i++)
   {
-    free(space_bins[i]);
-    free(result[i]);
+    meos_free(space_bins[i]);
+    meos_free(result[i]);
   }
-  free(result);
-  free(space_bins);
-  free(time_bins);
+  meos_free(result);
+  meos_free(space_bins);
+  meos_free(time_bins);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   /* Return */

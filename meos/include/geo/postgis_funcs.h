@@ -79,6 +79,7 @@ typedef struct GeogPolyCover GeogPolyCover;
 #define GEOG_LOCATE_BOUNDARY 2
 extern GeogPolyCover *geog_poly_cover_make(const LWPOLY *poly);
 extern void geog_poly_cover_free(GeogPolyCover *pc);
+extern int lon_diff_cmp(double a, double b, double c);
 extern int geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon,
   double lat);
 extern int geog_poly_locate_lonlat(const GeogPolyCover *pc, double lon,
@@ -107,6 +108,8 @@ extern LWGEOM *box2d_to_lwgeom(GBOX *box, int32_t srid);
 
 extern LWGEOM *box3d_to_lwgeom(BOX3D *box);
 
+extern bool gserialized_may_have_arc(const GSERIALIZED *gs);
+extern bool gserialized_hold_gbox(const GSERIALIZED *gs, GBOX *box);
 extern bool geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   spatialRel rel);
 extern bool geom_intersects3d_intl(const GSERIALIZED *gs1,
@@ -115,16 +118,27 @@ extern bool geom_dwithin2d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double dist);
 extern bool geom_dwithin3d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double dist);
+extern void *geom_motion3d_make(const GSERIALIZED *gs);
+extern void geom_motion3d_free(void *ctx);
+extern int64 *geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
+  const double *c1, double dist, int64 D, TimestampTz lower, int *count);
+extern bool geom_motion3d_ea_within(const void *ctx, const double *c0,
+  const double *c1, double dist, bool ever, bool lower_inc, bool upper_inc);
 extern double geom_distance2d_disc_witness(const double *c, double r,
   const GSERIALIZED *gs, double *seg, bool *inside);
 extern GSERIALIZED *geom_solid_from_closed(const GSERIALIZED *gs);
 extern bool meos_point_in_polygon(const GSERIALIZED *gs1,
   const GSERIALIZED *gs2, spatialRel rel);
 
+/* Earth model of a geography */
+
+extern void geog_measure_spheroid(int32_t srid, bool use_spheroid,
+  SPHEROID *s);
+
 /* Functions adapted from lwgeom_lrs.c */
 
 extern LWGEOM *lwgeom_line_interpolate_point(LWGEOM *geom, double fraction,
-  int32_t srid, char repeat);
+  int32_t srid, char repeat, bool spheroid);
 
 /*****************************************************************************/
 

@@ -1804,6 +1804,7 @@ TGEOMETRY_CONFIG = dict(
         # A geography reads lon/lat, and the canned geomset and box are in the
         # projected SRID 5676, which it refuses.
         "geomset_to_geogset":         {0: "geomset_lonlat1"},
+        "spatialset_to_geog":         {0: "geomset_lonlat1"},
         "geogset_to_geomset":         {0: "geogset1"},
         "stbox_to_geog":              {0: "stbox_lonlat1"},
         "spatialset_transform_pipeline": {1: "pipeline1", 2: "4326"},
@@ -1903,9 +1904,12 @@ TGEOMETRY_CONFIG = dict(
     # these four are exercised by hand in the cleanup block instead, matching
     # trgeometry_value_n. tpoint_as_mvtgeom returns an owned geometry and
     # hands back an owned timestamp array through an out-parameter, so the
-    # cleanup block calls it and frees both the same way.
+    # cleanup block calls it and frees both the same way. The statistics of
+    # spatial values own their histogram, which only their free function
+    # releases, and are read back from the bytes their writer returns, so the
+    # cleanup block calls their functions one on the result of the other.
     manual=[r"re:^t(dwithin|intersects|touches|disjoint)_tgeoarr_tgeoarr$",
-            "tpoint_as_mvtgeom"],
+            "tpoint_as_mvtgeom", r"re:^(geo|tspatial)_stats_"],
     common_inputs="""\
   TimestampTz tstz1 = timestamptz_in("2001-01-02", -1);
   Span *tstzspan1 = tstzspan_in("[2001-01-01, 2001-01-04]");
@@ -2146,10 +2150,67 @@ TGEOMETRY_CONFIG = dict(
     int64 *mvt_times = NULL;
     int mvt_count = 0;
     GSERIALIZED *mvt_geom = tpoint_as_mvtgeom(tpoint1, stbox1, 4096, 256,
-      true, &mvt_times, &mvt_count);
+      true, true, &mvt_times, &mvt_count);
     printf("tpoint_as_mvtgeom: %d n=%d\\n", (int) (mvt_geom != NULL), mvt_count);
     if (mvt_geom) free(mvt_geom);
     if (mvt_times) free(mvt_times);
+  }
+  /* The statistics of spatial values, made, written, read back, used and
+   * freed */
+  {
+    size_t stats_size = 0;
+    NDStats *stats = tspatial_stats_make((Temporal **) tgeoarr1, 1, 4);
+    printf("tspatial_stats_make: %s\\n", stats ? "OK" : "NULL");
+    uint8 *stats_bytes = tspatial_stats_serialize(stats, &stats_size);
+    printf("tspatial_stats_serialize: %s\\n", stats_bytes ? "OK" : "NULL");
+    NDStats *stats_read = tspatial_stats_deserialize(stats_bytes, stats_size);
+    printf("tspatial_stats_deserialize: %s\\n", stats_read ? "OK" : "NULL");
+    double *stats_values = NULL;
+    int stats_count = 0;
+    STBox *stats_cells = tspatial_stats_histogram(stats_read, &stats_values,
+      &stats_count);
+    printf("tspatial_stats_histogram: %s n=%d\\n", stats_cells ? "OK" : "NULL",
+      stats_count);
+    if (stats_cells) free(stats_cells);
+    if (stats_values) free(stats_values);
+    if (stats_bytes) free(stats_bytes);
+    TemporalStats *stats_time = temporal_stats_make((Temporal **) tgeoarr1, 1, 4);
+    STBox *stats_box = tspatial_to_stbox(tgeoarr1[0]);
+    printf("tspatial_stats_sel: %.6f\\n",
+      tspatial_stats_sel(stats, stats_time, OVERLAPS_OP, stats_box));
+    printf("tspatial_stats_joinsel: %.6f\\n",
+      tspatial_stats_joinsel(stats, stats_time, OVERLAPS_OP, stats, stats_time));
+    free(stats_box);
+    temporal_stats_free(stats_time);
+    tspatial_stats_free(stats_read);
+    tspatial_stats_free(stats);
+    printf("tspatial_stats_free: ok\\n");
+  }
+  {
+    const GSERIALIZED *stats_geoarr[] = { geom1 };
+    size_t stats_size = 0;
+    NDStats *stats = geo_stats_make(stats_geoarr, 1, 4);
+    printf("geo_stats_make: %s\\n", stats ? "OK" : "NULL");
+    uint8 *stats_bytes = geo_stats_serialize(stats, &stats_size);
+    printf("geo_stats_serialize: %s\\n", stats_bytes ? "OK" : "NULL");
+    NDStats *stats_read = geo_stats_deserialize(stats_bytes, stats_size);
+    printf("geo_stats_deserialize: %s\\n", stats_read ? "OK" : "NULL");
+    double *stats_values = NULL;
+    int stats_count = 0;
+    STBox *stats_cells = tspatial_stats_histogram(stats_read, &stats_values,
+      &stats_count);
+    printf("tspatial_stats_histogram: %s n=%d\\n", stats_cells ? "OK" : "NULL",
+      stats_count);
+    if (stats_cells) free(stats_cells);
+    if (stats_values) free(stats_values);
+    if (stats_bytes) free(stats_bytes);
+    STBox *stats_box = geo_to_stbox(geom1);
+    printf("geo_stats_sel: %.6f\\n", geo_stats_sel(stats, OVERLAPS_OP, stats_box));
+    printf("geo_stats_joinsel: %.6f\\n", geo_stats_joinsel(stats, OVERLAPS_OP, stats));
+    free(stats_box);
+    geo_stats_free(stats_read);
+    geo_stats_free(stats);
+    printf("geo_stats_free: ok\\n");
   }
 
   if (tgeo_inst1) free(tgeo_inst1);

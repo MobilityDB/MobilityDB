@@ -109,7 +109,7 @@ check(const char *call, char *str, size_t size)
       expected, str);
     failures++;
   }
-  free(str);
+  meos_free(str);
 }
 
 /* Call a text output with &size as its last argument and check the size */
@@ -175,6 +175,8 @@ main(void)
   CHECK(geo_as_ewkt(gs, 6, &size));
   CHECK(geo_as_geojson(gs, 0, 6, NULL, &size));
   CHECK(geo_as_hexewkb(gs, WKB_NDR, &size));
+  CHECK(geo_as_svg(gs, false, 6, &size));
+  CHECK(geo_as_svg(keep(geom_in("LINESTRING EMPTY", -1)), false, 6, &size));
   CHECK(geom_relate(gs, gs2, &size));
 
   /* Spatial temporal values and sets, with and without their SRID */
@@ -292,7 +294,7 @@ main(void)
 
   printf("%d text outputs checked, %d failures\n", checked, failures);
   for (int i = 0; i < nkept; i++)
-    free(kept[i]);
+    meos_free(kept[i]);
   meos_finalize();
   return failures ? 1 : 0;
 }

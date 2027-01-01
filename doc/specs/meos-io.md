@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v1.0.1 |
+| Version | v1.0.2 |
 | Scope | The functions that read a MEOS or MobilityDB value from a format and write it back, in SQL, in MEOS and in every binding, their names, the SRID they carry, the size of the strings they return, and the conversion of the JSON numbers a temporal JSON value holds |
 | Reference | `mobilitydb/sql/` (the `<type>From<Format>` and `as<Format>` functions), `meos/include/meos.h` and the family headers beside it (the readers and writers), `meos/src/json/tjsonb_jsonfuncs.c` (`numeric_to_alphanum`), `mobilitydb/test/io/sql/700_io_every_type_tbl.sql`, `tools/io_matrix.py` |
 
@@ -136,10 +136,18 @@ from the source.
    its variant with `wkb_variant_from_endian`, as PostGIS's `ST_AsBinary`
    reads it into `WKB_NDR` or `WKB_XDR`.
 
+6. **A drawing or an exchange format of geometries is a writer of a geometry.**
+   SVG and GeoJSON state a geometry and no time, so a spatial value is written
+   in them by its conversion to a geometry
+   ([Naming](meos-naming.md), section 8.1) followed by the one writer of the
+   format, `geo_as_svg` or `geo_as_geojson`. No type has a writer of its own
+   for these formats, and a format added to MEOS is one function that every
+   type reaches.
+
 ## 5. The bindings
 
 1. **The portable names in the language's own case.** Every type has the
-   readers and writers of section 3 (`as_text`, `as_ewkt`, `as_wkb`,
+   readers and writers of section 3 (`as_text`, `as_ewkt`, `as_binary`,
    `as_hexwkb`, `as_ewkb`, `as_hexewkb`, `as_mfjson` and the `from_*` of each
    in Python; `asText`, `fromHexWKB` ... in Java, JavaScript and C#;
    `AsText`, `FromHexWKB` ... in Go), each calling the MEOS function the SQL

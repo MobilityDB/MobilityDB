@@ -30,3 +30,15 @@ SELECT MAX(hash(s)) FROM tbl_quadbinset;
 SELECT MAX(hashExtended(s, 1)) FROM tbl_quadbinset;
 
 -------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+
+SELECT COUNT(*) > 0 FROM tbl_quadbinset WHERE s IS NOT NULL;
+SELECT COUNT(*) FROM tbl_quadbinset WHERE s IS NOT NULL AND NOT ST_OrderingEquals(s::geometry,
+  (SELECT ST_Collect(cellToBoundary(v)::geometry ORDER BY i) FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+-- An edge of 180 degrees, of the cells of resolutions 0 and 1, has no geography
+SELECT COUNT(*) FROM tbl_quadbinset WHERE s IS NOT NULL AND
+  (SELECT MIN(getResolution(v)) FROM unnest(getValues(s)) v) > 1 AND NOT ST_OrderingEquals(s::geography::geometry,
+  (SELECT ST_Collect(cellToBoundary(v)::geography::geometry ORDER BY i) FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+
+-------------------------------------------------------------------------------

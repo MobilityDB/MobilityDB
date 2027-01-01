@@ -385,7 +385,7 @@ int main(void)
         distance[trip_rec.vehid - 1][NUM_COMMUNES + 1] += d;
         distance[NUM_VEHICLES][i + 1] += d;
         distance[NUM_VEHICLES][NUM_COMMUNES + 1] += d;
-        free(atgeom);
+        meos_free(atgeom);
       }
     }
     /* Compute the distance outside Brussels Region */
@@ -398,11 +398,11 @@ int main(void)
       distance[trip_rec.vehid - 1][NUM_COMMUNES + 2] += d;
       /* Add to the column total */
       distance[NUM_VEHICLES][NUM_COMMUNES + 2] += d;
-      free(minusgeom);
+      meos_free(minusgeom);
     }
 
     /* Free memory */
-    free(trip_rec.trip);
+    meos_free(trip_rec.trip);
 
   } while (!feof(file));
 
@@ -413,8 +413,8 @@ int main(void)
 
   /* Free memory */
   for (i = 0; i < NUM_COMMUNES; i++)
-    free(communes[i].geom);
-  free(brussels_region.geom);
+    meos_free(communes[i].geom);
+  meos_free(brussels_region.geom);
 
   /* Close the file */
   fclose(file);

@@ -8,14 +8,18 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="portable_sql">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="portable_sql">
 	<title>Consultas portables y funciones de cada motor</title>
 
-	<para>MobilityDB se usa desde cinco motores SQL: PostgreSQL mediante MobilityDB mismo, DuckDB mediante MobilityDuck, Apache Spark mediante MobilitySpark, Apache Flink mediante MobilityFlink y NebulaStream mediante MobilityNebula. Los tipos y las funciones son los mismos en todos ellos, pero los operadores no: PostgreSQL permite a MobilityDB definir operadores como <literal>&amp;&amp;</literal> o <literal>&lt;&lt;#</literal>, mientras que los otros motores aceptan solo algunos de ellos o ninguno. DuckDB, por ejemplo, reserva <literal>#</literal> para las referencias posicionales a columnas, por lo que no acepta ningún operador que lo contenga.</para>
+	<para>MobilityDB se usa desde cinco motores SQL: PostgreSQL mediante MobilityDB mismo, DuckDB mediante MobilityDuck, Apache Spark mediante MobilitySpark, Apache Flink mediante MobilityFlink y NebulaStream mediante MobilityNebula. Los tipos y las funciones son los mismos en todos ellos, pero los operadores no: PostgreSQL permite a MobilityDB definir operadores como <literal>&amp;&amp;</literal> o <literal>&lt;&lt;#</literal>, mientras que los otros motores aceptan solo algunos de ellos o ninguno. DuckDB, por ejemplo, lee <literal>#</literal> como una referencia a una columna por su posición y <literal>?</literal> como un parámetro de una sentencia preparada, por lo que no acepta ningún operador que contenga uno de ellos.</para>
 
 	<para>Por esta razón todo operador es también una función, que ejecuta el mismo código y devuelve exactamente el mismo resultado, y una consulta escrita solo con funciones se ejecuta sin cambios en todos los motores. La superposición de cajas delimitadoras <literal>t1.trip &amp;&amp; t2.trip</literal>, por ejemplo, se escribe <literal>stboxOverlaps(t1.trip, t2.trip)</literal>, y la prueba de posición temporal <literal>p1.period &lt;&lt;# p2.period</literal> se escribe <literal>spanBefore(p1.period, p2.period)</literal>. Las secciones siguientes dan la función de cada operador, agrupadas como las agrupan los capítulos de cada tipo.</para>
 
 	<para>El nombre de una función dice sobre qué opera. Una operación aritmética o de conjuntos toma el prefijo de la familia de su argumento: <varname>set</varname>, <varname>span</varname> o <varname>spanset</varname>, y <varname>t</varname> para un valor temporal, como en <varname>spanUnion</varname> o <varname>tAdd</varname>. Una prueba de posición toma el prefijo de lo que compara: <varname>set</varname>, <varname>span</varname> o <varname>spanset</varname>, o, para una caja o un valor temporal, el tipo de su caja delimitadora, <varname>tbox</varname>, <varname>stbox</varname> o <varname>tpcbox</varname>; un valor temporal booleano, de texto o JSONB se compara mediante el intervalo de tiempo que lo delimita, y toma por ello <varname>span</varname>. Estos nombres están además libres en todos los motores: <varname>left</varname> y <varname>right</varname> son funciones de Spark y Flink, por lo que las pruebas de posición se llaman <varname>spanLeft</varname> o <varname>stboxLeft</varname>, y una comparación «alguna vez» o «siempre» escribe su operación completa, como en <varname>eLessThan</varname>, porque <varname>eLt</varname> se leería como la función <varname>elt</varname> de Spark y Flink, que ignoran las mayúsculas de un nombre.</para>
+
+	<para>Un nombre se escribe en camel case con minúscula inicial, sin guiones bajos, y ninguna consulta lo pone entre comillas: un motor que aceptaría un nombre solo entre comillas llama a la función por otro nombre (<xref linkend="portable_sql_porting_names"/>). Una función que responde una operación de PostGIS toma el nombre de PostGIS sin <literal>ST_</literal>, con su primera letra en minúscula, como <varname>buffer</varname>, <varname>convexHull</varname> o <varname>symDifference</varname>. Donde una palabra reservada prohíbe el nombre simple, el nombre toma el tipo o la clase de su argumento, y toda función de su familia lo toma también: <varname>geoUnion</varname>, pues <literal>union</literal> es reservada, va con <varname>setUnion</varname> y <varname>spanUnion</varname>. Los índices de celdas <varname>h3index</varname>, <varname>quadbin</varname> y <varname>s2cell</varname> comparten un nombre para una operación que todos tienen, en el vocabulario de la biblioteca H3, tanto sobre una celda como sobre una celda temporal: <varname>cellArea</varname>, <varname>cellToParent</varname>, <varname>cellToBoundary</varname>, <varname>getResolution</varname>, <varname>isValidCell</varname>, …; una operación que solo uno de ellos tiene lleva su nombre, como <varname>th3IsPentagon</varname> o <varname>quadbinCellToQuadkey</varname>.</para>
 
 	<para>Algunas operaciones no tienen operador y se escriben de la misma manera en todas partes: las relaciones espaciales (<varname>eIntersects</varname>, <varname>aIntersects</varname>, <varname>eTouches</varname>, <varname>eDwithin</varname>, …), las restricciones (<varname>atTime</varname>, <varname>atGeometry</varname>, <varname>atValue</varname>, …) y la comparación de orden <varname>cmp(a, b)</varname>, que devuelve <literal>-1</literal>, <literal>0</literal> o <literal>1</literal>.</para>
 
@@ -43,7 +47,9 @@
 		</tgroup>
 	</informaltable>
 
-	<para>El capítulo tiene tres partes. Las secciones hasta <xref linkend="portable_sql_host_rasters"/> dan lo que todos los motores responden por igual: la función de cada operador, las versiones y los rásteres. <xref linkend="portable_sql_porting"/> describe los pocos cambios más que Spark y Flink piden además de las funciones. Las últimas secciones dan las funciones propias de cada motor, una sección por motor, que comienza con la versión del motor.</para>
+	<para>El capítulo tiene cuatro partes. Las secciones hasta <xref linkend="portable_sql_host_rasters"/> dan lo que todos los motores responden por igual: la función de cada operador, los agregados, las versiones, las conversiones y los parámetros adicionales, y los rásteres. <xref linkend="portable_sql_porting"/> describe los pocos cambios más que Spark y Flink piden además de las funciones. Las secciones siguientes dan las funciones propias de cada motor, una sección por motor, que comienza con la versión del motor, y <xref linkend="portable_sql_bindings"/> cierra el capítulo con los nombres que las vinculaciones a lenguajes de programación dan a las mismas funciones.</para>
+
+	<para>Entre las primeras, <xref linkend="portable_sql_host_geometries"/> indica quién proporciona las geometrías y geografías de cada motor y cómo las escribe una consulta.</para>
 
 	<sect1 xml:id="portable_sql_set_operations">
 		<title>Operaciones de conjuntos</title>
@@ -157,9 +163,7 @@
 		<title>Operaciones de distancia</title>
 		<para>Los operandos de dimensiones distintas se leen en las dimensiones que ambos tienen, véase <xref linkend="tgeo_different_dimensions"/>.</para>
 
-		<para><varname>tDistance</varname> devuelve la distancia entre dos valores en cada instante, como un flotante temporal, y <varname>nearestApproachDistance</varname> la menor de estas distancias. <varname>distance</varname> y sus formas de conjunto, rango y conjunto de rangos devuelven la distancia entre dos valores, y <varname>th3GridDistance</varname> la distancia en la cuadrícula entre dos celdas H3 temporales en cada instante, como un entero grande temporal.</para>
-
-		<para><varname>tquadbinGridDistance</varname> y <varname>ts2GridDistance</varname> devuelven del mismo modo la distancia en la cuadrícula entre dos celdas QUADBIN o S2 temporales.</para>
+		<para><varname>tDistance</varname> devuelve la distancia entre dos valores en cada instante, como un flotante temporal, y <varname>nearestApproachDistance</varname> la menor de estas distancias. <varname>distance</varname> y sus formas de conjunto, rango y conjunto de rangos devuelven la distancia entre dos valores, y <varname>tGridDistance</varname> la distancia en la cuadrícula entre dos celdas H3, QUADBIN o S2 temporales en cada instante, como un entero grande temporal.</para>
 
 		<informaltable frame="all" colsep="1" rowsep="1">
 			<tgroup cols="3" align="left" colsep="1" rowsep="1">
@@ -177,9 +181,7 @@
 					<row><entry>Distancia</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>tDistance</varname></primary></indexterm>tDistance(a, b)</entry></row>
 					<row><entry></entry><entry>|=|</entry><entry><indexterm significance="normal"><primary><varname>nearestApproachDistance</varname></primary></indexterm>nearestApproachDistance(a, b)</entry></row>
 					<row><entry>Distancia (base / set / span / span set)</entry><entry>&lt;-&gt;</entry><entry>distance / setDistance / spanDistance / spansetDistance (a, b)</entry></row>
-					<row><entry>Distancia de rejilla (índice de celda)</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>th3GridDistance</varname></primary></indexterm>th3GridDistance(a, b)</entry></row>
-					<row><entry></entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>tquadbinGridDistance</varname></primary></indexterm>tquadbinGridDistance(a, b)</entry></row>
-					<row><entry></entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>ts2GridDistance</varname></primary></indexterm>ts2GridDistance(a, b)</entry></row>
+					<row><entry>Distancia de rejilla (índice de celda)</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>tGridDistance(a, b)</entry></row>
 				</tbody>
 			</tgroup>
 		</informaltable>
@@ -434,7 +436,9 @@
 	<sect1 xml:id="portable_sql_aggregates">
 		<title>Agregaciones</title>
 
-		<para>Todo agregado de MobilityDB, como <varname>tCount</varname>, <varname>tSum</varname> o <varname>extent</varname>, se llama con el mismo nombre en todos los motores, con una excepción. Once agregados comparten su nombre con una función: <varname>tMin</varname>, <varname>tMax</varname>, <varname>merge</varname>, <varname>appendInstant</varname>, <varname>appendSequence</varname>, <varname>sameAlignment</varname>, <varname>tAnd</varname>, <varname>tOr</varname>, <varname>setUnion</varname>, <varname>spanUnion</varname> y <varname>spansetUnion</varname>. PostgreSQL permite que un agregado y una función compartan un nombre, y MobilityDB llama a estos agregados por él. DuckDB, Apache Spark y Apache Flink tienen una sola función por nombre, y los llaman con el nombre seguido de <varname>Agg</varname>: <varname>tMinAgg</varname>, <varname>mergeAgg</varname>, <varname>setUnionAgg</varname>, etc. (<xref linkend="portable_sql_porting_names"/>).</para>
+		<para>Todo agregado de MobilityDB, como <varname>tCount</varname>, <varname>tSum</varname> o <varname>extent</varname>, se llama con el mismo nombre en todos los motores, con las excepciones siguientes. Once agregados comparten su nombre con una función: <varname>tMin</varname>, <varname>tMax</varname>, <varname>merge</varname>, <varname>appendInstant</varname>, <varname>appendSequence</varname>, <varname>sameAlignment</varname>, <varname>tAnd</varname>, <varname>tOr</varname>, <varname>setUnion</varname>, <varname>spanUnion</varname> y <varname>spansetUnion</varname>. PostgreSQL permite que un agregado y una función compartan un nombre, y MobilityDB llama a estos agregados por él. DuckDB, Apache Spark y Apache Flink tienen una sola función por nombre, y los llaman con el nombre seguido de <varname>Agg</varname>: <varname>tMinAgg</varname>, <varname>mergeAgg</varname>, <varname>setUnionAgg</varname>, etc. (<xref linkend="portable_sql_porting_names"/>).</para>
+
+		<para><varname>wAvg</varname> es <varname>wAvgAgg</varname> también en DuckDB, Spark y Flink, pues DuckDB define <varname>wavg</varname>. Dos agregados llevan <varname>Agg</varname> en todos los motores, MobilityDB incluido: <varname>reachabilityFilterAgg</varname> y <varname>summaryStatsAgg</varname>. Las funciones <varname>reachabilityFilter</varname> y <varname>summaryStats</varname> toman los mismos argumentos, y PostgreSQL rechaza un agregado y una función del mismo nombre sobre los mismos tipos de argumentos.</para>
 
 		<para>Un agregado calcula su resultado en hasta tres pasos, cada uno una función nombrada según el agregado y el paso. La función de transición <varname>&lt;aggregate&gt;Transition</varname> añade un valor a un estado en curso, la función de combinación <varname>&lt;aggregate&gt;Combine</varname> une dos estados calculados en paralelo, y la función final <varname>&lt;aggregate&gt;Final</varname> convierte el estado en el resultado. Los pasos de combinación y final son opcionales: <varname>extent</varname> no tiene función final, pues su estado es ya su resultado, y los agregados de adición no tienen función de combinación, pues añaden sus valores en orden temporal. Una consulta nunca llama a estas funciones; cada motor construye el agregado a partir de ellas.</para>
 
@@ -484,6 +488,62 @@
 		</informaltable>
 	</sect1>
 
+	<sect1 xml:id="portable_sql_null_elements">
+		<title>Valores NULL</title>
+		<para>Un NULL es la ausencia de un valor, y el lugar que ocupa decide lo que responde una llamada, igual en todos los motores.</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<tgroup cols="3">
+				<thead>
+					<row>
+						<entry>Dónde está el NULL</entry>
+						<entry>Respuesta</entry>
+						<entry>Ejemplo</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry>un argumento de una función</entry>
+						<entry>NULL</entry>
+						<entry><literal>atTime(trip, NULL)</literal> devuelve NULL</entry>
+					</row>
+					<row>
+						<entry>una fila que lee una agregación</entry>
+						<entry>la fila se omite; sobre filas NULL únicamente, NULL</entry>
+						<entry><literal>setUnion(v)</literal> sobre las filas 1, NULL y 2 devuelve <literal>{1, 2}</literal></entry>
+					</row>
+					<row>
+						<entry>un elemento de una matriz</entry>
+						<entry>un error</entry>
+						<entry><literal>set(ARRAY[1, NULL, 2])</literal> genera el error <literal>null array element not allowed in this context</literal></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+
+		<para>Las filas se combinan con las agregaciones de MobilityDB, como <varname>setUnion</varname>, <varname>spanUnion</varname>, <varname>merge</varname> y <varname>appendInstant</varname>, con los nombres de <xref linkend="portable_sql_aggregates"/>. Una fila ausente no necesita ninguna comprobación, como en toda agregación de SQL.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT setUnion(v) FROM (VALUES (1), (NULL), (2)) t(v);
+-- {1, 2}
+</programlisting>
+
+		<para>Una función que toma una matriz, o una lista en DuckDB, rechaza la que contiene un elemento NULL, en todos los motores: <literal>set(ARRAY[1, NULL])</literal> genera el error <literal>null array element not allowed in this context</literal>. Un NULL se lee solo donde tiene un significado, como en el valor que escribe <varname>jsonbSetLax</varname>. En una matriz, eso es en la ruta o las claves de una función JSON, que lo lee como lo hace PostgreSQL, en los valores de una función que construye un objeto JSON, donde es el <literal>null</literal> de JSON, en las opciones de creación de una función que escribe un ráster, donde no indica ninguna opción, y en los valores de <varname>setValues</varname>, donde es un píxel sin datos. Las funciones de PostGIS <varname>ST_Collect</varname> y <varname>ST_Union</varname> omiten un elemento NULL, mientras que <varname>collect</varname> y <varname>geoUnion</varname> lo rechazan.</para>
+
+		<para>Una función que toma una matriz, como <varname>minDistance</varname> o <varname>eIntersectsPairs</varname>, toma las filas que tienen un valor. La condición <literal>IS NOT NULL</literal> las selecciona antes de reunirlas.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT set(array_agg(v)) FROM (VALUES (1), (NULL), (2)) t(v) WHERE v IS NOT NULL;
+-- {1, 2}
+</programlisting>
+
+		<para>Los elementos NULL de una matriz ya construida se eliminan antes de la llamada, como sigue en PostgreSQL y en DuckDB.</para>
+		<programlisting language="sql" xml:space="preserve">
+-- PostgreSQL
+SELECT set(array_remove(ARRAY[1, NULL, 2], NULL));
+-- DuckDB
+SELECT set(list_filter([1, NULL, 2], lambda x: x IS NOT NULL));
+-- {1, 2}
+</programlisting>
+	</sect1>
+
 	<sect1 xml:id="portable_sql_versions">
 		<title>Versiones</title>
 
@@ -491,11 +551,81 @@
 
 		<para>Cada motor responde también su propia versión bajo su propio nombre, nunca bajo el nombre de otro motor: <varname>mobilitydbVersion</varname> en MobilityDB, <varname>mobilityduckVersion</varname> en MobilityDuck, <varname>mobilitysparkVersion</varname> en MobilitySpark, <varname>mobilityflinkVersion</varname> en MobilityFlink y <varname>mobilitynebulaVersion</varname> en MobilityNebula. Junto a cada una, la versión completa, como <varname>mobilityduckFullVersion</varname>, responde la versión del motor seguida de la de <varname>meosFullVersion</varname>. Una consulta que nombra la versión de un motor se ejecuta por lo tanto solo en ese motor; la sección de cada motor más abajo da su par.</para>
 
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT meosVersion();
 -- MEOS 1.4.0
 </programlisting>
 
+		<para>Un nombre que una versión renombra o cuya signatura cambia vive una versión más en MobilityDB como un alias obsoleto, que llama a su sucesor y cuyo comentario nombra la versión que lo elimina y el sucesor, como <literal>'Deprecated, removed in MobilityDB 1.5: use atValue(tint, integer)'</literal> para <varname>atValues(tint, integer)</varname>; <xref linkend="migrating_1.4"/> los enumera. Los otros motores tienen solo los nombres actuales, por lo que una consulta portable no llama a ningún alias obsoleto.</para>
+
+	</sect1>
+
+	<sect1 xml:id="portable_sql_casts_parameters">
+		<title>Conversiones y parámetros adicionales</title>
+
+		<para>Una conversión de un tipo a otro es una función nombrada según el tipo de destino, que todos los motores llaman: la conversión de un <varname>tint</varname> en un <varname>tfloat</varname> es <varname>tfloat(tint)</varname>. PostgreSQL y DuckDB la escriben también <literal>CAST(v AS tfloat)</literal> o <literal>v::tfloat</literal>, y ejecutan, para una conversión desde <varname>text</varname>, la función de entrada del tipo de destino, como lo hace un literal con tipo. Spark y Flink, que no llaman a ninguna función de entrada, leen un texto con las funciones de <xref linkend="portable_sql_porting_io"/>.</para>
+		<para>La conversión de un valor temporal en una geometría o una geografía siempre escribe el tiempo de cada instante en la coordenada M: <varname>geometry(tgeompoint)</varname>, <varname>geometry(tgeometry)</varname> y <varname>geometry(tcbuffer)</varname>, y en la esfera <varname>geography(tgeogpoint)</varname> y <varname>geography(tgeography)</varname>. Las funciones <varname>trajectory</varname> y <varname>traversedArea</varname> no lo escriben nunca, de modo que el nombre indica si la geometría lleva el tiempo (<xref linkend="tgeo_drawing"/>).</para>
+
+		<para>Un conjunto de valores espaciales tiene una única conversión en geometría, <varname>geometry(set)</varname> o <varname>geography(set)</varname>, que reúne las geometrías de sus valores. Una celda temporal tiene dos conversiones, <varname>tgeompoint</varname> para sus centros y <varname>tgeometry</varname> para sus polígonos, con <varname>tgeogpoint</varname> y <varname>tgeography</varname> en la esfera. Una celda única no tiene ninguna: <varname>cellToPoint</varname> y <varname>cellToBoundary</varname> nombran sus dos geometrías. Un dibujo en SVG o una geometría GeoJSON se escribe a partir de esta geometría con las funciones del motor, y ningún tipo tiene una función propia para estos dos formatos (<xref linkend="tgeo_drawing"/>).</para>
+
+		<para>Un parámetro adicional es un argumento final con un valor por defecto, que una llamada omite para tomar su valor por defecto, en todos los motores; PostgreSQL permite además que una llamada lo nombre, como en <literal>asText(trip, maxdecimaldigits =&gt; 3)</literal>. Su nombre es el mismo en toda función que lo toma: el orden de los bytes de una salida WKB es <literal>endian</literal>, el número de dígitos decimales de una salida de texto <literal>maxdecimaldigits</literal>, si una tesela o una caja incluye su borde <literal>borderInc</literal>, el origen de una rejilla de tiempo <literal>torigin</literal>, su zona horaria <literal>zone</literal>, y el modelo de la Tierra <literal>spheroid</literal>.</para>
+
+		<para>Una medida, una distancia o una prueba de distancia sobre geografía o sobre un valor geográfico temporal toma el modelo de la Tierra como su último argumento, <literal>spheroid boolean DEFAULT true</literal>: <literal>true</literal> calcula sobre el esferoide y <literal>false</literal> sobre la esfera, como lo hace el argumento <literal>use_spheroid</literal> de PostGIS. Es el último argumento de <varname>distance</varname>, <varname>dwithin</varname>, <varname>length</varname>, <varname>cumulativeLength</varname>, <varname>speed</varname>, <varname>area</varname>, <varname>perimeter</varname>, <varname>centroid</varname>, <varname>shortestLine</varname>, <varname>tDistance</varname>, <varname>nearestApproachDistance</varname>, <varname>nearestApproachInstant</varname>, <varname>setDistance</varname>, <varname>eDwithin</varname>, <varname>aDwithin</varname>, <varname>tDwithin</varname> y <varname>spaceTimeVolume</varname>, entre otras, y de las distancias de similitud como <varname>frechetDistance</varname>. Un operador sobre geografía, como <literal>&lt;-&gt;</literal>, calcula sobre el esferoide; una consulta que quiere la esfera llama a la función del operador con <literal>false</literal>. Las relaciones topológicas, como <varname>eIntersects</varname>, no toman tal argumento.</para>
+	</sect1>
+
+	<sect1 xml:id="portable_sql_host_geometries">
+		<title>Las geometrías y geografías de los motores</title>
+
+		<para>Los tipos <type>geometry</type> y <type>geography</type> tienen el mismo nombre en todos los motores, y MobilityDB no añade un prefijo a ninguno. Un valor <type>geometry</type> está en un plano, y sus longitudes y distancias se dan en la unidad de su sistema de referencia. Un valor <type>geography</type> está sobre la tierra, en longitud y latitud, y sus longitudes y distancias se dan en metros. Las funciones de MobilityDB responden lo mismo para ellos en todos los motores, ya que MEOS las calcula todas, sea cual sea el motor que contiene el valor.</para>
+
+		<para>Lo que cambia es quién proporciona el tipo. Un motor que tiene el tipo lo conserva, de modo que un valor también se pasa a las funciones del motor sin conversión. Un motor que no lo tiene lo recibe de MobilityDB, salvo DuckDB para <type>geography</type>, como se indica más abajo. La consulta se escribe igual en ambos casos, y sigue siendo la misma cuando una versión posterior de un motor trae un tipo que no tenía.</para>
+
+		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
+			<tgroup cols="4" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="2*"/>
+				<colspec colnum="2" colname="col2" colwidth="2*"/>
+				<colspec colnum="3" colname="col3" colwidth="2*"/>
+				<colspec colnum="4" colname="col4" colwidth="5*"/>
+				<thead>
+					<row>
+						<entry>Motor</entry>
+						<entry>geometry</entry>
+						<entry>geography</entry>
+						<entry>Un valor escrito en una consulta</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row><entry>PostgreSQL</entry><entry>de PostGIS</entry><entry>de PostGIS</entry><entry>geography 'Point(4.35 50.85)'</entry></row>
+					<row><entry>DuckDB</entry><entry>de DuckDB</entry><entry>ninguno</entry><entry>geometry 'Point(4.35 50.85)'</entry></row>
+					<row><entry>Spark</entry><entry>de MobilitySpark</entry><entry>de MobilitySpark</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
+					<row><entry>Flink</entry><entry>de MobilityFlink</entry><entry>de MobilityFlink</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
+					<row><entry>NebulaStream</entry><entry>de MobilityNebula</entry><entry>de MobilityNebula</entry><entry>geographyFromText(VARSIZED('Point(4.35 50.85)'))</entry></row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+
+		<para>Los vehículos que estuvieron en algún momento a menos de 5 kilómetros de un punto, para una columna <varname>trip</varname> de tipo <type>tgeogpoint</type>, son en PostgreSQL</para>
+
+		<programlisting language="sql" xml:space="preserve">
+SELECT vehicle FROM Trips
+WHERE eDwithin(trip, geography 'Point(4.35 50.85)', 5000);
+</programlisting>
+		<para>y en Spark y Flink, que no leen literales con tipo,</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT vehicle FROM Trips
+WHERE eDwithin(trip, geographyFromText('Point(4.35 50.85)'), 5000);
+</programlisting>
+
+		<para>La versión de DuckDB para la que se construye MobilityDuck no tiene <type>geography</type>. Una versión posterior lo trae, de modo que MobilityDuck no añade ninguno. Hasta entonces un valor <type>geometry</type> ocupa su lugar junto a un valor que está sobre la tierra. En la consulta siguiente la distancia se da en metros, ya que <varname>trip</varname> es de tipo <type>tgeogpoint</type>.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT vehicle FROM Trips
+WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
+</programlisting>
+		<para>Una función que devuelve un valor <type>geography</type>, como <varname>trajectory</varname> de un <type>tgeogpoint</type>, devuelve un valor <type>geometry</type> en DuckDB. Las funciones que solo toman valores <type>geography</type>, como el área de un valor <type>geography</type>, no están en DuckDB, y las que toman un valor <type>geometry</type> calculan en el plano.</para>
+
+		<para>Un valor <type>geography</type> tiene el SRID 4326 cuando no indica ninguno, y rechaza un SRID que no sea un sistema de longitud y latitud. PostgreSQL y los motores cuyo tipo proviene de MobilityDB guardan el SRID en el valor, y DuckDB guarda el de un valor <type>geometry</type> en el tipo de la columna (<xref linkend="portable_sql_duckdb_srid"/>).</para>
+
+		<para>Una biblioteca junto al motor puede tener un tipo propio, y una consulta convierte sus valores mediante WKB o EWKT. En Spark con Apache Sedona, <literal>ST_GeogFromWKB(asBinary(g))</literal> pasa un valor <type>geography</type> de MobilityDB a Sedona, y <literal>geographyFromEWKT(ST_AsEWKT(g))</literal> lo trae de vuelta. La extensión de la comunidad de DuckDB cuyo tipo también se llama <type>geography</type> es una biblioteca de este tipo, y su tipo no es uno que lean las funciones de MobilityDB.</para>
 	</sect1>
 
 	<sect1 xml:id="portable_sql_host_rasters">
@@ -604,7 +734,7 @@ SELECT meosVersion();
 						<row><entry>lowerInc, upperInc</entry><entry>temporal</entry><entry>temporalLowerInc, temporalUpperInc</entry></row>
 						<row><entry>round</entry><entry>float y sus tipos conjunto, rango, conjunto de rangos y temporal</entry><entry>floatRound</entry></row>
 						<row><entry></entry><entry>geometría y geografía, sus conjuntos y tipos temporales, trgeometry</entry><entry>geoRound</entry></row>
-						<row><entry></entry><entry>cbuffer, cbufferset, tcbuffer; npoint, npointset, tnpoint; nsegment; pose, poseset, tpose; posechain, posechainset, tposechain; tbox; stbox; tpcbox</entry><entry>cbufferRound, npointRound, nsegmentRound, poseRound, posechainRound, tboxRound, stboxRound, tpcboxRound</entry></row>
+						<row><entry></entry><entry>cbuffer, cbuffer[], cbufferset, tcbuffer; npoint, npointset, tnpoint; nsegment; pose, pose[], poseset, tpose; posechain, posechainset, tposechain; tbox; stbox; tpcbox</entry><entry>cbufferRound, npointRound, nsegmentRound, poseRound, posechainRound, tboxRound, stboxRound, tpcboxRound</entry></row>
 						<row><entry>abs</entry><entry>tint, tbigint, tfloat</entry><entry>intAbs, bigintAbs, floatAbs</entry></row>
 						<row><entry>ceil, floor, degrees, radians, cos, sin, tan, exp, ln, log10</entry><entry>float y sus tipos conjunto, rango, conjunto de rangos y temporal</entry><entry>floatCeil, floatFloor, floatDegrees, floatRadians, floatCos, floatSin, floatTan, floatExp, floatLn, floatLog10</entry></row>
 						<row><entry>transform</entry><entry>los conjuntos y tipos temporales de geometría y geografía, trgeometry</entry><entry>geoTransform</entry></row>
@@ -672,20 +802,20 @@ SELECT meosVersion();
 		<sect2 xml:id="portable_sql_porting_rows">
 			<title>Funciones que devuelven filas</title>
 
-			<para>Una función que devuelve varias filas, como <varname>timeSplit</varname> o <varname>unnest</varname>, se llama en PostgreSQL como una tabla en la cláusula <literal>FROM</literal>. En Spark y Flink la misma función, <varname>unnest</varname> bajo los nombres <varname>setUnnest</varname> y <varname>temporalUnnest</varname>, devuelve un arreglo con un elemento por fila, un arreglo de registros cuando devuelve varias columnas. Flink convierte el arreglo en filas con <literal>CROSS JOIN UNNEST</literal>, y Spark con <literal>LATERAL VIEW explode</literal>, o <literal>inline</literal> para un arreglo de registros.</para>
+			<para>Una función que devuelve varias filas, como <varname>timeSplit</varname> o <varname>unnest</varname>, se llama en PostgreSQL como una tabla en la cláusula <literal>FROM</literal>. En DuckDB, cuyo enlazador es dueño del nombre <varname>unnest</varname>, la misma función es una función de tabla bajo los nombres <varname>setUnnest</varname> y <varname>temporalUnnest</varname>, llamada en la cláusula <literal>FROM</literal> como en PostgreSQL. En Spark y Flink la misma función, <varname>unnest</varname> bajo los nombres <varname>setUnnest</varname> y <varname>temporalUnnest</varname>, devuelve un arreglo con un elemento por fila, un arreglo de registros cuando devuelve varias columnas. Flink convierte el arreglo en filas con <literal>CROSS JOIN UNNEST</literal>, y Spark con <literal>LATERAL VIEW explode</literal>, o <literal>inline</literal> para un arreglo de registros.</para>
 		</sect2>
 
 		<sect2 xml:id="portable_sql_porting_example">
 			<title>Ejemplo</title>
 
 			<para>La consulta</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT vehicle, round(length(trip)::numeric, 1), lower(timeSpan(trip))
 FROM Trips
 WHERE trip &amp;&amp; stbox 'SRID=3857;STBOX X((0,0),(1000,1000))';
 </programlisting>
 			<para>se escribe, en Spark y Flink,</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT vehicle, round(geoLength(trip), 1), spanLower(timeSpan(trip))
 FROM Trips
 WHERE stboxOverlaps(trip, stboxFromText('SRID=3857;STBOX X((0,0),(1000,1000))'));
@@ -700,7 +830,7 @@ WHERE stboxOverlaps(trip, stboxFromText('SRID=3857;STBOX X((0,0),(1000,1000))'))
 
 		<para>MobilityDB se carga en una base de datos PostgreSQL mediante <literal>CREATE EXTENSION MobilityDB CASCADE</literal>, que carga también PostGIS. Su versión es <link linkend="mobilitydb_version"><varname>mobilitydbVersion</varname></link> y su versión completa <link linkend="mobilitydb_full_version"><varname>mobilitydbFullVersion</varname></link>. Los demás capítulos de este manual son sus funciones.</para>
 
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT mobilitydbVersion();
 -- MobilityDB 1.4.0
 </programlisting>
@@ -712,7 +842,19 @@ SELECT mobilitydbVersion();
 
 		<para>MobilityDuck es una extensión de DuckDB, cargada mediante <literal>LOAD mobilityduck</literal> en un DuckDB de la versión para la que está construida. Su versión es <varname>mobilityduckVersion()</varname> y su versión completa <varname>mobilityduckFullVersion()</varname>. Tiene además tres funciones propias.</para>
 
+		<para>DuckDB distingue las funciones por los tipos de sus argumentos, por lo que MobilityDuck llama a toda función por su nombre de MobilityDB, junto a las funciones propias de DuckDB del mismo nombre, con tres excepciones: los agregados de <xref linkend="portable_sql_aggregates"/> que toman <varname>Agg</varname>, <varname>setUnnest</varname> y <varname>temporalUnnest</varname> para <varname>unnest</varname> (<xref linkend="portable_sql_porting_rows"/>), y los operadores que contienen <literal>#</literal> o <literal>?</literal>, escritos con sus funciones.</para>
+
 		<para><varname>temporalFooter(map)</varname> toma un mapa del nombre de cada columna temporal al nombre de su tipo de MobilityDB y responde el JSON que el pie de un archivo Parquet contiene según la especificación TemporalParquet 2.0.0, de modo que un archivo que DuckDB escribe nombra el tipo de cada una de sus columnas temporales. <varname>pointCloudSchemaRegister(pcid, srid, compression, dimensions)</varname> registra el esquema que un pcid nombra, su SRID, su compresión y la lista de sus dimensiones, de modo que un valor de nube de puntos de ese pcid responde sobre sus coordenadas; responde <literal>true</literal> una vez registrado, y registrar un pcid de nuevo reemplaza el esquema que nombraba. <varname>mobilityduckOpenSSLVersion(text)</varname> responde el texto que recibe dentro de una frase que nombra la versión de OpenSSL que MobilityDuck enlaza.</para>
+
+		<sect2 xml:id="portable_sql_duckdb_srid">
+			<title>El SRID de una columna</title>
+
+			<para>Un valor de DuckDB no lleva sistema de referencia de coordenadas: DuckDB lo declara en el tipo, como en <literal>GEOMETRY('EPSG:4326')</literal>. Un tipo espacial de MobilityDuck toma por ello el SRID de sus valores como modificador de su tipo, escrito como sistema de referencia o como su código EPSG: <literal>TGEOMPOINT('EPSG:25832')</literal>, <literal>TGEOMPOINT(25832)</literal>, <literal>TGEOMPOINT('OGC:CRS84')</literal>. Todo tipo cuyos valores llevan un SRID en MobilityDB lo toma: los puntos, geometrías y geografías temporales, los conjuntos espaciales, <type>stbox</type>, y los tipos de red, de pose, de búfer circular, de celda, de nube de puntos y de geometría rígida. Un tipo sin modificador contiene valores de cualquier SRID, como una columna de MobilityDB.</para>
+
+			<para>Una función que responde una geometría a partir de un argumento de tal tipo responde un <type>GEOMETRY</type> del mismo sistema de referencia, de modo que <literal>trajectory(trip)</literal> sobre una columna de tipo <literal>TGEOMPOINT('EPSG:25832')</literal> es un <literal>GEOMETRY('EPSG:25832')</literal>, cuyo sistema de referencia leen las funciones espaciales de DuckDB. Dos argumentos cuyos tipos declaran SRID distintos lanzan el error que lanza toda mezcla de SRID, antes de que la consulta se ejecute. Una conversión a un tipo con modificador lanza un error ante un valor de otro SRID, y <literal>TRY_CAST</literal> responde <literal>NULL</literal>. DuckDB considera un tipo sin modificador igual al mismo tipo con cualquier modificador, por lo que un valor calculado almacenado en una columna de un tipo con modificador no se comprueba al almacenarse; una geometría respondida a partir de él lanza el error.</para>
+
+			<para><varname>ST_AsGeoJSON</varname> de DuckDB no escribe el miembro <literal>crs</literal>, según RFC 7946; <varname>asGeoJSON</varname> escribe el miembro de una geometría cuyo tipo declara un sistema de referencia, como MobilityDB lo escribe para una geometría con SRID. La frontera se especifica en <link xl:href="https://github.com/MobilityDB/MobilityDuck/blob/main/doc/srid-boundary.md"><filename>doc/srid-boundary.md</filename> de MobilityDuck</link>.</para>
+		</sect2>
 
 		<sect2 xml:id="portable_sql_host_rasters_duckdb">
 			<title>DuckDB y su extensión de rásteres</title>
@@ -747,7 +889,7 @@ SELECT mobilitydbVersion();
 
 			<para>Una conversión conserva todos los valores o produce un error; nunca responde con una aproximación. Un datacube tiene un solo tipo de píxel y un solo valor nodata, de modo que un ráster cuyas bandas difieren en alguno de ellos no puede convertirse a <varname>RT_DATACUBE</varname>. Un datacube de tipo <varname>UINT64</varname> o <varname>INT64</varname> no tiene un tipo de píxel de MobilityDB al que convertirse. Un datacube o una columna de metadatos mal formados, truncados, con un tipo o un formato desconocido, o que declaran más píxeles de los que contienen, se rechazan en lugar de leerse. El sistema de referencia de coordenadas de los metadatos se lee como <literal>EPSG:</literal><replaceable>n</replaceable> y da el SRID del ráster; un ráster combinado con un valor de otro SRID produce el error que produce cualquier mezcla de SRID. Un ráster convertido a datacube escribe sus píxeles sin comprimir; un datacube se lee sea cual sea la compresión con que la extensión lo escribió, <varname>RAW</varname>, <varname>SNAPPY</varname>, <varname>GZIP</varname>, <varname>ZSTD</varname> o <varname>LZ4</varname>.</para>
 
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 LOAD raster;
 -- The tiles of 2 x 2 pixels of a 4 x 4 GeoTIFF of elevations, as MobilityDB rasters
 CREATE TABLE elevation AS
@@ -786,7 +928,7 @@ FROM elevation;
 
 			<para>Los seis tipos de píxel que admite Sedona se convierten en ambas direcciones, con o sin valor nodata, sin cambiar ningún valor, y un ráster convertido a Sedona y de vuelta es el ráster que era, byte a byte; los demás no tienen ráster de Sedona.</para>
 
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 -- A Sedona raster from the georeferencing and the band of a MobilityDB raster r
 SELECT RS_AddBandFromArray(
     RS_MakeEmptyRaster(1, CASE rasterBandPixelType(r, 1) WHEN 'uint8' THEN 'B'
@@ -811,12 +953,18 @@ FROM t;
 	<sect1 xml:id="portable_sql_engine_mobilitynebula">
 		<title>MobilityNebula</title>
 
-		<para>MobilityNebula es el complemento MEOS de NebulaStream, que ejecuta las consultas de un flujo sobre las funciones de MobilityDB que el complemento registra. Su versión es <varname>mobilitynebulaVersion()</varname> y su versión completa <varname>mobilitynebulaFullVersion()</varname>.</para>
+		<para>MobilityNebula es el complemento MEOS de NebulaStream, que ejecuta las consultas de un flujo sobre las funciones de MobilityDB que el complemento registra. Llama a una función por el nombre que le dan Spark y Flink (<xref linkend="portable_sql_porting_names"/>), y a un agregado por el nombre de <xref linkend="portable_sql_aggregates"/> que estos motores le dan. Su versión es <varname>mobilitynebulaVersion()</varname> y su versión completa <varname>mobilitynebulaFullVersion()</varname>.</para>
 
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT id, mobilitynebulaVersion() AS own, meosVersion() AS meos FROM records INTO versions;
 </programlisting>
 
+	</sect1>
+
+	<sect1 xml:id="portable_sql_bindings">
+		<title>Las vinculaciones a lenguajes de programación</title>
+
+		<para>La biblioteca MEOS bajo todo motor se llama también desde lenguajes de programación mediante vinculaciones, como PyMEOS en Python y JMEOS en Java. Una vinculación tiene dos capas. Su capa de funciones tiene una función por función de MEOS, bajo el nombre C de la función en el estilo del lenguaje, como <varname>tint_to_tfloat</varname>. Su capa de objetos tiene una clase por tipo, nombrada como el catálogo de MEOS nombra el tipo, cada mayúscula iniciando una palabra, como <varname>TInt</varname>, <varname>TBigInt</varname>, <varname>STBox</varname>, <varname>TsTzSpanSet</varname> o <varname>H3Index</varname>, y sus métodos son las funciones SQL de este manual en el estilo del lenguaje: <varname>eLessThan</varname> es <varname>e_less_than</varname> en PyMEOS y <varname>eLessThan</varname> en JMEOS. Una comparación o una relación cuyo nombre comienza con <varname>e</varname>, <varname>a</varname> o <varname>t</varname> tiene además un método bajo su nombre escrito completo, como <varname>ever_less_than</varname> en PyMEOS, que llama a la misma función. Un error que MEOS lanza es una excepción de la clase <varname>MeosException</varname> o de la subclase de su código, como <varname>MeosInvalidArgValueException</varname>.</para>
 	</sect1>
 
 </chapter>

@@ -835,39 +835,39 @@ CREATE FUNCTION radians(floatspan)
 
 -- Given a table, column, and span returns the estimate of what proportion
 -- of the table would be returned by a query using the given operator.
-CREATE FUNCTION _mobdb_span_sel(tbl regclass, col text, oper regoper,
+CREATE FUNCTION spanSel(tbl regclass, col text, oper regoper,
     i intspan)
   RETURNS float
-  AS 'MODULE_PATHNAME'
+  AS 'MODULE_PATHNAME', 'Span_sel_column'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION _mobdb_span_sel(tbl regclass, col text, oper regoper,
+CREATE FUNCTION spanSel(tbl regclass, col text, oper regoper,
     b bigintspan)
   RETURNS float
-  AS 'MODULE_PATHNAME'
+  AS 'MODULE_PATHNAME', 'Span_sel_column'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION _mobdb_span_sel(tbl regclass, col text, oper regoper,
+CREATE FUNCTION spanSel(tbl regclass, col text, oper regoper,
     f floatspan)
   RETURNS float
-  AS 'MODULE_PATHNAME'
+  AS 'MODULE_PATHNAME', 'Span_sel_column'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION _mobdb_span_sel(tbl regclass, col text, oper regoper,
+CREATE FUNCTION spanSel(tbl regclass, col text, oper regoper,
     p datespan)
   RETURNS float
-  AS 'MODULE_PATHNAME'
+  AS 'MODULE_PATHNAME', 'Span_sel_column'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION _mobdb_span_sel(tbl regclass, col text, oper regoper,
+CREATE FUNCTION spanSel(tbl regclass, col text, oper regoper,
     p tstzspan)
   RETURNS float
-  AS 'MODULE_PATHNAME'
+  AS 'MODULE_PATHNAME', 'Span_sel_column'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 -- Given two tables and columns, returns estimate of the proportion of rows a
 -- given join operator will return relative to the number of rows an
 -- unconstrained table join would return
-CREATE OR REPLACE FUNCTION _mobdb_span_joinsel(tbl1 regclass, col1 text,
+CREATE OR REPLACE FUNCTION spanJoinSel(tbl1 regclass, col1 text,
     tbl2 regclass, col2 text, oper regoper)
   RETURNS float
-  AS 'MODULE_PATHNAME'
+  AS 'MODULE_PATHNAME', 'Span_joinsel_columns'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************

@@ -239,11 +239,23 @@ CREATE FUNCTION lineInterpolatePoint(geometry, float)
   RETURNS geometry
   AS 'MODULE_PATHNAME', 'Line_interpolate_point'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION lineInterpolatePoint(geography, float, spheroid boolean DEFAULT true)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Line_interpolate_point'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION lineSubstring(geometry, float, float)
   RETURNS geometry
   AS 'MODULE_PATHNAME', 'Line_substring'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION lineSubstring(geography, float, float, spheroid boolean DEFAULT true)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Line_substring'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION lineLocatePoint(geometry, geometry)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Line_locate_point'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION lineLocatePoint(geography, geography, spheroid boolean DEFAULT true)
   RETURNS float
   AS 'MODULE_PATHNAME', 'Line_locate_point'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

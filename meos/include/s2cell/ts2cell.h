@@ -73,8 +73,6 @@ pg_nodiscard extern bool ensure_valid_ts2cell_s2cell(const Temporal *temp, S2Cel
  * @brief Ensure a (ts2cell, tgeogpoint) pair — used by the geodetic point
  * bridges.
  */
-pg_nodiscard extern bool ensure_valid_ts2cell_tgeogpoint(const Temporal *temp1,
-  const Temporal *temp2);
 
 /*****************************************************************************
  * Split of a temporal point by the cells it crosses (body in ts2cell_ops.c,

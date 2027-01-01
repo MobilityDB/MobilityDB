@@ -169,7 +169,7 @@ int main(void)
     /* Build the temporal instant from the point and the timestamp */
     TInstant *inst = tpointinst_make(point, t);
     /* Free the point as it is not needed anymore */
-    free(point);
+    meos_free(point);
 
     /* Find the place to store the new instant */
     int tripIdx = -1;
@@ -245,7 +245,7 @@ int main(void)
     char *trip_str = temporal_as_hexwkb(trip, WKB_EXTENDED, &length);
     fprintf(file,"%d,%d,%s,%d,%s\n", trips[i].tripid, trips[i].vehid, date_str,
       trips[i].seq, trip_str);
-    free(trip); free(date_str); free(trip_str);
+    meos_free(trip); meos_free(date_str); meos_free(trip_str);
   }
 
   /* Close the file */
@@ -264,7 +264,7 @@ cleanup:
  /* Free memory */
   for (i = 0; i < num_trips; i++)
     for (j = 0; j < trips[i].num_instants; j++)
-      free(trips[i].trip_instants[j]);
+      meos_free(trips[i].trip_instants[j]);
 
   /* Finalize MEOS */
   meos_finalize();

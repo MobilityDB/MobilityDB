@@ -138,6 +138,17 @@ CREATE CAST (th3index AS tgeogpoint) WITH FUNCTION cellToPoint(th3index);
 CREATE CAST (th3index AS tgeompoint)
   WITH FUNCTION tgeompoint(th3index);
 
+-- The polygon of the cell is its shape, so it is the cast to a temporal geometry
+-- or geography, as the centre is the cast to a temporal point
+CREATE CAST (th3index AS tgeography) WITH FUNCTION cellToBoundary(th3index);
+
+CREATE FUNCTION tgeometry(th3index)
+  RETURNS tgeometry
+  AS 'MODULE_PATHNAME', 'Th3index_to_tgeometry'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (th3index AS tgeometry) WITH FUNCTION tgeometry(th3index);
+
 /******************************************************************************
  * Restriction to a box
  *

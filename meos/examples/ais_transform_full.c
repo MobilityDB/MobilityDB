@@ -232,9 +232,9 @@ int main(void)
       char *t_out = timestamp_out(rec.T, &size_out);
       fprintf(file_out, "%s,%ld,%lf,%lf,%lf\n", t_out, rec.MMSI, pt->x, pt->y,
         rec.SOG);
-      free(t_out);
-      free(gs); 
-      free(transf);
+      meos_free(t_out);
+      meos_free(gs); 
+      meos_free(transf);
       if (ferror(file_out))
       {
         printf("\nError writing to output file\n");
@@ -266,7 +266,7 @@ cleanup:
   if (file_out)
     fclose(file_out);
 
-  // free(str_out); free(trip); free(trip_out);
+  // meos_free(str_out); meos_free(trip); meos_free(trip_out);
 
   /* Finalize MEOS */
   meos_finalize();

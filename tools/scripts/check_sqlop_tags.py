@@ -210,7 +210,7 @@ def tags():
             fn = DATUM.search(src, doc.end()) if tag else None
             if not fn:
                 continue
-            ops = [t.replace('\\', '') for t in TOKEN.findall('@p' + tag.group(1))]
+            ops = TOKEN.findall('@p' + tag.group(1))
             line = src.count('\n', 0, doc.start() + tag.start()) + 1
             rows.append((path, line, fn.group(1), ops))
     return rows

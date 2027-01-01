@@ -157,4 +157,19 @@ extern int meos_errno_set(int err);
 extern int meos_errno_restore(int err);
 extern int meos_errno_reset(void);
 
+/* Definition of error handler function, which receives every message with its
+ * level (errorLevel), its code (errorCode) and its text. A handler records the
+ * code of a message of level MEOS_ERROR with meos_errno_set, which tells the
+ * caller that the answer is a sentinel, and reports the lower levels, which
+ * accompany an answer, without touching the error number */
+typedef void (*error_handler_fn)(int, int, const char *);
+
+extern void meos_initialize_error_handler(error_handler_fn err_handler);
+extern void meos_initialize_noexit_error_handler(void);
+
+/* Definition of interrupt handler function */
+typedef void (*interrupt_handler_fn)(void);
+
+extern void meos_initialize_interrupt_handler(interrupt_handler_fn handler);
+
 #endif /* __MEOS_ERROR_H__ */

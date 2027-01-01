@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v1.1.0 |
+| Version | v1.2.0 |
 | Scope | The data MEOS keeps between two calls, the thread it belongs to, and what frees it |
 | Reference | `meos/src/temporal/meos.c` (`meos_initialize`, `meos_finalize`), `meos/include/meos_tls.h` (`MEOS_TLS`) |
 
@@ -52,7 +52,12 @@ empties it. Every such call is made by `meos_finalize`.
    setting the time zone empties them; a later lookup fills them again under the new zone.
 4. **Settings and handlers are per process.** The allocator, the error
    handler, the paths of the data files and the date and interval styles are
-   set once for the process, and every thread reads them.
+   set once for the process, and every thread reads them. The allocator is
+   installed before `meos_initialize` and kept until after `meos_finalize`,
+   so the caches are allocated and freed by the same allocator
+   ([Memory](meos-memory.md)). `meos_initialize` keeps the error handler a
+   program installs, before or after it, the default handler when it
+   installs none.
 5. **The time zone a thread names is the zone of the program.** A thread
    naming none takes the zone the program named last, by whichever thread,
    and the zone of the machine while the program names none. Every function
@@ -102,10 +107,13 @@ empties it. Every such call is made by `meos_finalize`.
    every thread from its next lookup, and `meos_pc_schema_clear`, which
    empties the record, drops the schemas of the record on every thread.
 
-A program using MEOS from several threads therefore calls `meos_initialize`
-once for the process, then, on each thread before its first MEOS call,
-`meos_initialize_collation`, and `meos_initialize_timezone` where the thread
-names a zone of its own, and on each thread before it ends, `meos_finalize`.
+A program using MEOS from several threads therefore installs its allocator,
+if it has one, then calls `meos_initialize` once for the process, then, on each thread before its first MEOS call,
+`meos_initialize_timezone` where the thread names a zone of its own, and on
+each thread before it ends, `meos_finalize`. A thread needs no other call
+before its first: the first call of a thread comparing or hashing a text
+builds the collation of the thread (`meos_pg_newlocale_from_collation`), and
+the first reading the time zone takes the zone of the program (rule 5).
 
 ## 4. The caches
 
@@ -121,7 +129,7 @@ names a zone of its own, and on each thread before it ends, `meos_finalize`.
 | Other collations | `CollationCache`, `last_collation_cache_oid`, `last_collation_cache_locale` (`pgtypes/utils/pg_locale.c`) | the locale of each collation other than the default | a collation other than the default, which no function of MEOS passes | — | — |
 | Spatial reference systems | `MEOS_PROJ_CACHE`, `MEOS_PROJ_CACHE_PATH` (`meos/src/geo/tspatial_transform_meos.c`, `meos/src/geo/tspatial_transform.c`) | the PROJ transformations and the systems read from `spatial_ref_sys.csv` with their names in GeoJSON and MF-JSON, and the path of that file | a transformation, a geodetic operation, a GeoJSON or MF-JSON value written | the next transformation after `meos_set_spatial_ref_sys_csv` names another file | `meos_finalize_projsrs` |
 | PROJ context | `MEOS_PJ_CONTEXT` (`meos/src/temporal/meos.c`) | the PROJ context of the thread | the first transformation | — | `meos_finalize` |
-| Spatial relationships | `MEOS_RELATE_CTX_CACHE` (`meos/src/geo/geo_funcs.c`) | the edges of the geometries a relationship is asked about | a spatial relationship | — | `meos_finalize_relate` |
+| Spatial relationships | `MEOS_RELATE_CTX_CACHE` (`meos/src/geo/geo_funcs.c`) | the geometries a relationship is asked about again and their edges, at most 256 geometries and 128 MB, the oldest dropped and freed first but for those of the last question | a spatial relationship | — | `meos_finalize_relate` |
 | Ways | `MEOS_WAYS_CACHE`, `MEOS_WAYS_CACHE_PATH`, `MEOS_WAYS_INDEX` (`meos/src/npoint/ways_meos.c`) | the routes read from the ways file, the path of that file, and their index | a network point turned into a geometry | the next network point turned into a geometry after `meos_set_ways_csv` names another file | `meos_finalize_ways` |
 | Point cloud schemas | `cache_buf`, `cache_count`, `cache_cap`, `schemas_xml_read`, `record_taken`, `record_gen_taken`, `record_clears_taken` (`meos/src/pointcloud/schema_hook.c`) | the schema of each pcid, registered, read from the schemas document or taken from the record of the schemas registered as their dimensions, and how much of that record the thread holds | `meos_pc_schema_register*`, a lookup the document answers, a lookup after a schema is registered as its dimensions on any thread | `meos_pc_schema_clear`, on every thread for the schemas of the record | `meos_finalize` |
 | Format pictures | `DCHCache`, `n_DCHCache`, `DCHCounter`, `NUMCache`, `n_NUMCache`, `NUMCounter` (`pgtypes/utils/formatting.c`) | the parsed date/time and number format pictures, 20 of each | a date/time template, as the `.datetime(template)` method of a JSON path reads | — | `meos_finalize` |
@@ -155,7 +163,7 @@ as a cache:
 
 - **The error state**: the number of the last error (`MEOS_ERR_NO`) and the
   flag a parse saving its errors sets (`MEOS_ERROR_SAVE`), in
-  `meos/src/temporal/meos_error.c`.
+  `meos/src/base/meos_error.c`.
 - **The result of the WKT parser** (`global_parser_result`,
   `postgis/liblwgeom/lwin_wkt.h`), which one parse fills and reads.
 - **The arrays of one clipping** (`events`, `intervals`, `periods`,
@@ -208,7 +216,8 @@ one thread is found on every thread (rule 8), so a program reading point
 cloud values on several threads registers each schema once, on any thread. A
 schema registered as a parsed `PCSCHEMA` (`meos_pc_schema_register`,
 `meos_pc_schema_register_xml`) is an object of the thread registering it and
-is found on that thread only. A program may also name the schemas document
+is found on that thread only. The cache owns it and frees it, so a schema
+registered under one pcid is refused under another. A program may also name the schemas document
 with `meos_set_pointcloud_schemas_xml` once for the process, which each thread
 then reads into its own cache on its first lookup. Reading a value needs no
 schema; only an operation decoding a coordinate looks the schema of its pcid
@@ -239,6 +248,8 @@ each thread.
 
 - `meos/include/meos_tls.h`: the `MEOS_TLS` qualifier.
 - `meos/src/temporal/meos.c`: `meos_initialize` and `meos_finalize`.
+- [Memory](meos-memory.md): the allocator that serves and frees the memory
+  of every cache.
 - `meos/test/threaded_test.c`: the program the MEOS workflow runs under the
   thread sanitizer.
 - `meos/test/pcschema_thread_test.c`: the program that reads on one thread

@@ -78,9 +78,9 @@ int main()
     seq1_wkt, seq2_wkt, seq3_wkt);
 
   /* Clean up allocated objects */
-  free(seq1); free(seq1_wkt);
-  free(seq2); free(seq2_wkt);
-  free(seq3); free(seq3_wkt);
+  meos_free(seq1); meos_free(seq1_wkt);
+  meos_free(seq2); meos_free(seq2_wkt);
+  meos_free(seq3); meos_free(seq3_wkt);
 
   /* Finalize MEOS */
   meos_finalize();

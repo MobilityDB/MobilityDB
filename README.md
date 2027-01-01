@@ -64,7 +64,7 @@ Benefits
 
 *   [MOVE plugin](https://github.com/MobilityDB/move) to display the result of MobilityDB queries in [QGIS](https://qgis.org/)
 
-*   An extensive [workshop](https://github.com/MobilityDB/MobilityDB-workshop) illustrating various usage scenarios of MobilityDB
+*   An extensive [workshop](https://github.com/MobilityDB/MobilityWorkshop) illustrating various usage scenarios of MobilityDB
 
 Experimental Projects
 ---------------------
@@ -111,13 +111,13 @@ Requirements
 ------------
 
 *   Linux (other UNIX-like systems may work, but remain untested)
-*   CMake >= 3.12
+*   CMake >= 3.14
 *   A C compiler with 128-bit integers: GCC or Clang on a 64-bit target (the build stops with an explicit error on a 32-bit target or with MSVC's cl.exe)
 *   PostgreSQL 16 to 19 (the build stops with an explicit error outside that range)
 *   PostGIS >= 3.0
 *   PROJ >= 7.1
 *   JSON-C
-*   Development files for PostgreSQL, PostGIS, PROJ4, JSON-C
+*   Development files for PostgreSQL, PostGIS, PROJ, JSON-C
 
 For example, you can build the following command to install all MobilityDB build dependencies for Debian-based systems using PostgreSQL 16 and PostGIS 3:
 ```bash

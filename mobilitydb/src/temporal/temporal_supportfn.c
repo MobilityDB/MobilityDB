@@ -34,12 +34,14 @@
 
 /* C */
 #include <assert.h>
+#include <math.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <access/htup_details.h>
 #include <catalog/pg_opfamily.h>
 #include <catalog/pg_am_d.h>
 #include <catalog/pg_statistic.h>
+#include <catalog/pg_type_d.h>
 #include <commands/defrem.h>
 #include <nodes/supportnodes.h>
 #include <nodes/nodeFuncs.h>
@@ -496,6 +498,27 @@ static FuncExpr *makeBboxExpr(Node *arg, Oid argoid, Oid retoid,
   Oid callingfunc);
 
 /**
+ * @brief Return false if the constant radius of a function within a distance
+ * makes the expanded box unsound for the search of an index
+ * @details A constant radius that is negative is an error of the function,
+ * while the expanded box may be empty and keep no row to call it on. One of
+ * 2^970 or more, half the distance from the largest double to the next power
+ * of two, added to a finite bound may exceed the largest double, which is an
+ * error, while the function answers.
+ */
+static bool
+radius_expands_box(const Node *radiusarg)
+{
+  if (! IsA(radiusarg, Const))
+    return true;
+  const Const *radius = (const Const *) radiusarg;
+  if (radius->constisnull || radius->consttype != FLOAT8OID)
+    return true;
+  double value = DatumGetFloat8(radius->constvalue);
+  return value >= 0.0 && value < ldexp(1.0, 970);
+}
+
+/**
  * @brief Return a call of the expand function of an argument
  * @details Applying the "expand for radius search" pattern requires access to
  * the expand function, so the function Oid is looked up using the function
@@ -843,6 +866,8 @@ temporal_supportfn(FunctionCallInfo fcinfo, TemporalFamily tempfamily)
       {
         Expr *expr;
         Node *radiusarg = (Node *) list_nth(args, idxfn.expand_arg - 1);
+        if (! radius_expands_box(radiusarg))
+          PG_RETURN_POINTER((Node *) NULL);
         FuncExpr *expandexpr = makeExpandExpr(rightarg, radiusarg, rightoid,
           exproid, funcoid);
 
@@ -954,7 +979,7 @@ Tspatial_supportfn(PG_FUNCTION_ARGS)
 /**
  * @brief Return the mean of the histogram of the lengths of the time spans of
  * an expression, in seconds, or -1 when its statistics hold none
- * @details The lengths are those #span_sel_hist reads for @> and <@: the
+ * @details The lengths are those #span_sel_hist reads for `@>` and `<@`: the
  * histogram the analysis of a span, set or temporal column stores
  */
 static double

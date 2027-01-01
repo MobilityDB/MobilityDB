@@ -81,8 +81,8 @@
 #include "utils/varlena.h"
 #include "utils/mb/pg_wchar.h"
 #include "utils/palloc.h"  /* MEOS: MemoryContext + MemoryContextSwitchTo (backend build) */
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
-#include "../../meos/include/temporal/meos_error_save.h"  /* MEOS: soft parse */
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "base/meos_error_internal.h"  /* MEOS: soft parse */
 
 /* MEOS: the vendored memutils.h omits this backend global; declare it locally,
  * as dynahash.c and pg_locale.c do, so the extension can pin the static
@@ -91,6 +91,7 @@ extern PGDLLIMPORT MemoryContext TopMemoryContext;
 
 #include "pgtypes.h"
 #include "pg_int.h"
+#include "base/meos_ensure.h"
 
 // #include "catalog/pg_collation_d.h"
 // #include "catalog/pg_type.h"
@@ -422,21 +423,12 @@ jsonb_path_exists(const Jsonb *jb, const JsonPath *jp, const Jsonb *vars,
   bool silent, bool tz)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return -1;
-  }
-  if (! jp)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jp))
     return -1;
-  }
-  if (! vars)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(vars))
     return -1;
-  }
   return pg_jsonb_path_exists(jb, jp, vars, silent, tz);
 }
 #endif /* MEOS */
@@ -480,21 +472,12 @@ jsonb_path_match(const Jsonb *jb, const JsonPath *jp, const Jsonb *vars,
   bool silent, bool tz)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return -1;
-  }
-  if (! jp)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jp))
     return -1;
-  }
-  if (! vars)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(vars))
     return -1;
-  }
   return pg_jsonb_path_match(jb, jp, vars, silent, tz);
 }
 #endif /* MEOS */
@@ -557,21 +540,12 @@ jsonb_path_query_array(const Jsonb *jb, const JsonPath *jp, const Jsonb *vars,
   bool silent, bool tz)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
-  if (! jp)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jp))
     return NULL;
-  }
-  if (! vars)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(vars))
     return NULL;
-  }
   return pg_jsonb_path_query_array(jb, jp, vars, silent, tz);
 }
 #endif /* MEOS */
@@ -616,21 +590,12 @@ jsonb_path_query_first(const Jsonb *jb, const JsonPath *jp, const Jsonb *vars,
   bool silent, bool tz)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
-  if (! jp)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jp))
     return NULL;
-  }
-  if (! vars)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(vars))
     return NULL;
-  }
   return pg_jsonb_path_query_first(jb, jp, vars, silent, tz);
 }
 #endif /* MEOS */
@@ -677,26 +642,14 @@ jsonb_path_query_all(const Jsonb *jb, const JsonPath *jp, const Jsonb *vars,
   bool silent, bool tz, int *count)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
-  if (! jp)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jp))
     return NULL;
-  }
-  if (! vars)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(vars))
     return NULL;
-  }
-  if (! count)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(count))
     return NULL;
-  }
   return pg_jsonb_path_query_all(jb, jp, vars, silent, tz, count);
 }
 Jsonb **

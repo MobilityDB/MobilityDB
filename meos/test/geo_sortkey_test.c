@@ -99,7 +99,7 @@ one_of(const char *wkt, bool geodetic)
     return NULL;
   GSERIALIZED *v[1] = {gs};
   Set *result = geoset_make(v, 1);
-  free(gs);
+  meos_free(gs);
   return result;
 }
 
@@ -160,7 +160,7 @@ stated_check(void)
         c, STATED[i].order);
       bad++;
     }
-    free(a); free(b);
+    meos_free(a); meos_free(b);
     pairs++;
   }
   printf("geometry: %ld stated pairs, %ld answered otherwise than stated\n",
@@ -239,7 +239,7 @@ set_check(Set **sets, int n)
         refused++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("geomset: %ld set pairs, %ld without a key, %ld ordered or equated "
@@ -267,7 +267,7 @@ temporal_check(Temporal **temps, int n)
         refused++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("tgeometry: %ld temporal pairs, %ld without a key, %ld ordered or "
@@ -341,7 +341,7 @@ main(void)
       if (s)
         sets[nsets++] = s;
     }
-    free(a); free(b);
+    meos_free(a); meos_free(b);
     meos_errno_reset();
   }
   set_check(sets, nsets);
@@ -357,10 +357,10 @@ main(void)
     GSERIALIZED *b = geom_in(wkt[(i * 7 + 5) % nvalues], -1);
     TInstant *inst1 = a ? tgeoinst_make(a, t1) : NULL;
     TInstant *inst2 = b ? tgeoinst_make(b, t2) : NULL;
-    free(a); free(b);
+    meos_free(a); meos_free(b);
     if (! inst1 || ! inst2)
     {
-      free(inst1); free(inst2);
+      meos_free(inst1); meos_free(inst2);
       meos_errno_reset();
       continue;
     }
@@ -370,14 +370,14 @@ main(void)
     if (seq)
       temps[ntemps++] = (Temporal *) seq;
     meos_errno_reset();
-    free(inst2);
+    meos_free(inst2);
   }
   temporal_check(temps, ntemps);
   for (int i = 0; i < ntemps; i++)
-    free(temps[i]);
+    meos_free(temps[i]);
 
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
   meos_finalize();
   printf("%ld failure(s)\n", failures);
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

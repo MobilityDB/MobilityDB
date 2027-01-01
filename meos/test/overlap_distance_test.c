@@ -95,7 +95,7 @@ check(double x, double y, double radius, const char *wkt, double expected)
     printf("    closed form %.12g\n", expected);
     failures++;
   }
-  free(temp); free(gs);
+  meos_free(temp); meos_free(gs);
 }
 
 /*
@@ -121,7 +121,7 @@ check_tdistance(double x, double y, double radius, const char *wkt,
     printf("    closed form %.12g\n", expected);
     failures++;
   }
-  free(dist); free(temp); free(gs);
+  meos_free(dist); meos_free(temp); meos_free(gs);
 }
 
 /*
@@ -144,7 +144,7 @@ check_contains(double x, double y, double radius, const char *wkt,
     wkt, contains, covers, ok ? "OK" : "FAIL");
   if (! ok)
     failures++;
-  free(temp); free(gs);
+  meos_free(temp); meos_free(gs);
 }
 
 /*
@@ -180,7 +180,7 @@ check_within(double y, double radius, double dist, const char *wkt,
     printf("    closed form [%.9g, %.9g]\n", lo, hi);
     failures++;
   }
-  free(ss); free(tb); free(temp); free(gs);
+  meos_free(ss); meos_free(tb); meos_free(temp); meos_free(gs);
 }
 
 /*
@@ -198,7 +198,7 @@ check_edisjoint(const char *text, const char *wkt, int expected)
     ok ? "OK" : "FAIL");
   if (! ok)
     failures++;
-  free(temp); free(gs);
+  meos_free(temp); meos_free(gs);
 }
 
 /*
@@ -220,7 +220,7 @@ check_touches(double x, double y, double radius, const char *wkt,
     touches, ok ? "OK" : "FAIL");
   if (! ok)
     failures++;
-  free(temp); free(gs);
+  meos_free(temp); meos_free(gs);
 }
 
 /* Main program */

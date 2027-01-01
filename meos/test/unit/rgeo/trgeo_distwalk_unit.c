@@ -173,9 +173,9 @@ int main(void)
         Pose *pi = posesegm_interpolate(p1, p2, r);
         double d = angdiff(mm.th0 + mm.w * r, pi->data[2]);
         if (d > e_omega) e_omega = d;
-        free(pi);
+        meos_free(pi);
       }
-      free(p1); free(p2);
+      meos_free(p1); meos_free(p2);
     }
   }
 

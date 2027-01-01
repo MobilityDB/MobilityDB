@@ -73,7 +73,7 @@ You need:
 - A source-built PostgreSQL (the project's CI builds against PG 16 / 17 / 18 from source). The CMake recipe expects `-DPostgreSQL_ROOT=/usr/local/pgsql/<major> -DPOSTGRESQL_VERSION=<major>`.
 - PostGIS 3.6.x available against the same PG.
 - Any upstream C library your value type depends on (e.g. pgPointCloud's `libpc`, libh3, etc.).
-- `cmake`, `make`, a C99 compiler, `xmllint` (for the DocBook chapter at the end).
+- `cmake`, `make`, a C99 compiler, `xmllint`, and `jing` with the DocBook 5.0 schema (Debian and Ubuntu packages `jing` and `docbook5-xml`) for the DocBook chapter at the end.
 
 The configure / build / install loop:
 
@@ -100,7 +100,7 @@ The runbook sections build on each other and must be done in order. Each step ha
 | 5 | §3.7 (registry cache, if applicable) | `meos/examples/standalone_foo.c` populates the cache via `meos_foo_register()` and a query against it returns the right values without a PG backend. |
 | 6 | §3.8 (datagen) | `SELECT random_tfoo_inst(...) FROM generate_series(1, 100);` produces 100 plausible values. `tbl_tfoo` table populates without error. |
 | 7 | §3.9 (regression tests) | `MOBILITYDB_TESTS=tfoo ctest -R regress` runs the full suite; expected outputs check in cleanly. |
-| 8 | §3.10 (DocBook chapter) | `xmllint --noout --xinclude --noent doc/mobilitydb-manual.xml` is silent. The Doxygen build resolves all `@csqlfn` cross-links. |
+| 8 | §3.10 (DocBook chapter) | The two commands of §3.10, `xmllint` and `jing`, print nothing. The Doxygen build resolves all `@csqlfn` cross-links. |
 | 9 | Parity checklist (§4) + robustness pass (§5) + documentation pass (§6) | Every row in the parity table is checked. Each named hazard is classified and mitigated or documented. The DocBook chapter has a `<sect1 xml:id="foo_type_guidance">` covering durability, when-to-use, design restrictions, and the four-to-six named hazards specific to this type. |
 
 **Don't try to skip ahead.** The bbox dispatch (§3.4) needs the catalog wiring (§3.1) before it links; the temporal type (§3.5) needs the bbox (§3.4) before it constructs; the index (§3.6) needs the temporal type (§3.5) before it indexes anything. The order is load-bearing.
@@ -118,10 +118,12 @@ MOBILITYDB_TESTS=foo ctest --test-dir build -R regress --output-on-failure   # r
 
 The suite is one ctest test, `regress`, which runs pg_regress. The regular
 expression in `MOBILITYDB_TESTS` limits it to the tests whose names match,
-`'^NN0_foo$'` for a single one; the setup scripts that load the tables always
-run first. pg_regress writes the output of each test to
+`'^NN0_foo$'` for a single one. The setup scripts that load the tables run
+first: those of the module of each test, and those of the other modules that
+create a table the test names. pg_regress writes the output of each test to
 `build/mobilitydb/test/regress/results/<name>.out` and the differences to
-`build/mobilitydb/test/regress/regression.diffs`.
+`build/mobilitydb/test/regress/regression.diffs`. In the build directory,
+`make check TESTS=foo` does the same.
 
 For a MEOS-only change (no PG):
 
@@ -136,7 +138,7 @@ These are the errors that cost time the first time you hit them. None of them me
 
 | Error | What it actually means | Fix |
 |---|---|---|
-| `ERROR: type "foo" does not exist` at `CREATE EXTENSION mobilitydb` | The type is registered in `meos_catalog.c` but the SQL `CREATE TYPE foo` didn't make it into the installed `.sql` file — usually because the new `.in.sql` was never added to its module's `LOCAL_FILES`. | Add it to `LOCAL_FILES`, then `make install`. |
+| `ERROR: type "foo" does not exist` at `CREATE EXTENSION mobilitydb` | The type is registered in `meos_catalog.c` but the SQL `CREATE TYPE foo` didn't make it into the installed `.sql` file — usually because the family is off in this build, or the name of the new file does not end in `.in.sql`. | Configure with `-DFOO=ON` or rename the file, then `make install`. |
 | `ERROR: function tfoo_to_stbox(tfoo) does not exist` | Same root cause as above, just for a function. | Same fix. |
 | Segfault inside `Temporal_in` / `Temporal_out` for the new type | You forgot to extend one of the bbox dispatch functions in `temporal_boxops.c` (`temporal_bbox_eq`, `tinstant_set_bbox`, etc.). | Grep for `T_TGEOMETRY` in `temporal_boxops.c`; every place it appears, add a parallel `T_TFOO` branch. |
 | GiST index never picked by the planner | Cross-type operators missing from the operator family. The planner only considers the index if the WHERE clause's operator is in the family. | Verify with `\dAo+ tfoo_gist_ops`; add the missing `OPERATOR N` lines to the SQL. |
@@ -176,7 +178,7 @@ Squash + merge. Then **trim aggressively**: drop `doc/`, `.github/`, `tools/`, `
 - Gate behind a CMake option `-DFOO=ON`. Off by default while in-flight; on by default once production-ready.
 - `meos/src/foo/CMakeLists.txt` builds an OBJECT library; link it from the parent.
 - `mobilitydb/src/foo/CMakeLists.txt` ditto for the PG wrappers.
-- Add `mobilitydb/sql/foo/{NN0_*}.in.sql` files; wire into `mobilitydb/sql/foo/CMakeLists.txt::LOCAL_FILES`. Pick the `NN0_` prefixes from a range not used by another module: the numeric prefix is what orders the concatenated extension script, so types must sort before the operators over them.
+- Add `mobilitydb/sql/foo/{NN0_*}.in.sql` files. The build takes every `.in.sql` file of the directory. Pick the `NN0_` prefixes from a range not used by another module: the numeric prefix is what orders the concatenated extension script, so types must sort before the operators over them.
 
 ### 3.2 Static base type `foo`
 
@@ -317,7 +319,7 @@ A test that must change a table other tests read, such as a catalog table of an 
 
 #### 3.9.1 Test data fixture (`load_foo.sql`)
 
-Every type must ship a setup script that creates the standard family of test tables. The schedule runs the setup scripts of every module before the tests; all `_tbl` tests depend on it.
+Every type must ship a setup script that creates the standard family of test tables. The schedule runs the setup scripts of every module before the tests; all `_tbl` tests depend on it. The setup scripts run at the same time, so a script uses no table, function or other object that another one creates.
 
 **Required tables** (all in the `public` schema):
 
@@ -337,7 +339,7 @@ Every type must ship a setup script that creates the standard family of test tab
 2. Each row must have a distinct timestamp so that range-based index operators (`&&`, `<@`, `#>>`, …) produce non-trivial, reproducible counts. Use `make_interval(days := k - 1)` or an equivalent deterministic formula.
 3. Use a small set of known-valid base values, cycling with `(k-1) % N` to keep the SQL readable.
 
-**Data files**: the script creates each table and loads it from a plain data file in the text format of COPY, one row per line, which the setup scripts of the other modules show:
+**Data files**: the script creates each table, loads it and analyzes it, so that the tests read it with its statistics. It loads the table from a plain data file in the text format of COPY, one row per line, which the setup scripts of the other modules show:
 
 ```sql
 CREATE TABLE tbl_foo (
@@ -346,6 +348,7 @@ CREATE TABLE tbl_foo (
 );
 \set filename :srcdir '/mobilitydb/test/foo/data/tbl_foo.data'
 COPY tbl_foo (k, i) FROM :'filename';
+ANALYZE tbl_foo;
 ```
 
 `\getenv srcdir MOBILITYDB_SOURCE_DIR` at the top of the script reads the source directory, which the test runner sets. The file of a table can be written from a database holding it with `\copy tbl_foo TO 'tbl_foo.data'`.
@@ -363,13 +366,20 @@ mobilitydb_add_tests(SETUP load_foo)
 ### 3.10 Documentation
 
 - One DocBook chapter per type family in `doc/temporal_foo.xml`. Add `&temporal_foo;` entity reference to `doc/mobilitydb-manual.xml`.
-- `xmllint --noout --xinclude --noent doc/mobilitydb-manual.xml` before pushing.
+- The root element of the chapter declares the namespaces itself, as a chapter is a file of its own: `<chapter xmlns="http://docbook.org/ns/docbook" xmlns:xl="http://www.w3.org/1999/xlink" xml:id="temporal_foo">`. Without the first one, the PDF loses the address of every link of the chapter.
+- The manual is DocBook 5.0, which has `<link xl:href="...">` where DocBook 4 has `<ulink url="...">`, and no `format` attribute on `<programlisting>`. Before pushing, validate it with its chapters read into it, in both languages; the check of the pull request does the same:
+
+  ```sh
+  xmllint --noent doc/mobilitydb-manual.xml > manual-expanded.xml
+  jing /usr/share/xml/docbook/schema/rng/5.0/docbook.rng manual-expanded.xml
+  ```
 - Gotchas:
   - Inside `<programlisting>`, escape `&&` as `&amp;&amp;`. SQL block comments aren't immune.
   - `<` / `>` in SQL operator examples need `&lt;` / `&gt;`.
 - `reference.xml` (the cross-link quick-reference) is much larger; defer or just append a section.
 - **Doxygen cross-links** — every C function gets `@brief`, `@param`, `@return`. **Critical for navigation**:
   - MEOS function: `@csqlfn #PG_C_function_name()` — links to the PG wrapper.
+  - MEOS function whose SQL function returns rows: `@csqlrows #meos_function_name()` when a MEOS function finds these rows without building them, so that an engine counts them while it plans (`doc/specs/meos-naming.md`, Section 5.2).
   - PG wrapper: `@ingroup mobilitydb_foo_xxx` + `@sqlfn sql_function_name()` (+ `@sqlop @p &&` if it backs an operator).
   - This produces hyperlinks in the rendered Doxygen between MEOS C, PG C, and SQL surfaces.
 
@@ -412,7 +422,7 @@ A new temporal type is at *parity* when it exposes the same shape of surface as 
 | Set / span / spanset | `fooset` exists and supports the standard set ops (`@<`, `@>`, `&&`, `+`, `-`, `*`) | every type |
 | MEOS example program | `meos/examples/foo_*.c` exercising a realistic end-to-end workload | tgeo (`trgeo_distance.c`), tpose (synthetic-trajectory) |
 | Per-function MEOS unit suite | `meos/test/foo_test.c` mirroring `geo_test.c` / `temporal_test.c` shape; covers every public symbol | tgeo, trgeometry |
-| DocBook chapter | `doc/temporal_foo.xml` referenced from `doc/mobilitydb-manual.xml`; `xmllint` clean | every type |
+| DocBook chapter | `doc/temporal_foo.xml` referenced from `doc/mobilitydb-manual.xml`; `xmllint` and `jing` print nothing | every type |
 | DocBook *type-guidance* sect1 | `<sect1 xml:id="foo_type_guidance">` covering when-to-use, named hazards, durability, design-restriction rationale. (Existing types use `foo_production_guidance`; new types should use `foo_type_guidance`.) | pose, tcbuffer |
 
 **Notes on judgement calls**:
@@ -531,12 +541,12 @@ These bite contributors who didn't read this doc. Worth reading even if you're n
 
 ## 8. The MEOS-API leverage hook
 
-Once a new type has the right MEOS surface (per the parity checklist), it shows up automatically in [`meos-api.json`](https://github.com/MobilityDB/MEOS-API), the manifest consumed by every binding (PyMEOS, JMEOS, meos-rs, MobilityDuck). This is the architectural reason the parity checklist matters as much as it does:
+Once a new type has the right MEOS surface (per the parity checklist), it shows up automatically in [`meos-idl.json`](https://github.com/MobilityDB/MEOS-API), the manifest consumed by every binding (PyMEOS, JMEOS, meos-rs, MobilityDuck). This is the architectural reason the parity checklist matters as much as it does:
 
 - Push a feature into MEOS once → propagate to N bindings as infrastructure.
 - Skip the MEOS layer (logic in PG-wrapper only) → bindings can't reach it; you've made a per-type decision that doesn't compose.
 
-The parity checklist *is* the contract `meos-api.json` enforces. Treat the row "MFJSON input" or "DocBook chapter" not as boxes to tick but as commitments to every downstream binding.
+The parity checklist *is* the contract `meos-idl.json` enforces. Treat the row "MFJSON input" or "DocBook chapter" not as boxes to tick but as commitments to every downstream binding.
 
 ---
 

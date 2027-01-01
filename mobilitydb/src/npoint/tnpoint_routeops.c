@@ -122,7 +122,7 @@ PG_FUNCTION_INFO_V1(Contains_rid_bigintset_tnpoint);
  * @brief Return true if routes in a set contain the routes of a temporal
  * network point
  * @sqlfn containsRid()
- * @sqlop @p \@?
+ * @sqlop @p @?
  */
 Datum
 Contains_rid_bigintset_tnpoint(PG_FUNCTION_ARGS)
@@ -144,7 +144,7 @@ PG_FUNCTION_INFO_V1(Contains_rid_tnpoint_bigint);
  * @brief Return true if the routes of a temporal network point
  * contain the routes in a set
  * @sqlfn containsRid()
- * @sqlop @p \@?
+ * @sqlop @p @?
  */
 Datum
 Contains_rid_tnpoint_bigint(PG_FUNCTION_ARGS)
@@ -163,7 +163,7 @@ PG_FUNCTION_INFO_V1(Contains_rid_tnpoint_bigintset);
  * @brief Return true if the routes of a temporal network point
  * contain the routes in a set
  * @sqlfn containsRid()
- * @sqlop @p \@?
+ * @sqlop @p @?
  */
 Datum
 Contains_rid_tnpoint_bigintset(PG_FUNCTION_ARGS)
@@ -183,7 +183,7 @@ PG_FUNCTION_INFO_V1(Contains_rid_tnpoint_npoint);
  * @brief Return true if the routes of a temporal network point
  * contain the route of a network point
  * @sqlfn containsRid()
- * @sqlop @p \@?
+ * @sqlop @p @?
  */
 Datum
 Contains_rid_tnpoint_npoint(PG_FUNCTION_ARGS)
@@ -202,7 +202,7 @@ PG_FUNCTION_INFO_V1(Contains_rid_tnpoint_tnpoint);
  * @brief Return true if the routes of the first temporal network point
  * contain the routes of the second one
  * @sqlfn containsRid()
- * @sqlop @p \@?
+ * @sqlop @p @?
  */
 Datum
 Contains_rid_tnpoint_tnpoint(PG_FUNCTION_ARGS)

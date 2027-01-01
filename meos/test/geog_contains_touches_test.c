@@ -74,8 +74,8 @@ check(const char *a, const char *b, bool contains, bool touches,
     ok ? "ok  " : "FAIL", what, c ? "t" : "f", t ? "t" : "f", t2 ? "t" : "f");
   if (! ok)
     failures++;
-  free(ga);
-  free(gb);
+  meos_free(ga);
+  meos_free(gb);
 }
 
 int

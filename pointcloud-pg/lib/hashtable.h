@@ -168,7 +168,7 @@ hashtable_remove(hashtable *h, void *k);
 
 /* MEOS: hash_str and str_eq are static in hashtable.c. Their addresses are
  * taken there, and the address of a function of protected visibility (see
- * meos/src/pointcloud/CMakeLists.txt) taken in a shared object is refused by
+ * pointcloud-pg/CMakeLists.txt) taken in a shared object is refused by
  * GNU ld 2.38 */
 
 /*****************************************************************************

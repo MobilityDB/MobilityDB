@@ -34,10 +34,10 @@ aggregate_families:
     - {sig: "extentTransition(tbox, tfloat)", ret: "tbox", sym: "Tnumber_extent_transfn", strict: false}
   - lit: "\nCREATE AGGREGATE extent(tint) (\n  SFUNC = extentTransition,\n  STYPE = tbox,\n  COMBINEFUNC = extentCombine,\n  PARALLEL = safe\n);\nCREATE AGGREGATE extent(tbigint) (\n  SFUNC = extentTransition,\n  STYPE = tbox,\n  COMBINEFUNC = extentCombine,\n  PARALLEL = safe\n);\nCREATE AGGREGATE extent(tfloat) (\n  SFUNC = extentTransition,\n  STYPE = tbox,\n  COMBINEFUNC = extentCombine,\n  PARALLEL = safe\n);\n\n/*****************************************************************************/\n\n"
   - fns:
-    - {sig: "taggstate_serialize(internal)", ret: "bytea", sym: "Taggstate_serialize"}
+    - {sig: "temporalAggSerialize(internal)", ret: "bytea", sym: "Taggstate_serialize"}
   - lit: "\n"
   - fns:
-    - {sig: "taggstate_deserialize(bytea, internal)", ret: "internal", sym: "Taggstate_deserialize"}
+    - {sig: "temporalAggDeserialize(bytea, internal)", ret: "internal", sym: "Taggstate_deserialize"}
   - lit: "\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "tCountTransition(internal, timestamptz)", ret: "internal", sym: "Timestamptz_tcount_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -52,19 +52,19 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, timestamptz)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(timestamptz) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(timestamptz) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCountFinal(internal, tstzset)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tstzset) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tstzset) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCountFinal(internal, tstzspan)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tstzspan) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tstzspan) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCountFinal(internal, tstzspanset)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tstzspanset) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tstzspanset) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "tCountTransition(internal, tbool)", ret: "internal", sym: "Temporal_tcount_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -77,15 +77,15 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tbool)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tbool) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tbool) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tAndFinal(internal, tbool)", ret: "tbool", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tAnd(tbool) (\n  SFUNC = tAndTransition,\n  STYPE = internal,\n  COMBINEFUNC = tAndCombine,\n  FINALFUNC = tAndFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tAnd(tbool) (\n  SFUNC = tAndTransition,\n  STYPE = internal,\n  COMBINEFUNC = tAndCombine,\n  FINALFUNC = tAndFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tOrFinal(internal, tbool)", ret: "tbool", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tOr(tbool) (\n  SFUNC = tOrTransition,\n  STYPE = internal,\n  COMBINEFUNC = tOrCombine,\n  FINALFUNC = tOrFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tOr(tbool) (\n  SFUNC = tOrTransition,\n  STYPE = internal,\n  COMBINEFUNC = tOrCombine,\n  FINALFUNC = tOrFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "tCountTransition(internal, tint)", ret: "internal", sym: "Temporal_tcount_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -116,43 +116,43 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCountFinal(internal, tbigint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tbigint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tbigint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tMinFinal(internal, tint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tMin(tint) (\n  SFUNC = tMinTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMinCombine,\n  FINALFUNC = tMinFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tMin(tint) (\n  SFUNC = tMinTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMinCombine,\n  FINALFUNC = tMinFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tMaxFinal(internal, tint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tMax(tint) (\n  SFUNC = tMaxTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMaxCombine,\n  FINALFUNC = tMaxFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tMax(tint) (\n  SFUNC = tMaxTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMaxCombine,\n  FINALFUNC = tMaxFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tSumFinal(internal, tint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tSum(tint) (\n  SFUNC = tSumTransition,\n  STYPE = internal,\n  COMBINEFUNC = tSumCombine,\n  FINALFUNC = tSumFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tSum(tint) (\n  SFUNC = tSumTransition,\n  STYPE = internal,\n  COMBINEFUNC = tSumCombine,\n  FINALFUNC = tSumFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tAvgFinal(internal, tint)", ret: "tfloat", sym: "Tnumber_tavg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tAvg(tint) (\n  SFUNC = tAvgTransition,\n  STYPE = internal,\n  COMBINEFUNC = tAvgCombine,\n  FINALFUNC = tAvgFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tAvg(tint) (\n  SFUNC = tAvgTransition,\n  STYPE = internal,\n  COMBINEFUNC = tAvgCombine,\n  FINALFUNC = tAvgFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tMinFinal(internal, tbigint)", ret: "tbigint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tMin(tbigint) (\n  SFUNC = tMinTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMinCombine,\n  FINALFUNC = tMinFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tMin(tbigint) (\n  SFUNC = tMinTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMinCombine,\n  FINALFUNC = tMinFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tMaxFinal(internal, tbigint)", ret: "tbigint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tMax(tbigint) (\n  SFUNC = tMaxTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMaxCombine,\n  FINALFUNC = tMaxFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tMax(tbigint) (\n  SFUNC = tMaxTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMaxCombine,\n  FINALFUNC = tMaxFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tSumFinal(internal, tbigint)", ret: "tbigint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tSum(tbigint) (\n  SFUNC = tSumTransition,\n  STYPE = internal,\n  COMBINEFUNC = tSumCombine,\n  FINALFUNC = tSumFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tSum(tbigint) (\n  SFUNC = tSumTransition,\n  STYPE = internal,\n  COMBINEFUNC = tSumCombine,\n  FINALFUNC = tSumFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tAvgFinal(internal, tbigint)", ret: "tfloat", sym: "Tnumber_tavg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tAvg(tbigint) (\n  SFUNC = tAvgTransition,\n  STYPE = internal,\n  COMBINEFUNC = tAvgCombine,\n  FINALFUNC = tAvgFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tAvg(tbigint) (\n  SFUNC = tAvgTransition,\n  STYPE = internal,\n  COMBINEFUNC = tAvgCombine,\n  FINALFUNC = tAvgFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCountTransition(internal, tfloat)", ret: "internal", sym: "Temporal_tcount_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -166,23 +166,23 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tfloat)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tfloat) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tfloat) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tMinFinal(internal, tfloat)", ret: "tfloat", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tMin(tfloat) (\n  SFUNC = tMinTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMinCombine,\n  FINALFUNC = tMinFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tMin(tfloat) (\n  SFUNC = tMinTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMinCombine,\n  FINALFUNC = tMinFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tMaxFinal(internal, tfloat)", ret: "tfloat", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tMax(tfloat) (\n  SFUNC = tMaxTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMaxCombine,\n  FINALFUNC = tMaxFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tMax(tfloat) (\n  SFUNC = tMaxTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMaxCombine,\n  FINALFUNC = tMaxFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tSumFinal(internal, tfloat)", ret: "tfloat", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tSum(tfloat) (\n  SFUNC = tSumTransition,\n  STYPE = internal,\n  COMBINEFUNC = tSumCombine,\n  FINALFUNC = tSumFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tSum(tfloat) (\n  SFUNC = tSumTransition,\n  STYPE = internal,\n  COMBINEFUNC = tSumCombine,\n  FINALFUNC = tSumFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tAvgFinal(internal, tfloat)", ret: "tfloat", sym: "Tnumber_tavg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tAvg(tfloat) (\n  SFUNC = tAvgTransition,\n  STYPE = internal,\n  COMBINEFUNC = tAvgCombine,\n  FINALFUNC = tAvgFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tAvg(tfloat) (\n  SFUNC = tAvgTransition,\n  STYPE = internal,\n  COMBINEFUNC = tAvgCombine,\n  FINALFUNC = tAvgFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "tCountTransition(internal, ttext)", ret: "internal", sym: "Temporal_tcount_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -193,15 +193,15 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, ttext)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(ttext) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(ttext) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tMinFinal(internal, ttext)", ret: "ttext", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tMin(ttext) (\n  SFUNC = tMinTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMinCombine,\n  FINALFUNC = tMinFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tMin(ttext) (\n  SFUNC = tMinTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMinCombine,\n  FINALFUNC = tMinFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "tMaxFinal(internal, ttext)", ret: "ttext", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tMax(ttext) (\n  SFUNC = tMaxTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMaxCombine,\n  FINALFUNC = tMaxFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tMax(ttext) (\n  SFUNC = tMaxTransition,\n  STYPE = internal,\n  COMBINEFUNC = tMaxCombine,\n  FINALFUNC = tMaxFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tbool)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -215,23 +215,23 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tbool)", ret: "tbool", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tbool) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tbool) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tbigint)", ret: "tbigint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tbigint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tbigint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tfloat)", ret: "tfloat", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tfloat) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tfloat) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, ttext)", ret: "ttext", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(ttext) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(ttext) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************\n * Append aggregate functions\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "appendInstantTransition(tbool, tbool)", ret: "tbool", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -360,11 +360,11 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tgeometry)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tgeometry) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tgeometry) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCountFinal(internal, tgeography)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tgeography) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tgeography) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, tgeometry, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -372,11 +372,11 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tgeometry, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tgeometry, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tgeometry, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tgeography, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tgeography, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tgeography, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tgeometry)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -385,11 +385,11 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tgeometry)", ret: "tgeometry", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tgeometry) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tgeometry) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tgeography)", ret: "tgeography", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tgeography) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tgeography) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************\n * Append tinstant aggregate functions\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "appendInstantTransition(tgeometry, tgeometry)", ret: "tgeometry", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -458,11 +458,11 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tgeompoint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tgeompoint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tgeompoint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCountFinal(internal, tgeogpoint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tgeogpoint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tgeogpoint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, tgeompoint, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -470,11 +470,11 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tgeompoint, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tgeompoint, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tgeompoint, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tgeogpoint, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tgeogpoint, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tgeogpoint, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCentroidTransition(internal, tgeompoint)", ret: "internal", sym: "Tpoint_tcentroid_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -482,7 +482,7 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCentroidFinal(internal, tgeompoint)", ret: "tgeompoint", sym: "Tpoint_tcentroid_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCentroid(tgeompoint) (\n  SFUNC = tCentroidTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCentroidCombine,\n  FINALFUNC = tCentroidFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCentroid(tgeompoint) (\n  SFUNC = tCentroidTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCentroidCombine,\n  FINALFUNC = tCentroidFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tgeompoint)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not strict\n"}
@@ -491,11 +491,11 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tgeompoint)", ret: "tgeompoint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tgeompoint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tgeompoint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tgeogpoint)", ret: "tgeogpoint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tgeogpoint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tgeogpoint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************\n * Append tinstant aggregate functions\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "appendInstantTransition(tgeompoint, tgeompoint)", ret: "tgeompoint", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -560,21 +560,21 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tcbuffer)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tcbuffer) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tcbuffer) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, tcbuffer, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false, pre: "-- The function is not strict\n"}
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tcbuffer, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tcbuffer, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tcbuffer, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tcbuffer)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The functions are not strict\n"}
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tcbuffer)", ret: "tcbuffer", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tcbuffer) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tcbuffer) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************\n * Append tinstant aggregate functions\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "appendInstantTransition(tcbuffer, tcbuffer)", ret: "tcbuffer", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -619,28 +619,28 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tnpoint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tnpoint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tnpoint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, tnpoint, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false, pre: "-- The function is not strict\n"}
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tnpoint, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tnpoint, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tnpoint, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCentroidTransition(internal, tnpoint)", ret: "internal", sym: "Tnpoint_tcentroid_transfn", strict: false, pre: "-- The function is not strict\n"}
   - lit: "\n"
   - fns:
     - {sig: "tCentroidFinal(internal, tnpoint)", ret: "tgeompoint", sym: "Tpoint_tcentroid_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCentroid(tnpoint) (\n  SFUNC = tCentroidTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCentroidCombine,\n  FINALFUNC = tCentroidFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCentroid(tnpoint) (\n  SFUNC = tCentroidTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCentroidCombine,\n  FINALFUNC = tCentroidFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tnpoint)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not strict\n"}
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tnpoint)", ret: "tnpoint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tnpoint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tnpoint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************\n * Append tinstant aggregate functions\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "appendInstantTransition(tnpoint, tnpoint)", ret: "tnpoint", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -682,7 +682,7 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tpose)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tpose) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tpose) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "extentTransition(stbox, tpose)", ret: "stbox", sym: "Tspatial_extent_transfn", strict: false}
@@ -692,14 +692,14 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tpose, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tpose, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tpose, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tpose)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not strict\n"}
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tpose)", ret: "tpose", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tpose) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tpose) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************\n * Append tinstant aggregate functions\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "appendInstantTransition(tpose, tpose)", ret: "tpose", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -742,7 +742,7 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tposechain)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tposechain) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tposechain) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "extentTransition(stbox, tposechain)", ret: "stbox", sym: "Tspatial_extent_transfn", strict: false}
@@ -752,14 +752,14 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tposechain, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tposechain, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tposechain, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tposechain)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not strict\n"}
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tposechain)", ret: "tposechain", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tposechain) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tposechain) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************\n * Append tinstant aggregate functions\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "appendInstantTransition(tposechain, tposechain)", ret: "tposechain", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -809,21 +809,21 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, trgeometry)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(trgeometry) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(trgeometry) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, trgeometry, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false, pre: "-- The function is not strict\n"}
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, trgeometry, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(trgeometry, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(trgeometry, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************/\n\n"
   - fns:
     - {sig: "mergeTransition(internal, trgeometry)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not strict\n"}
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, trgeometry)", ret: "trgeometry", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(trgeometry) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(trgeometry) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************\n * Append tinstant aggregate functions\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "appendInstantTransition(trgeometry, trgeometry)", ret: "trgeometry", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -872,21 +872,21 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tjsonb)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tjsonb) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tjsonb) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, tjsonb, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false, pre: "-- The function is not STRICT\n"}
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tjsonb, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tjsonb, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tjsonb, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tjsonb)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not STRICT\n"}
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tjsonb)", ret: "tjsonb", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tjsonb) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tjsonb) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "appendInstantTransition(tjsonb, tjsonb)", ret: "tjsonb", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -939,25 +939,25 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tpcpoint)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tpcpoint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tpcpoint) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tCountFinal(internal, tpcpatch)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tpcpatch) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tpcpatch) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tNumPointsTransition(internal, tpcpatch)", ret: "internal", sym: "Tpcpatch_tnum_points_transfn", strict: false, pre: "-- tNumPoints(tpcpatch) — running temporal sum of per-instant pcpatch\n-- npoints. Distinct from tcount(tpcpatch), which counts the number\n-- of patches (always 1 per instant). For drone LiDAR this is \"how\n-- many points were in the cloud at time t\".\n"}
   - lit: "\n"
   - fns:
     - {sig: "tNumPointsFinal(internal, tpcpatch)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tNumPoints(tpcpatch) (\n  SFUNC = tNumPointsTransition,\n  STYPE = internal,\n  COMBINEFUNC = tNumPointsCombine,\n  FINALFUNC = tNumPointsFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tNumPoints(tpcpatch) (\n  SFUNC = tNumPointsTransition,\n  STYPE = internal,\n  COMBINEFUNC = tNumPointsCombine,\n  FINALFUNC = tNumPointsFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "tDensityTransition(internal, tpcpatch)", ret: "internal", sym: "Tpcpatch_tdensity_transfn", strict: false, pre: "-- tDensity(tpcpatch) — running temporal sum of per-instant density\n-- (npoints / xy-bbox-area). 1-point or co-linear patches yield\n-- +Infinity for that instant; filter with isfinite() if needed.\n"}
   - lit: "\n"
   - fns:
     - {sig: "tDensityFinal(internal, tpcpatch)", ret: "tfloat", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tDensity(tpcpatch) (\n  SFUNC = tDensityTransition,\n  STYPE = internal,\n  COMBINEFUNC = tDensityCombine,\n  FINALFUNC = tDensityFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tDensity(tpcpatch) (\n  SFUNC = tDensityTransition,\n  STYPE = internal,\n  COMBINEFUNC = tDensityCombine,\n  FINALFUNC = tDensityFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, tpcpoint, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false}
@@ -965,11 +965,11 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tpcpoint, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tpcpoint, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tpcpoint, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountFinal(internal, tpcpatch, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tpcpatch, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tpcpatch, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n/*****************************************************************************\n * Merge — combine multiple temporal values into one\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tpcpoint)", ret: "internal", sym: "Temporal_merge_transfn", strict: false}
@@ -978,11 +978,11 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tpcpoint)", ret: "tpcpoint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tpcpoint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tpcpoint) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "mergeFinal(internal, tpcpatch)", ret: "tpcpatch", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tpcpatch) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tpcpatch) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************\n * Append-instant aggregate (streaming trajectory construction)\n *****************************************************************************/\n\n"
   - fns:
     - {sig: "appendInstantTransition(tpcpoint, tpcpoint)", ret: "tpcpoint", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -1049,21 +1049,21 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, th3index)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(th3index) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(th3index) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, th3index, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false, pre: "-- The function is not STRICT\n"}
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, th3index, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(th3index, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(th3index, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "mergeTransition(internal, th3index)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not STRICT\n"}
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, th3index)", ret: "th3index", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(th3index) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(th3index) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "appendInstantTransition(th3index, th3index)", ret: "th3index", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -1110,21 +1110,21 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, tquadbin)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(tquadbin) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(tquadbin) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, tquadbin, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false, pre: "-- The function is not STRICT\n"}
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, tquadbin, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(tquadbin, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(tquadbin, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "mergeTransition(internal, tquadbin)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not STRICT\n"}
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, tquadbin)", ret: "tquadbin", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(tquadbin) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(tquadbin) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "appendInstantTransition(tquadbin, tquadbin)", ret: "tquadbin", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}
@@ -1170,21 +1170,21 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, ts2cell)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tCount(ts2cell) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE tCount(ts2cell) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, ts2cell, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false, pre: "-- The function is not STRICT\n"}
   - lit: "\n"
   - fns:
     - {sig: "wCountFinal(internal, ts2cell, interval)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE wCount(ts2cell, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+  - lit: "CREATE AGGREGATE wCount(ts2cell, interval) (\n  SFUNC = wCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = wCountCombine,\n  FINALFUNC = wCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "mergeTransition(internal, ts2cell)", ret: "internal", sym: "Temporal_merge_transfn", strict: false, pre: "-- The function is not STRICT\n"}
   - lit: "\n"
   - fns:
     - {sig: "mergeFinal(internal, ts2cell)", ret: "ts2cell", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE merge(ts2cell) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = safe\n);"
+  - lit: "CREATE AGGREGATE merge(ts2cell) (\n  SFUNC = mergeTransition,\n  STYPE = internal,\n  COMBINEFUNC = mergeCombine,\n  FINALFUNC = mergeFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = temporalAggSerialize,\n  DESERIALFUNC = temporalAggDeserialize,\n  PARALLEL = safe\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "appendInstantTransition(ts2cell, ts2cell)", ret: "ts2cell", sym: "Temporal_app_tinst_transfn", strict: false, pre: "-- The functions are not STRICT, so that one row answers a sequence\n"}

@@ -309,11 +309,11 @@ CREATE FUNCTION spansetUnionCombine(internal, internal)
   RETURNS internal
   AS 'MODULE_PATHNAME', 'Spanset_union_combinefn'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE FUNCTION spansetstate_serialize(internal)
+CREATE FUNCTION spansetUnionSerialize(internal)
   RETURNS bytea
   AS 'MODULE_PATHNAME', 'Spansetstate_serialize'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION spansetstate_deserialize(bytea, internal)
+CREATE FUNCTION spansetUnionDeserialize(bytea, internal)
   RETURNS internal
   AS 'MODULE_PATHNAME', 'Spansetstate_deserialize'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -367,8 +367,8 @@ CREATE AGGREGATE spanUnion(intspan) (
   FINALFUNC = spanUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE spanUnion(bigintspan) (
@@ -378,8 +378,8 @@ CREATE AGGREGATE spanUnion(bigintspan) (
   FINALFUNC = spanUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE spanUnion(floatspan) (
@@ -389,8 +389,8 @@ CREATE AGGREGATE spanUnion(floatspan) (
   FINALFUNC = spanUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE spanUnion(datespan) (
@@ -400,8 +400,8 @@ CREATE AGGREGATE spanUnion(datespan) (
   FINALFUNC = spanUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE spanUnion(tstzspan) (
@@ -411,8 +411,8 @@ CREATE AGGREGATE spanUnion(tstzspan) (
   FINALFUNC = spanUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 
@@ -447,8 +447,8 @@ CREATE AGGREGATE spansetUnion(intspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE spansetUnion(bigintspanset) (
@@ -458,8 +458,8 @@ CREATE AGGREGATE spansetUnion(bigintspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE spansetUnion(floatspanset) (
@@ -469,8 +469,8 @@ CREATE AGGREGATE spansetUnion(floatspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE spansetUnion(datespanset) (
@@ -480,8 +480,8 @@ CREATE AGGREGATE spansetUnion(datespanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE spansetUnion(tstzspanset) (
@@ -491,8 +491,8 @@ CREATE AGGREGATE spansetUnion(tstzspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 

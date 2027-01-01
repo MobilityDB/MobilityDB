@@ -116,7 +116,7 @@ check(const char *num, bool accept, double value)
         accept ? "the value" : "an error", v ? "a value" : "no value", err);
       failures++;
     }
-    free(v);
+    meos_free(v);
     meos_errno_reset();
   }
 }

@@ -110,7 +110,7 @@ int main(void)
   DISTANCE("distance_pose_pose(3D)", distance_pose_pose(posez1, posez2), 13.0);
   DISTANCE("distance_posechain_posechain(3D)",
     distance_posechain_posechain(pcz1, pcz2), 13.0);
-  free(posez1); free(posez2); free(pcz1); free(pcz2);
+  meos_free(posez1); meos_free(posez2); meos_free(pcz1); meos_free(pcz2);
 
   /* Network points */
   Set *np1 = npointset_in("{\"Npoint(1, 0.5)\"}");
@@ -163,17 +163,17 @@ int main(void)
     meos_errno() == 0);
   assert(nad_tcbuffer_geo(tcb, g3d) == nad_tcbuffer_geo(tcb, g2d) &&
     meos_errno() == 0);
-  free(g2d); free(pose3d); free(cb2d); free(tcb);
+  meos_free(g2d); meos_free(pose3d); meos_free(cb2d); meos_free(tcb);
   REFUSED("distance_pose_geo(mixed SRID)",
     distance_pose_geo(pose2d, g3857) == -1.0, MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("distance_posechain_posechain(mixed SRID)",
     distance_posechain_posechain(pc2d, pc3857) == -1.0,
     MEOS_ERR_INVALID_ARG_VALUE);
-  free(pose2d); free(pc2d); free(pc3d); free(pc3857);
-  free(gempty); free(g3d); free(g3857);
+  meos_free(pose2d); meos_free(pc2d); meos_free(pc3d); meos_free(pc3857);
+  meos_free(gempty); meos_free(g3d); meos_free(g3857);
 
-  free(cb1); free(cb2); free(cb3); free(p1); free(p2); free(pc1); free(pc2);
-  free(np1); free(np2); free(np3);
+  meos_free(cb1); meos_free(cb2); meos_free(cb3); meos_free(p1); meos_free(p2); meos_free(pc1); meos_free(pc2);
+  meos_free(np1); meos_free(np2); meos_free(np3);
   meos_finalize();
   printf("spatialset_distance_test: all checks passed\n");
   return 0;

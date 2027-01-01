@@ -151,7 +151,7 @@ main(void)
     printf("geom_convex_hull(word 260 in the %s): errno %d\n",
       cases[i].place, meos_errno());
     assert(meos_errno() != 0);
-    free(res);
+    meos_free(res);
     meos_errno_reset();
     res = geo_reverse(gs);
     printf("geo_reverse(word 260 in the %s): %s, errno %d\n",
@@ -162,7 +162,7 @@ main(void)
     printf("tgeo_minus_geom(temporal point, word 260 in the %s): errno %d\n",
       cases[i].place, meos_errno());
     assert(meos_errno() != 0);
-    free(rest);
+    meos_free(rest);
 
     /* The sort key, which the comparison, the hash and the sort key of a
      * temporal value read */
@@ -181,7 +181,7 @@ main(void)
     printf("temporal_sortkey(word 260 in the %s): %s, errno %d\n",
       cases[i].place, key ? "a key" : "NULL", meos_errno());
     assert(key == NULL && meos_errno() != 0);
-    free(gs); free(inst);
+    meos_free(gs); meos_free(inst);
   }
 
   /* A line whose number of points runs past the end of its serialized form:
@@ -213,7 +213,7 @@ main(void)
   printf("geo_hash(count past the end): %s, errno %d\n",
     ht == UINT32_MAX ? "UINT32_MAX" : "a hash", meos_errno());
   assert(ht == UINT32_MAX && meos_errno() != 0);
-  free(trunc); free(other); free(srid);
+  meos_free(trunc); meos_free(other); meos_free(srid);
   GSERIALIZED *coll1 = geom_in(
     "GEOMETRYCOLLECTION(POINT(1 1),LINESTRING(1 1,2 2))", -1);
   GSERIALIZED *coll2 = geom_in(
@@ -225,7 +225,7 @@ main(void)
     "differs): %s, errno %d\n", ct == INT_MAX ? "INT_MAX" : "an order",
     meos_errno());
   assert(ct == INT_MAX && meos_errno() != 0);
-  free(coll1); free(coll2);
+  meos_free(coll1); meos_free(coll2);
   /* The words of POINT(1 1): its type, its number of points and the low word
    * of its first coordinate */
   static const uint32_t point[3] = {1, 1, 0};
@@ -242,7 +242,7 @@ main(void)
   printf("geo_hash(point stating two points): %s, errno %d\n",
     ht == UINT32_MAX ? "UINT32_MAX" : "a hash", meos_errno());
   assert(ht == UINT32_MAX && meos_errno() != 0);
-  free(pt2); free(pt);
+  meos_free(pt2); meos_free(pt);
 
   /* A multipoint whose member states the type of a line */
   GSERIALIZED *sub = geom_in("MULTIPOINT(1 1)", -1);
@@ -257,7 +257,7 @@ main(void)
   printf("geo_hash(multipoint holding a line): %s, errno %d\n",
     ht == UINT32_MAX ? "UINT32_MAX" : "a hash", meos_errno());
   assert(ht == UINT32_MAX && meos_errno() != 0);
-  free(sub);
+  meos_free(sub);
 
   /* POINT(1 1) of 32 bytes stating a bounding box, which places its geometry
    * 24 bytes in, and 16 bytes: halving the size word halves the size in
@@ -280,7 +280,7 @@ main(void)
   printf("geo_cmp(value shorter than its geometry, itself): %s, errno %d\n",
     ct == INT_MAX ? "INT_MAX" : "an order", meos_errno());
   assert(ct == INT_MAX && meos_errno() != 0);
-  free(shrt);
+  meos_free(shrt);
 
   /* The functions still answer a geometry whose words name its types, and
    * leave no error behind */
@@ -291,7 +291,7 @@ main(void)
   printf("geo_cmp(valid, valid): %d, geo_num_geometries(valid): %d, "
     "errno %d\n", c, n, meos_errno());
   assert(c == 0 && n == 1 && meos_errno() == 0);
-  free(gs); free(tpoint);
+  meos_free(gs); meos_free(tpoint);
 
   /* Finalize MEOS */
   meos_finalize();

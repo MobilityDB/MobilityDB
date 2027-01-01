@@ -301,6 +301,7 @@ extern Set *s2cell_to_set(S2CellId cell);
 extern Temporal *tbigint_to_ts2cell(const Temporal *temp);
 extern Temporal *ts2cell_to_tbigint(const Temporal *temp);
 extern Temporal *ts2cell_to_tgeompoint(const Temporal *temp);
+extern Temporal *ts2cell_to_tgeometry(const Temporal *temp);
 extern Temporal *tgeogpoint_to_ts2cell(const Temporal *temp, int32 resolution, bool border_inc);
 extern Temporal *tgeompoint_to_ts2cell(const Temporal *temp, int32 resolution, bool border_inc);
 extern Temporal **tgeogpoint_s2cell_split(const Temporal *temp, int32 resolution,
@@ -333,12 +334,8 @@ extern int always_ne_ts2cell_ts2cell(const Temporal *temp1,
   const Temporal *temp2);
 extern Temporal *teq_s2cell_ts2cell(S2CellId cell, const Temporal *temp);
 extern Temporal *teq_ts2cell_s2cell(const Temporal *temp, S2CellId cell);
-extern Temporal *teq_ts2cell_ts2cell(const Temporal *temp1,
-  const Temporal *temp2);
 extern Temporal *tne_s2cell_ts2cell(S2CellId cell, const Temporal *temp);
 extern Temporal *tne_ts2cell_s2cell(const Temporal *temp, S2CellId cell);
-extern Temporal *tne_ts2cell_ts2cell(const Temporal *temp1,
-  const Temporal *temp2);
 
 /* Token conversion, which no other DGGS carries */
 

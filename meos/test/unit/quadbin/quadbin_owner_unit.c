@@ -102,7 +102,7 @@ main(int argc, char **argv)
           }
         }
         lwgeom_free(geom);
-        free(gs);
+        meos_free(gs);
         for (int k = 0; k < 4; k++)
         {
           int k1 = (k + 1) % 4;
@@ -150,9 +150,9 @@ main(int argc, char **argv)
       "exactly one owner\n", zoom, n * n + n * (n + 1), n * (n + 1),
       bad_edges, bad_corners);
     failures += bad_edges + bad_corners;
-    free(corner);
-    free(vedge);
-    free(hedge);
+    meos_free(corner);
+    meos_free(vedge);
+    meos_free(hedge);
   }
   meos_finalize();
   printf("%d failures\n", failures);

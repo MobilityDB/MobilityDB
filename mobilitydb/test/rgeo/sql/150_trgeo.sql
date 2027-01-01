@@ -43,7 +43,7 @@ SELECT asEWKT(trgeometry 'SRID=5676,Interp=Step;Polygon((1 1,2 2,3 1,1 1));{[Pos
 SELECT asEWKT(trgeometry 'Polygon((1 1,2 2,3 1,1 1));SRID=5676;Pose(Point(1 1), 0.5)@2001-01-01');
 SELECT asEWKT(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[SRID=5676;Pose(Point(1 1), 0.5)@2001-01-01, Pose(Point(2 2), 0.5)@2001-01-02]');
 SELECT srid(trgeometry 'Polygon((1 1,2 2,3 1,1 1));SRID=5676;Pose(Point(1 1), 0.5)@2001-01-01'),
-  ST_SRID(geometry(trgeometry 'Polygon((1 1,2 2,3 1,1 1));SRID=5676;Pose(Point(1 1), 0.5)@2001-01-01'));
+  ST_SRID(referenceGeometry(trgeometry 'Polygon((1 1,2 2,3 1,1 1));SRID=5676;Pose(Point(1 1), 0.5)@2001-01-01'));
 -- A line break may follow the SRID of a pose
 SELECT asEWKT(trgeometry E'Polygon((1 1,2 2,3 1,1 1));SRID=5676;\n  Pose(Point(1 1), 0.5)@2001-01-01');
 SELECT asEWKT(pose E'SRID=5676;\n  Pose(Point(1 1), 0.5)');
@@ -214,10 +214,14 @@ SELECT asText(round(ARRAY[
   trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.223456789)@2001-01-01, Pose(Point(2 2), 0.523456789)@2001-01-02]'
 ]::trgeometry[], 6));
 
-SELECT ST_AsText(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01'::geometry);
-SELECT ST_AsText(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'::geometry);
-SELECT ST_AsText(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]'::geometry);
-SELECT ST_AsText(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}'::geometry);
+SELECT ST_AsText(referenceGeometry(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01'));
+SELECT ST_AsText(referenceGeometry(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'));
+SELECT ST_AsText(referenceGeometry(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]'));
+SELECT ST_AsText(referenceGeometry(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}'));
+-- The name of version 1.3 answers the same geometry
+SELECT ST_Equals(geometry(t), referenceGeometry(t)) FROM (SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01') v(t);
+/* Errors */
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01'::geometry;
 
 -------------------------------------------------------------------------------
 -- Accessor Functions
@@ -741,3 +745,12 @@ SELECT stops(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1)
 SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -0.125)@2001-01-01 00:00:02.875, Pose(Point(0 0), 3)@2001-01-01 00:00:06]');
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -0.125)@2001-01-01 00:00:02.875, Pose(Point(0 0), 3)@2001-01-01 00:00:06]' =
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -2)@2001-01-01 00:00:01, Pose(Point(0 0), 1)@2001-01-01 00:00:04, Pose(Point(0 0), 3)@2001-01-01 00:00:06]';
+
+-------------------------------------------------------------------------------
+-- Sequences that meet and join
+SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(9 0),0)@2001-01-03]}');
+SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(10 0),0)@2001-01-03], [Pose(Point(20 0),0)@2001-01-04, Pose(Point(20 0),0)@2001-01-05]}');
+SELECT asText(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(5 0),0)@2001-01-03]}');
+SELECT tpose(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(9 0),0)@2001-01-03]}') = tpose '{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 0),0)@2001-01-02, Pose(Point(9 0),0)@2001-01-03]}';
+
+-------------------------------------------------------------------------------

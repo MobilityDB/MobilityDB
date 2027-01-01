@@ -36,3 +36,4 @@ add_library(pg_npoint OBJECT
   tnpoint_spatialfuncs.c
   tnpoint_spatialrels.c
   )
+target_link_libraries(pg_npoint PRIVATE mobilitydb_headers)

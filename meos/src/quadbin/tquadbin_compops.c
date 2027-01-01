@@ -329,32 +329,4 @@ tne_quadbin_tquadbin(Quadbin cell, const Temporal *temp)
   return tcomp_quadbin_tquadbin(cell, temp, &datum2_ne);
 }
 
-/**
- * @ingroup meos_quadbin_comp_temp
- * @brief Return the temporal equality of two temporal QUADBIN cells across
- * their shared time axis
- * @csqlfn #Teq_temporal_temporal()
- */
-Temporal *
-teq_tquadbin_tquadbin(const Temporal *temp1, const Temporal *temp2)
-{
-  if (! ensure_valid_tquadbin_tquadbin(temp1, temp2))
-    return NULL;
-  return tcomp_temporal_temporal(temp1, temp2, &datum2_eq);
-}
-
-/**
- * @ingroup meos_quadbin_comp_temp
- * @brief Return the temporal inequality of two temporal QUADBIN cells across
- * their shared time axis
- * @csqlfn #Tne_temporal_temporal()
- */
-Temporal *
-tne_tquadbin_tquadbin(const Temporal *temp1, const Temporal *temp2)
-{
-  if (! ensure_valid_tquadbin_tquadbin(temp1, temp2))
-    return NULL;
-  return tcomp_temporal_temporal(temp1, temp2, &datum2_ne);
-}
-
 /*****************************************************************************/

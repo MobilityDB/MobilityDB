@@ -47,8 +47,11 @@
  * temporal distance of a value in three dimensions, a case the type does not
  * yet answer, returns NULL with #meos_errno set to
  * MEOS_ERR_FEATURE_NOT_SUPPORTED, while a value in two dimensions answers.
- * Finally it verifies that #trgeometryinst_make and #trgeometry_in refuse an
- * empty body and a body with M by returning NULL with #meos_errno set.
+ * It verifies that #trgeometryinst_make and #trgeometry_in refuse an
+ * empty body and a body with M by returning NULL with #meos_errno set, and
+ * that #geometry_tpose_to_trgeometry refuses in the same way a body that is
+ * empty, that has an M or an infinite coordinate, that is no polygon, or whose dimension is not the one
+ * of the pose, for a temporal pose of each subtype.
  *
  * The program can be build as follows
  * @code
@@ -71,6 +74,7 @@ int main(void)
   /* Initialize MEOS and install the error handler that reports through
    * meos_errno instead of exiting */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
 
@@ -119,7 +123,7 @@ int main(void)
   assert(boxes != NULL);
   assert(count == 1);
   assert(meos_errno() == 0);
-  free(boxes);
+  meos_free(boxes);
 
   /* A size that is not positive is reported rather than read as a missing
    * space dimension, and a positive size still answers */
@@ -139,7 +143,7 @@ int main(void)
   assert(boxes != NULL);
   assert(count > 0);
   assert(meos_errno() == 0);
-  free(boxes);
+  meos_free(boxes);
 
   /* The spatiotemporal boxes take both sizes, so an xsize of 0 and a missing
    * duration are refused rather than read as a missing dimension, and both
@@ -148,7 +152,7 @@ int main(void)
   TimestampTz torigin = timestamptz_in("2001-01-01", -1);
   count = -1;
   boxes = trgeometry_space_time_boxes(trgeo, 0, 0, 0, duration, origin,
-    torigin, false, true, &count);
+    torigin, false, true, utc, &count);
   printf("trgeometry_space_time_boxes(trgeo, 0, ..., 12 hours, ...): %s, "
     "count %d, errno %d\n", boxes ? "a value" : "NULL", count, meos_errno());
   assert(boxes == NULL);
@@ -157,7 +161,7 @@ int main(void)
   meos_errno_reset();
   count = -1;
   boxes = trgeometry_space_time_boxes(trgeo, 1, 0, 0, NULL, origin, torigin,
-    false, true, &count);
+    false, true, utc, &count);
   printf("trgeometry_space_time_boxes(trgeo, 1, ..., NULL, ...): %s, "
     "count %d, errno %d\n", boxes ? "a value" : "NULL", count, meos_errno());
   assert(boxes == NULL);
@@ -165,23 +169,23 @@ int main(void)
   assert(meos_errno() == MEOS_ERR_INVALID_ARG);
   meos_errno_reset();
   boxes = trgeometry_space_time_boxes(trgeo, 1, 0, 0, duration, origin,
-    torigin, false, true, &count);
+    torigin, false, true, utc, &count);
   printf("trgeometry_space_time_boxes(trgeo, 1, ..., 12 hours, ...): %s, "
     "errno %d\n", boxes ? "a value" : "NULL", meos_errno());
   assert(boxes != NULL);
   assert(count > 0);
   assert(meos_errno() == 0);
-  free(boxes);
-  boxes = trgeometry_time_boxes(trgeo, duration, torigin, false, true,
+  meos_free(boxes);
+  boxes = trgeometry_time_boxes(trgeo, duration, torigin, false, true, utc,
     &count);
   printf("trgeometry_time_boxes(trgeo, 12 hours, ...): %s, errno %d\n",
     boxes ? "a value" : "NULL", meos_errno());
   assert(boxes != NULL);
   assert(count > 0);
   assert(meos_errno() == 0);
-  free(boxes);
-  free(duration);
-  free(origin);
+  meos_free(boxes);
+  meos_free(duration);
+  meos_free(origin);
 
   /* The distance of a value in three dimensions is a case the type does not
    * yet answer: the function answers NULL with the code of a feature not
@@ -213,8 +217,8 @@ int main(void)
   assert(meos_errno() == 0);
   assert(tfloat_start_value(dist) == 0.0);
   assert(tfloat_end_value(dist) == 4.0);
-  free(dist);
-  free(step3d);
+  meos_free(dist);
+  meos_free(step3d);
   meos_errno_reset();
   GSERIALIZED *point = geom_in("Point(1 3)", -1);
   assert(point);
@@ -223,10 +227,10 @@ int main(void)
     dist ? "a value" : "NULL", meos_errno());
   assert(dist != NULL);
   assert(meos_errno() == 0);
-  free(dist);
-  free(point);
-  free(point3d);
-  free(trgeo3d);
+  meos_free(dist);
+  meos_free(point);
+  meos_free(point3d);
+  meos_free(trgeo3d);
 
   /* An empty body and a body with M are refused by the constructor of an
    * instant and by the parser, rather than read as a body */
@@ -253,14 +257,68 @@ int main(void)
     assert(val == NULL);
     assert(meos_errno() != 0);
     meos_errno_reset();
-    free(body);
+    meos_free(body);
   }
-  free(pose);
+  /* So does the constructor of an instant with a body whose coordinate a
+   * scaling takes beyond the largest double, which no text writes */
+  GSERIALIZED *finite = geom_in("Polygon((0 0,1e300 0,0 1,0 0))", -1);
+  assert(finite);
+  GSERIALIZED *infinite = geo_scale(finite, 1e300, 1.0, 1.0);
+  assert(infinite);
+  meos_errno_reset();
+  TInstant *infinst = trgeometryinst_make(infinite, pose, t);
+  printf("trgeometryinst_make(infinite body, ...): %s, errno %d\n",
+    infinst ? "a value" : "NULL", meos_errno());
+  assert(infinst == NULL);
+  assert(meos_errno() != 0);
+  meos_errno_reset();
+  meos_free(finite);
+  meos_free(pose);
 
-  free(trgeo);
-  free(tint);
+  /* The constructor from a temporal pose refuses a body before it builds an
+   * instant, whatever the subtype of the pose, and answers a polygon */
+  const char *poses[] = {"Pose(Point(0 0), 0)@2001-01-01",
+    "{Pose(Point(0 0), 0)@2001-01-01, Pose(Point(5 0), 1)@2001-01-02}",
+    "[Pose(Point(0 0), 0)@2001-01-01, Pose(Point(5 0), 1)@2001-01-02]",
+    "{[Pose(Point(0 0), 0)@2001-01-01, Pose(Point(5 0), 1)@2001-01-02], "
+    "[Pose(Point(5 0), 1)@2001-01-03]}"};
+  const char *refs[] = {"Polygon((0 0,1 0,0 1,0 0))", "Point(5 0)",
+    "Linestring(2 0,6 0)", "Multipoint(5 0,6 6)",
+    "Multipolygon(((0 0,1 0,0 1,0 0)))",
+    "Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0))",
+    "Polygon M((0 0 0,1 0 0,0 1 0,0 0 0))", "Polygon EMPTY"};
+  for (size_t i = 0; i < sizeof(poses) / sizeof(poses[0]); i++)
+  {
+    Temporal *tpose = tpose_in(poses[i]);
+    assert(tpose);
+    for (size_t j = 0; j < sizeof(refs) / sizeof(refs[0]); j++)
+    {
+      GSERIALIZED *ref = geom_in(refs[j], -1);
+      assert(ref);
+      meos_errno_reset();
+      Temporal *val = geometry_tpose_to_trgeometry(ref, tpose);
+      printf("geometry_tpose_to_trgeometry(%s, %s): %s, errno %d\n", refs[j],
+        poses[i], val ? "a value" : "NULL", meos_errno());
+      assert((val != NULL) == (j == 0));
+      assert((meos_errno() == 0) == (j == 0));
+      meos_errno_reset();
+      if (val)
+        meos_free(val);
+      meos_free(ref);
+    }
+    Temporal *infval = geometry_tpose_to_trgeometry(infinite, tpose);
+    assert(infval == NULL);
+    assert(meos_errno() != 0);
+    meos_errno_reset();
+    meos_free(tpose);
+  }
+  meos_free(infinite);
+
+  meos_free(trgeo);
+  meos_free(tint);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
   return EXIT_SUCCESS;
 }

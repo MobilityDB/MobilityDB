@@ -48,9 +48,12 @@ jobs:
     # Serialize gh-pages deploys across both doc workflows: each merge to
     # master triggers a doc build, and two concurrent runs pushing to the
     # shared gh-pages branch make the loser fail non-fast-forward. A common
-    # concurrency group makes the deploy jobs run one at a time.
+    # concurrency group makes the deploy jobs run one at a time, and its queue
+    # keeps every waiting deploy: by default a new one cancels the one waiting,
+    # whose documentation is then not published.
     concurrency:
       group: gh-pages-deploy
+      queue: max
       cancel-in-progress: false
 
     steps:
@@ -66,11 +69,26 @@ jobs:
           name: devdocs-files
           path: devdocs-temp
 
-      # Rename the directory to branch name
+      # Rename the directory to branch name. The runs of two merges may end in
+      # the other order, so the directory states the commit it is built from,
+      # and the run of an earlier commit leaves that of a later one in place.
       - name: Rename the directory to branch name
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIR: ${{ github.ref_name }}-dev
         run: |
-          rm -rf ${{ github.ref_name }}-dev
-          mv devdocs-temp ${{ github.ref_name }}-dev
+          published=$(cat "$DIR/commit.txt" 2> /dev/null || true)
+          if [ -n "$published" ]; then
+            order=$(gh api "repos/$GITHUB_REPOSITORY/compare/$published...$GITHUB_SHA" --jq .status || true)
+            if [ "$order" = behind ]; then
+              echo "$DIR is built from $published, later than $GITHUB_SHA"
+              rm -rf devdocs-temp
+              exit 0
+            fi
+          fi
+          rm -rf "$DIR"
+          mv devdocs-temp "$DIR"
+          echo "$GITHUB_SHA" > "$DIR/commit.txt"
 
       # add, commit and push to gh-pages
       - name: Commit changes

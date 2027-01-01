@@ -123,6 +123,60 @@ SELECT mobilitydb_full_version() = mobilitydbFullVersion();
  t
 (1 row)
 
+SELECT _mobdb_span_sel('tbl_intspan'::regclass, 'i', '&&(intspan,intspan)'::regoperator, intspan '[50, 55]') =
+  spanSel('tbl_intspan'::regclass, 'i', '&&(intspan,intspan)'::regoperator, intspan '[50, 55]');
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT _mobdb_span_sel('tbl_bigintspan'::regclass, 'b', '&&(bigintspan,bigintspan)'::regoperator, bigintspan '[50, 55]') =
+  spanSel('tbl_bigintspan'::regclass, 'b', '&&(bigintspan,bigintspan)'::regoperator, bigintspan '[50, 55]');
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT _mobdb_span_sel('tbl_floatspan'::regclass, 'f', '&&(floatspan,floatspan)'::regoperator, floatspan '[50, 55]') =
+  spanSel('tbl_floatspan'::regclass, 'f', '&&(floatspan,floatspan)'::regoperator, floatspan '[50, 55]');
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT _mobdb_span_sel('tbl_datespan'::regclass, 'd', '&&(datespan,datespan)'::regoperator, datespan '[2001-06-01, 2001-07-01]') =
+  spanSel('tbl_datespan'::regclass, 'd', '&&(datespan,datespan)'::regoperator, datespan '[2001-06-01, 2001-07-01]');
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT _mobdb_span_sel('tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator, tstzspan '[2001-06-01, 2001-07-01]') =
+  spanSel('tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator, tstzspan '[2001-06-01, 2001-07-01]');
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT _mobdb_span_joinsel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator) =
+  spanJoinSel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator);
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT to_regprocedure('taggstate_serialize(internal)')::text;
+        to_regprocedure        
+-------------------------------
+ taggstate_serialize(internal)
+(1 row)
+
+SELECT to_regprocedure('taggstate_deserialize(bytea, internal)')::text;
+            to_regprocedure            
+---------------------------------------
+ taggstate_deserialize(bytea,internal)
+(1 row)
+
 SELECT COUNT(*) FROM (
   SELECT k % 10, spanUnion(i) AS a, spansetUnion(i) AS b
   FROM tbl_intspanset GROUP BY 1) AS t
@@ -172,32 +226,40 @@ SELECT COUNT(*) FROM (
 SELECT p.oid::regprocedure, obj_description(p.oid, 'pg_proc')
   FROM pg_proc p
   WHERE obj_description(p.oid, 'pg_proc') LIKE 'Deprecated, removed in MobilityDB 1.5%'
-    AND pg_get_function_identity_arguments(p.oid) ~ '^(tbool|tint|tfloat|ttext|intspanset|bigintspanset|floatspanset|datespanset|tstzspanset)?(,|$)'
+    AND pg_get_function_identity_arguments(p.oid) ~ '^(tbool|tint|tfloat|ttext|intspanset|bigintspanset|floatspanset|datespanset|tstzspanset|regclass|internal|bytea)?(,|$)'
   ORDER BY p.oid::regprocedure::text;
-                 oid                  |                                obj_description                                
---------------------------------------+-------------------------------------------------------------------------------
- atvalues(tbool,boolean)              | Deprecated, removed in MobilityDB 1.5: use atValue(tbool, boolean)
- atvalues(tfloat,double precision)    | Deprecated, removed in MobilityDB 1.5: use atValue(tfloat, float)
- atvalues(tfloat,floatspan)           | Deprecated, removed in MobilityDB 1.5: use atSpan(tfloat, floatspan)
- atvalues(tfloat,floatspanset)        | Deprecated, removed in MobilityDB 1.5: use atSpanset(tfloat, floatspanset)
- atvalues(tint,integer)               | Deprecated, removed in MobilityDB 1.5: use atValue(tint, integer)
- atvalues(tint,intspan)               | Deprecated, removed in MobilityDB 1.5: use atSpan(tint, intspan)
- atvalues(tint,intspanset)            | Deprecated, removed in MobilityDB 1.5: use atSpanset(tint, intspanset)
- atvalues(ttext,text)                 | Deprecated, removed in MobilityDB 1.5: use atValue(ttext, text)
- minusvalues(tbool,boolean)           | Deprecated, removed in MobilityDB 1.5: use minusValue(tbool, boolean)
- minusvalues(tfloat,double precision) | Deprecated, removed in MobilityDB 1.5: use minusValue(tfloat, float)
- minusvalues(tfloat,floatspan)        | Deprecated, removed in MobilityDB 1.5: use minusSpan(tfloat, floatspan)
- minusvalues(tfloat,floatspanset)     | Deprecated, removed in MobilityDB 1.5: use minusSpanset(tfloat, floatspanset)
- minusvalues(tint,integer)            | Deprecated, removed in MobilityDB 1.5: use minusValue(tint, integer)
- minusvalues(tint,intspan)            | Deprecated, removed in MobilityDB 1.5: use minusSpan(tint, intspan)
- minusvalues(tint,intspanset)         | Deprecated, removed in MobilityDB 1.5: use minusSpanset(tint, intspanset)
- minusvalues(ttext,text)              | Deprecated, removed in MobilityDB 1.5: use minusValue(ttext, text)
- mobilitydb_full_version()            | Deprecated, removed in MobilityDB 1.5: use mobilitydbFullVersion()
- mobilitydb_version()                 | Deprecated, removed in MobilityDB 1.5: use mobilitydbVersion()
- spanunion(bigintspanset)             | Deprecated, removed in MobilityDB 1.5: use spansetUnion(bigintspanset)
- spanunion(datespanset)               | Deprecated, removed in MobilityDB 1.5: use spansetUnion(datespanset)
- spanunion(floatspanset)              | Deprecated, removed in MobilityDB 1.5: use spansetUnion(floatspanset)
- spanunion(intspanset)                | Deprecated, removed in MobilityDB 1.5: use spansetUnion(intspanset)
- spanunion(tstzspanset)               | Deprecated, removed in MobilityDB 1.5: use spansetUnion(tstzspanset)
-(23 rows)
+                           oid                            |                                         obj_description                                         
+----------------------------------------------------------+-------------------------------------------------------------------------------------------------
+ _mobdb_span_joinsel(regclass,text,regclass,text,regoper) | Deprecated, removed in MobilityDB 1.5: use spanJoinSel(regclass, text, regclass, text, regoper)
+ _mobdb_span_sel(regclass,text,regoper,bigintspan)        | Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, bigintspan)
+ _mobdb_span_sel(regclass,text,regoper,datespan)          | Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, datespan)
+ _mobdb_span_sel(regclass,text,regoper,floatspan)         | Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, floatspan)
+ _mobdb_span_sel(regclass,text,regoper,intspan)           | Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, intspan)
+ _mobdb_span_sel(regclass,text,regoper,tstzspan)          | Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, tstzspan)
+ atvalues(tbool,boolean)                                  | Deprecated, removed in MobilityDB 1.5: use atValue(tbool, boolean)
+ atvalues(tfloat,double precision)                        | Deprecated, removed in MobilityDB 1.5: use atValue(tfloat, float)
+ atvalues(tfloat,floatspan)                               | Deprecated, removed in MobilityDB 1.5: use atSpan(tfloat, floatspan)
+ atvalues(tfloat,floatspanset)                            | Deprecated, removed in MobilityDB 1.5: use atSpanset(tfloat, floatspanset)
+ atvalues(tint,integer)                                   | Deprecated, removed in MobilityDB 1.5: use atValue(tint, integer)
+ atvalues(tint,intspan)                                   | Deprecated, removed in MobilityDB 1.5: use atSpan(tint, intspan)
+ atvalues(tint,intspanset)                                | Deprecated, removed in MobilityDB 1.5: use atSpanset(tint, intspanset)
+ atvalues(ttext,text)                                     | Deprecated, removed in MobilityDB 1.5: use atValue(ttext, text)
+ minusvalues(tbool,boolean)                               | Deprecated, removed in MobilityDB 1.5: use minusValue(tbool, boolean)
+ minusvalues(tfloat,double precision)                     | Deprecated, removed in MobilityDB 1.5: use minusValue(tfloat, float)
+ minusvalues(tfloat,floatspan)                            | Deprecated, removed in MobilityDB 1.5: use minusSpan(tfloat, floatspan)
+ minusvalues(tfloat,floatspanset)                         | Deprecated, removed in MobilityDB 1.5: use minusSpanset(tfloat, floatspanset)
+ minusvalues(tint,integer)                                | Deprecated, removed in MobilityDB 1.5: use minusValue(tint, integer)
+ minusvalues(tint,intspan)                                | Deprecated, removed in MobilityDB 1.5: use minusSpan(tint, intspan)
+ minusvalues(tint,intspanset)                             | Deprecated, removed in MobilityDB 1.5: use minusSpanset(tint, intspanset)
+ minusvalues(ttext,text)                                  | Deprecated, removed in MobilityDB 1.5: use minusValue(ttext, text)
+ mobilitydb_full_version()                                | Deprecated, removed in MobilityDB 1.5: use mobilitydbFullVersion()
+ mobilitydb_version()                                     | Deprecated, removed in MobilityDB 1.5: use mobilitydbVersion()
+ spanunion(bigintspanset)                                 | Deprecated, removed in MobilityDB 1.5: use spansetUnion(bigintspanset)
+ spanunion(datespanset)                                   | Deprecated, removed in MobilityDB 1.5: use spansetUnion(datespanset)
+ spanunion(floatspanset)                                  | Deprecated, removed in MobilityDB 1.5: use spansetUnion(floatspanset)
+ spanunion(intspanset)                                    | Deprecated, removed in MobilityDB 1.5: use spansetUnion(intspanset)
+ spanunion(tstzspanset)                                   | Deprecated, removed in MobilityDB 1.5: use spansetUnion(tstzspanset)
+ taggstate_deserialize(bytea,internal)                    | Deprecated, removed in MobilityDB 1.5: use temporalAggDeserialize(bytea, internal)
+ taggstate_serialize(internal)                            | Deprecated, removed in MobilityDB 1.5: use temporalAggSerialize(internal)
+(31 rows)
 

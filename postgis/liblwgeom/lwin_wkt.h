@@ -24,7 +24,7 @@
  **********************************************************************/
 
 #include "liblwgeom_internal.h"
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
 /*
 * Coordinate object to hold information about last coordinate temporarily.

@@ -181,7 +181,6 @@ extern STBox *cbuffer_timestamptz_to_stbox(const Cbuffer *cb, TimestampTz t);
 extern double distance_cbuffer_cbuffer(const Cbuffer *cb1, const Cbuffer *cb2);
 extern double distance_cbuffer_geo(const Cbuffer *cb, const GSERIALIZED *gs);
 extern double distance_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox);
-extern double nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox);
 
 /* Comparison functions */
 
@@ -276,6 +275,7 @@ extern SpanSet **tcbuffer_unnest(const Temporal *temp, Cbuffer ***values, int *c
  *****************************************************************************/
 
 extern Temporal *tcbuffer_to_tfloat(const Temporal *temp);
+extern GSERIALIZED *tcbuffer_to_geomeas(const Temporal *temp);
 extern Temporal *tcbuffer_to_tgeompoint(const Temporal *temp);
 extern Temporal *tcbuffer_to_tgeogpoint(const Temporal *temp);
 extern Temporal *tgeometry_to_tcbuffer(const Temporal *temp);

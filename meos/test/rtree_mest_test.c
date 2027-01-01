@@ -204,7 +204,7 @@ int main(void)
       for (int b = 0; b < qn && ! overlap; b++)
         if (overlaps_stbox_stbox(&tboxes[a], &qboxes[b]))
           overlap = true;
-    free(tboxes);
+    meos_free(tboxes);
     if (overlap)
     {
       true_overlaps++;
@@ -212,7 +212,7 @@ int main(void)
         missed++;
     }
   }
-  free(qboxes);
+  meos_free(qboxes);
   printf("  true overlaps (per-segment exact oracle): %d\n", true_overlaps);
   check("(i) no false negatives vs exact per-segment oracle", missed == 0);
 
@@ -248,9 +248,9 @@ int main(void)
   meos_array_destroy(single_ids);
   meos_array_destroy(mest_ids);
   meos_array_destroy(deg_ids);
-  free(query);
+  meos_free(query);
   for (int i = 0; i < NUM_TRIPS; i++)
-    free(trips[i]);
+    meos_free(trips[i]);
   free(trips);
   rtree_free(rtree_single);
   rtree_free(rtree_mest);

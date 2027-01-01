@@ -304,8 +304,8 @@ CREATE AGGREGATE setUnion(quadbin) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 
@@ -316,8 +316,8 @@ CREATE AGGREGATE setUnion(quadbinset) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 

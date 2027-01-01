@@ -119,7 +119,7 @@ int main(void)
     inst ? "a value" : "NULL", meos_errno());
   assert(inst != NULL);
   assert(meos_errno() == 0);
-  free(inst);
+  meos_free(inst);
 
   rid = tnpoint_route(seq);
   printf("tnpoint_route(seq): %lld, errno %d\n", (long long) rid,
@@ -127,7 +127,7 @@ int main(void)
   assert(rid == 1);
   assert(meos_errno() == 0);
 
-  free(np); free(tint); free(disc); free(seq);
+  meos_free(np); meos_free(tint); meos_free(disc); meos_free(seq);
 
   /* A network point set is built from an array of network points the caller
    * fills, each checked as npoint_make checks its arguments */
@@ -137,7 +137,7 @@ int main(void)
     s ? "a value" : "NULL", meos_errno());
   assert(s != NULL);
   assert(meos_errno() == 0);
-  free(s);
+  meos_free(s);
 
   vals[1].pos = 1.5;
   s = npointset_make(vals, 3);

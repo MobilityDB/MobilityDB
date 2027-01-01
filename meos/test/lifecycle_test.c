@@ -78,8 +78,8 @@ populate_caches(void)
   GSERIALIZED *proj = geo_transform(geom, SRID_TO);
   assert(proj);
   assert(geo_srid(proj) == SRID_TO);
-  free(proj);
-  free(geom);
+  meos_free(proj);
+  meos_free(geom);
   assert(timestamptz_in(TS_MSK, -1) == timestamptz_in(TS_UTC, -1));
 }
 

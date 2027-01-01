@@ -253,9 +253,9 @@ int main(void)
     assert(meos_errno() == 0);
     printf("raster_as_wkb(#%d): %zu bytes in either byte order\n", i + 1,
       ndr_size);
-    free(ndr); free(xdr); free(back); free(xdrhex); free(rast3);
+    meos_free(ndr); meos_free(xdr); meos_free(back); meos_free(xdrhex); meos_free(rast3);
 
-    free(hexwkb); free(wkb); free(rast); free(rast1); free(rast2);
+    meos_free(hexwkb); meos_free(wkb); meos_free(rast); meos_free(rast1); meos_free(rast2);
   }
 
   /* The shape of a raster is read from the interchange representation too, so
@@ -289,7 +289,7 @@ int main(void)
   assert(strcmp(pixtype, "float32") == 0);
   assert(! raster_band_has_nodata_value(shape, 1));
   printf("raster_band_pixel_type(#1, 1): %s\n", pixtype);
-  free(pixtype);
+  meos_free(pixtype);
 
   /* The extent of an unskewed raster runs from its origin over its scaled
    * size, and carries the reference system the raster states */
@@ -301,7 +301,7 @@ int main(void)
   assert(stbox_srid(box) == 4326);
   char *box_str = stbox_out(box, 6, &size_out);
   printf("raster_to_stbox(#1): %s\n", box_str);
-  free(box_str); free(box);
+  meos_free(box_str); meos_free(box);
 
   /* A band declaring a nodata value reports it, which the band above does not,
    * so the two answers cannot both come from a constant */
@@ -331,7 +331,7 @@ int main(void)
   assert(meos_errno() == 0);
   meos_errno_reset();
 
-  free(shape); free(withnodata);
+  meos_free(shape); meos_free(withnodata);
 
   /* A null argument is rejected rather than dereferenced */
   size_t size;
@@ -408,7 +408,7 @@ int main(void)
     assert(meos_errno() != 0);
   }
   printf("raster_from_wkb(truncated to 0..%zu bytes): NULL\n", wkb_size - 1);
-  free(wkb); free(rast);
+  meos_free(wkb); meos_free(rast);
 
   /* A string that is not hex-encoded WKB is a parse failure */
   meos_errno_reset();
@@ -493,7 +493,7 @@ int main(void)
     printf("raster_tile_value_quadbin(pixel type %d): %f\n",
       (int) pixel_cases[i].pixtype, value);
     assert(value == pixel_cases[i].value);
-    free(tile);
+    meos_free(tile);
   }
   /* A 64-bit integer band holds values that no double names. Such a pixel is
    * reported rather than rounded to a neighbour, so that a sampled value is
@@ -520,8 +520,8 @@ int main(void)
     assert(tile == NULL);
     assert(meos_errno() != 0);
   }
-  free(zero_quadbin); free(zero_tquadbin);
-  free(traj);
+  meos_free(zero_quadbin); meos_free(zero_tquadbin);
+  meos_free(traj);
 
   /* A trajectory that moves between its instants covers the tiles it crosses:
    * a tile spans 45 degrees of longitude at zoom 3, so a trip from 10E to
@@ -545,8 +545,8 @@ int main(void)
     ncrossed, nsampled);
   assert(ncrossed == 4);
   assert(nsampled == 4);
-  free(crossed); free(sampled); free(tcrossed); free(tsampled);
-  free(traj_across); free(traj_sampled);
+  meos_free(crossed); meos_free(sampled); meos_free(tcrossed); meos_free(tsampled);
+  meos_free(traj_across); meos_free(traj_sampled);
 
   /* The sampling of a PostGIS raster is answered by MEOS, so a program using
    * the library reads the values a PostgreSQL session reads. The trajectory
@@ -568,7 +568,7 @@ int main(void)
   assert(temporal_num_instants(values) == 2);
   assert(tfloat_start_value(values) == 10.0);
   assert(tfloat_end_value(values) == 70.0);
-  free(values_str); free(values);
+  meos_free(values_str); meos_free(values);
 
   /* A trajectory that moves between its instants passes over the pixels
    * between them: the diagonal below crosses pixel(2,2) = 50, which the
@@ -593,7 +593,7 @@ int main(void)
   int ndistinct;
   double *distinct = tfloat_values(along, &ndistinct);
   assert(distinct != NULL && ndistinct == 3);
-  free(distinct); free(along_str); free(along); free(traj_linear);
+  meos_free(distinct); meos_free(along_str); meos_free(along); meos_free(traj_linear);
 
   /* A trip crossing the nodata pixel answers one sequence per visit */
   Temporal *traj_gap = tgeompoint_in("SRID=4326;[POINT(0.5 2.5)@2001-01-01,"
@@ -604,7 +604,7 @@ int main(void)
   char *visits_str = temporal_out(visits, 0, &size_out);
   printf("raster_value(trip across nodata): %s\n", visits_str);
   assert(temporal_num_sequences(visits) == 2);
-  free(visits_str); free(visits); free(traj_gap);
+  meos_free(visits_str); meos_free(visits); meos_free(traj_gap);
 
   /* The restrictions and the predicates read the same values: only the
    * position sampling 70 falls inside [40, 90] */
@@ -621,7 +621,7 @@ int main(void)
     always);
   assert(ever == 1 && always == 0);
   assert(meos_errno() == 0);
-  free(at); free(minus);
+  meos_free(at); meos_free(minus);
 
   /* A band the raster does not have is refused, in either direction */
   const int bad_bands[] = {0, -1, 2};
@@ -668,7 +668,7 @@ int main(void)
   assert(kept_nodata != NULL);
   assert(meos_errno() == 0);
   assert(tfloat_start_value(kept_nodata) == -9999.0);
-  free(kept_nodata); free(traj_nodata);
+  meos_free(kept_nodata); meos_free(traj_nodata);
 
   /* A bilinear read interpolates the four pixels around a position, a nodata
    * one taking the value of the pixel the position falls in: POINT(0.75 2.25)
@@ -685,7 +685,7 @@ int main(void)
   printf("raster_value(raster, 1, bilinear) at POINT(0.75 2.25): %f\n",
     tfloat_start_value(bilin));
   assert(tfloat_start_value(bilin) == 18.125);
-  free(bilin); free(traj_bilinear);
+  meos_free(bilin); meos_free(traj_bilinear);
 
   /* Along a moving trajectory a bilinear read answers a linear temporal
    * float starting with the value read at its first position, and a read the
@@ -702,11 +702,11 @@ int main(void)
     tfloat_start_value(bilin_moving));
   assert(strcmp(temporal_interp(bilin_moving), "Linear") == 0);
   assert(tfloat_start_value(bilin_moving) == 18.125);
-  free(bilin_moving);
+  meos_free(bilin_moving);
   meos_errno_reset();
   assert(raster_value(traj_values, rast_values, 1, true, "cubic") == NULL);
   assert(meos_errno() != 0);
-  free(traj_moving);
+  meos_free(traj_moving);
 
   /* Clipping keeps the pixels a geometry covers and no others. The region
    * below spans x in [0,2] and y in [1,3], so it covers the two left columns
@@ -741,7 +741,7 @@ int main(void)
   assert(temporal_num_instants(kept) == 2);
   assert(tfloat_start_value(kept) == 10.0);
   assert(tfloat_end_value(kept) == 50.0);
-  free(kept);
+  meos_free(kept);
 
   /* Without cropping the result keeps the extent of the subject, so the clip
    * shows in the pixels rather than in the grid. This is the case a mask that
@@ -768,7 +768,7 @@ int main(void)
    * the clip removes the second, so a single instant remains */
   assert(temporal_num_instants(masked) == 1);
   assert(tfloat_start_value(masked) == 10.0);
-  free(masked_str); free(masked);
+  meos_free(masked_str); meos_free(masked);
 
   /* A region away from the upper left corner keeps the pixels it covers at
    * their place. The region below spans x in [1,3] and y in [0,2], the two
@@ -797,7 +797,7 @@ int main(void)
   assert(temporal_num_instants(kept_lr) == 2);
   assert(tfloat_start_value(kept_lr) == 50.0);
   assert(tfloat_end_value(kept_lr) == 90.0);
-  free(kept_lr); free(traj_lr); free(cropped_lr); free(region_lr);
+  meos_free(kept_lr); meos_free(traj_lr); meos_free(cropped_lr); meos_free(region_lr);
 
   /* A geometry in another reference system states its positions in different
    * units, which is an error and not an empty answer */
@@ -839,7 +839,7 @@ int main(void)
     cst->count, tst->count);
   assert(cst->count == 1 && cst->sum == 10.0);
   assert(tst->count == 2 && tst->sum == 10.0 + 40.0);
-  free(cst); free(tst); free(centres); free(touching); free(corner);
+  meos_free(cst); meos_free(tst); meos_free(centres); meos_free(touching); meos_free(corner);
 
   /* The bands kept are the ones named, and the pixels the geometry does not
    * cover answer the nodata value the caller states; a band the raster does
@@ -854,15 +854,15 @@ int main(void)
   double kept1_nodata = 0.0;
   assert(raster_band_nodata_value(kept1, 1, &kept1_nodata));
   assert(kept1_nodata == -1.0);
-  free(kept1);
+  meos_free(kept1);
   int missing[] = {2};
   meos_errno_reset();
   assert(raster_clip(rast_values, missing, 1, region, NULL, 0, true,
     false) == NULL);
   assert(meos_errno() != 0);
 
-  free(region_3857); free(region); free(whole); free(cropped);
-  free(traj_kept);
+  meos_free(region_3857); meos_free(region); meos_free(whole); meos_free(cropped);
+  meos_free(traj_kept);
 
   /* Reprojection carries the coverage into another reference system rather
    * than relabelling the same pixels. Web Mercator states a position in
@@ -906,8 +906,8 @@ int main(void)
     "left pixel: %s\n", merc_val_str);
   assert(temporal_num_instants(merc_val) == 1);
   assert(tfloat_start_value(merc_val) == 10.0);
-  free(merc_val_str); free(merc_val);
-  free(traj_merc);
+  meos_free(merc_val_str); meos_free(merc_val);
+  meos_free(traj_merc);
 
   /* A coordinate operation GDAL would derive answers as the reprojection to
    * the same system does: the Web Mercator projection on the WGS84 ellipsoid is
@@ -938,7 +938,7 @@ int main(void)
   assert(back != NULL);
   assert(meos_errno() == 0);
   assert(raster_srid(back) == 4326);
-  free(back); free(merc_pipe);
+  meos_free(back); meos_free(merc_pipe);
   /* A null argument is rejected rather than dereferenced */
   assert(raster_transform_pipeline(NULL, "+proj=webmerc +ellps=WGS84", 3857,
     true, "NearestNeighbour", 0.0, 0.0, 0.0) == NULL);
@@ -952,7 +952,7 @@ int main(void)
   meos_errno_reset();
   assert(raster_transform(rast_values, 3857, NULL, 0.0, 0.0, 0.0) == NULL);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG);
-  free(merc);
+  meos_free(merc);
 
   /* A pixel size stated for the result fixes its grid, and a raster to align
    * to hands over its reference system, its pixel size and its grid origin, so
@@ -977,7 +977,7 @@ int main(void)
   printf("raster_transform_raster(raster, grid): upper left %f pixel(s) from "
     "the corner of the grid\n", shift);
   assert(shift == (double) (long) shift);
-  free(aligned);
+  meos_free(aligned);
 
   /* A null argument is rejected rather than dereferenced */
   meos_errno_reset();
@@ -992,7 +992,7 @@ int main(void)
   meos_errno_reset();
   assert(raster_rescale(rast_values, 0.5, -0.5, NULL, 0.0) == NULL);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG);
-  free(scaled);
+  meos_free(scaled);
 
   /* Rescaling states the same coverage on a grid of the pixel size asked for,
    * keeping the reference system and the upper left corner. Halving the pixel
@@ -1032,7 +1032,7 @@ int main(void)
   assert(temporal_num_instants(finer_val) == 4);
   assert(tfloat_start_value(finer_val) == 10.0);
   assert(tfloat_end_value(finer_val) == 10.0);
-  free(finer_str); free(finer_val); free(traj_finer); free(finer);
+  meos_free(finer_str); meos_free(finer_val); meos_free(traj_finer); meos_free(finer);
 
   /* The algorithm is read without regard to case, and a name the set does not
    * hold raises rather than resampling by another algorithm than the one
@@ -1042,7 +1042,7 @@ int main(void)
   assert(bilinear != NULL);
   assert(meos_errno() == 0);
   assert(raster_width(bilinear) == 6);
-  free(bilinear);
+  meos_free(bilinear);
 
   meos_errno_reset();
   assert(raster_rescale(rast_values, 0.5, -0.5, "Quadratic", 0.0) == NULL);
@@ -1186,21 +1186,21 @@ int main(void)
     st_back->min == 10.0 && st_back->max == 90.0);
   BandStats *st_copy = bandstats_copy(st);
   assert(st_copy != NULL && memcmp(st_copy, st, sizeof(BandStats)) == 0);
-  free(st_text); free(st_back); free(st_copy);
+  meos_free(st_text); meos_free(st_back); meos_free(st_copy);
   /* Statistics counting no pixel are written and read with no value */
   st_text = bandstats_out(&none, &size);
   assert(strcmp(st_text, "(0,,,,,)") == 0);
   st_back = bandstats_in(st_text);
   assert(st_back != NULL && st_back->count == 0);
-  free(st_text); free(st_back);
+  meos_free(st_text); meos_free(st_back);
   /* A column is read as PostgreSQL reads it, quoted or not, and the
    * statistics of a record counting no pixel read 0 */
   st_back = bandstats_in("(\"8\",430,53.75,\"24.9\",10,90)");
   assert(st_back != NULL && st_back->count == 8 && st_back->stddev == 24.9);
-  free(st_back);
+  meos_free(st_back);
   st_back = bandstats_in("(0,1,,,,)");
   assert(st_back != NULL && st_back->count == 0 && st_back->sum == 0.0);
-  free(st_back);
+  meos_free(st_back);
   /* A record missing a column, with a fractional count or holding an
    * infinity is refused */
   meos_errno_reset();
@@ -1209,7 +1209,7 @@ int main(void)
   assert(bandstats_in("(1,Infinity,1,0,1,1)") == NULL);
   assert(bandstats_in(NULL) == NULL && bandstats_copy(NULL) == NULL);
   assert(meos_errno() != 0);
-  free(st);
+  meos_free(st);
 
   /* Counting the nodata pixel counts the value it holds, -9999, so the count
    * rises by one and the sum and the minimum move to it */
@@ -1223,7 +1223,7 @@ int main(void)
   assert(st_all->sum == 430.0 - 9999.0);
   assert(st_all->min == -9999.0);
   assert(st_all->max == 90.0);
-  free(st_all);
+  meos_free(st_all);
 
   /* A band the raster does not have is an error, and a null argument is
    * rejected rather than dereferenced */
@@ -1286,8 +1286,8 @@ int main(void)
         fin_agg->count == fin_st->count && fin_agg->sum == fin_st->sum &&
         fin_agg->mean == fin_st->mean && fin_agg->stddev == fin_st->stddev);
     }
-    free(fin_st); free(fin_agg);
-    free(fin); free(fin_empty); free(fin_grid);
+    meos_free(fin_st); meos_free(fin_agg);
+    meos_free(fin); meos_free(fin_empty); meos_free(fin_grid);
   }
 
   /* Across rasters as well: 1.7e308 in one raster and -1.7e308 in the next
@@ -1327,8 +1327,8 @@ int main(void)
     fin_from_bytes->stddev == fin_read->stddev);
   assert(fin_comb->count == 2 && fin_comb->sum == 0.0 &&
     fabs(fin_comb->stddev - 1.7e308) <= 4 * DBL_EPSILON * 1.7e308);
-  free(fin_read); free(fin_from_bytes); free(fin_comb); free(fin_bytes);
-  free(fin_sb); free(fin_a); free(fin_b); free(fin_base); free(fin_base_grid);
+  meos_free(fin_read); meos_free(fin_from_bytes); meos_free(fin_comb); meos_free(fin_bytes);
+  meos_free(fin_sb); meos_free(fin_a); meos_free(fin_b); meos_free(fin_base); meos_free(fin_base_grid);
 
   /* A pixel holding a NaN or an infinity carries no value
    * (doc/specs/meos-finite-values.md), so the statistics of a band are those
@@ -1379,7 +1379,7 @@ int main(void)
           nf_agg->stddev == nf_st->stddev && nf_agg->min == nf_st->min &&
           nf_agg->max == nf_st->max);
       }
-      free(nf_st); free(nf_agg); free(nf);
+      meos_free(nf_st); meos_free(nf_agg); meos_free(nf);
     }
   }
   const double nf_nodata[2] = {NAN, NAN};
@@ -1389,7 +1389,7 @@ int main(void)
   meos_errno_reset();
   BandStats *nf_nd_st = raster_summary_stats(nf_nd, 1, false);
   assert(nf_nd_st != NULL && nf_nd_st->count == 0 && meos_errno() == 0);
-  free(nf_nd_st); free(nf_nd);
+  meos_free(nf_nd_st); meos_free(nf_nd);
 
   /* A band whose every pixel is nodata, read with its nodata counted, counts
    * its pixels in the aggregate as in the single call, and an aggregate over
@@ -1428,8 +1428,8 @@ int main(void)
     nd_run_st->max == nd_both_st->max &&
     fabs(nd_run_st->mean - nd_both_st->mean) < 1e-12 &&
     fabs(nd_run_st->stddev - nd_both_st->stddev) < 1e-12);
-  free(nd_single); free(nd_agg); free(nd_run_st); free(nd_both_st);
-  free(nd_all); free(nd_val); free(nd_both);
+  meos_free(nd_single); meos_free(nd_agg); meos_free(nd_run_st); meos_free(nd_both_st);
+  meos_free(nd_all); meos_free(nd_val); meos_free(nd_both);
   const double nf_one[1] = {1.0};
   Raster *nf_a = raster_make(6, 1, 0, 1, 1, -1, 0, 0, 4326, "64BF", 0.0,
     false, (const uint8_t *) nf_pixels[0], 6 * sizeof(double));
@@ -1445,7 +1445,7 @@ int main(void)
     "count %d, sum %g\n", (int) nf_run_st->count, nf_run_st->sum);
   assert(nf_run_st->count == 6 && nf_run_st->sum == 31.0 &&
     nf_run_st->min == -0.0 && nf_run_st->max == 16.0);
-  free(nf_run_st); free(nf_a); free(nf_b);
+  meos_free(nf_run_st); meos_free(nf_a); meos_free(nf_b);
 
   /* Reclassifying maps the values of a band onto the classes an expression
    * names. The band holds 10, 30, 40, 50, 60, 70, 80 and 90 outside its
@@ -1469,7 +1469,7 @@ int main(void)
   assert(rcst->sum == 3.0 * 1.0 + 4.0 * 2.0);
   assert(rcst->min == 1.0);
   assert(rcst->max == 2.0);
-  free(rcst);
+  meos_free(rcst);
 
   /* The grid and the reference system are those of the subject: only the
    * values of the band move */
@@ -1491,7 +1491,7 @@ int main(void)
     rc_str);
   assert(tfloat_start_value(rc_val) == 1.0);
   assert(tfloat_end_value(rc_val) == 2.0);
-  free(rc_str); free(rc_val); free(traj_rc); free(rc);
+  meos_free(rc_str); meos_free(rc_val); meos_free(traj_rc); meos_free(rc);
 
   /* A CLOSING BRACKET IS WHAT INCLUDES THE HIGH BOUND, and writing one brings
    * the value the plain form dropped back in: [50-100] takes 50, so every one
@@ -1509,7 +1509,7 @@ int main(void)
     rbst->count, rbst->sum);
   assert(rbst->count == 8);
   assert(rbst->sum == 3.0 * 1.0 + 5.0 * 2.0);
-  free(rbst);
+  meos_free(rbst);
   Temporal *traj_50 = tgeompoint_in("SRID=4326;{POINT(1.5 1.5)@2001-01-01}");
   assert(traj_50 != NULL);
   Temporal *v50 = raster_value(traj_50, rb, 1, true, "nearest");
@@ -1517,7 +1517,7 @@ int main(void)
   printf("raster_reclass(\"[0-50):1, [50-100]:2\") at the 50 pixel: %f\n",
     tfloat_start_value(v50));
   assert(tfloat_start_value(v50) == 2.0);
-  free(v50); free(traj_50);
+  meos_free(v50); meos_free(traj_50);
 
   /* Its neighbour holding 40 stands inside [0-50) and takes class 1, which is
    * what says the first range is read at all rather than everything falling
@@ -1527,7 +1527,7 @@ int main(void)
   Temporal *v40 = raster_value(traj_40, rb, 1, true, "nearest");
   assert(v40 != NULL);
   assert(tfloat_start_value(v40) == 1.0);
-  free(v40); free(traj_40); free(rb);
+  meos_free(v40); meos_free(traj_40); meos_free(rb);
 
   /* A RANGE OF NEGATIVE BOUNDS PARSES, which is the case the splitting turns
    * on: -9999--1 states two bounds, not four empty pieces. Counting the nodata
@@ -1546,7 +1546,7 @@ int main(void)
   assert(rnst->sum == 7.0 + 8.0 * 8.0);
   assert(rnst->min == 7.0);
   assert(rnst->max == 8.0);
-  free(rnst); free(rn);
+  meos_free(rnst); meos_free(rn);
 
   /* A malformed expression raises rather than answering the subject unchanged,
    * which is what PostGIS does: a mapping needs its colon, a range needs
@@ -1595,7 +1595,7 @@ int main(void)
   assert(fabs(ndvist->sum - 0.1) < 1e-12);
   assert(ndvist->min == -1.0);
   assert(ndvist->max == 1.0);
-  free(ndvist); free(ndvi_pixtype); free(ndvi);
+  meos_free(ndvist); meos_free(ndvi_pixtype); meos_free(ndvi);
 
   /* The difference keeps its sign and the product its magnitude, which an
    * unsigned 16-bit band would clamp to 0 and to 65535: nir - red runs from
@@ -1606,14 +1606,14 @@ int main(void)
     diffst->max);
   assert(diffst->min == -2000.0);
   assert(diffst->max == 65535.0);
-  free(diffst);
+  meos_free(diffst);
   Raster *nir_times_red = mul_raster_raster(nir, red);
   assert(nir_times_red != NULL);
   BandStats *mulst = raster_summary_stats(nir_times_red, 1, true);
   assert(mulst != NULL);
   printf("mul_raster_raster(nir, red): max %g\n", mulst->max);
   assert(mulst->max == 12000000.0);
-  free(mulst); free(nir_times_red); free(nir_minus_red); free(nir_plus_red);
+  meos_free(mulst); meos_free(nir_times_red); meos_free(nir_minus_red); meos_free(nir_plus_red);
 
   /* A raster and a number: the band of raster_values holds 10, 30, 40, 50,
    * 60, 70, 80 and 90 outside its nodata pixel, which stays nodata in the
@@ -1633,7 +1633,7 @@ int main(void)
   assert(rvst->sum == 430.0 - 80.0);
   assert(rvst->min == 0.0);
   assert(rvst->max == 80.0);
-  free(rvst); free(rv_sub);
+  meos_free(rvst); meos_free(rv_sub);
 
   /* The number first is the number the operation starts from */
   Raster *rv_fsub = sub_float_raster(100.0, rast_values);
@@ -1646,7 +1646,7 @@ int main(void)
   assert(rvst->sum == 800.0 - 430.0);
   assert(rvst->min == 10.0);
   assert(rvst->max == 90.0);
-  free(rvst); free(rv_fsub);
+  meos_free(rvst); meos_free(rv_fsub);
 
   Raster *rv_add = add_float_raster(1.0, rast_values);
   Raster *rv_mul = mul_raster_float(rast_values, 2.0);
@@ -1666,8 +1666,8 @@ int main(void)
   assert(mulrst->count == 8 && mulrst->sum == 860.0);
   assert(divst->count == 8 && divst->sum == 43.0);
   assert(fdivst->count == 8 && fdivst->min == 4.0 && fdivst->max == 36.0);
-  free(addst); free(mulrst); free(divst); free(fdivst);
-  free(rv_add); free(rv_mul); free(rv_div); free(rv_fdiv);
+  meos_free(addst); meos_free(mulrst); meos_free(divst); meos_free(fdivst);
+  meos_free(rv_add); meos_free(rv_mul); meos_free(rv_div); meos_free(rv_fdiv);
 
   /* Two rasters: a pixel nodata in either operand is nodata in the result */
   Raster *rv_twice = add_raster_raster(rast_values, rast_values);
@@ -1678,7 +1678,7 @@ int main(void)
     twicest->count, twicest->sum);
   assert(twicest->count == 8);
   assert(twicest->sum == 860.0);
-  free(twicest); free(rv_twice);
+  meos_free(twicest); meos_free(rv_twice);
 
   /* A division by zero is an error, as it is for a temporal number, whether
    * the divisor is a number or a pixel: the raster minus itself is a band of
@@ -1699,7 +1699,7 @@ int main(void)
   Raster *zeros_div = div_raster_float(zeros, 2.0);
   assert(zeros_div != NULL);
   assert(meos_errno() == 0);
-  free(zeros_div); free(zeros);
+  meos_free(zeros_div); meos_free(zeros);
 
   /* Two rasters are operated over the pixels they share, as two temporal
    * numbers are over the time they share: the grid one pixel to the east
@@ -1724,7 +1724,7 @@ int main(void)
   assert(raster_srid(shared) == 4326);
   assert(sharedst->count == 5);
   assert(sharedst->sum == 30.0 + 50.0 + 60.0 + 80.0 + 90.0 + 5.0);
-  free(sharedst); free(shared); free(east1);
+  meos_free(sharedst); meos_free(shared); meos_free(east1);
 
   /* Rasters sharing no pixel have no result, and no error */
   Raster *east10 = raster_from_hexwkb(raster_east10);
@@ -1732,7 +1732,7 @@ int main(void)
   meos_errno_reset();
   assert(add_raster_raster(rast_values, east10) == NULL);
   assert(meos_errno() == 0);
-  free(east10);
+  meos_free(east10);
 
   /* Rasters on different grids, in different reference systems, or with
    * different numbers of bands are not operated */
@@ -1768,8 +1768,8 @@ int main(void)
   char *band2_pixtype = raster_band_pixel_type(two_twice, 2, &size_out);
   assert(band2_pixtype != NULL);
   assert(strcmp(band2_pixtype, "float64") == 0);
-  free(band2_pixtype); free(two_twice);
-  free(easthalf); free(rast_3857); free(two_bands);
+  meos_free(band2_pixtype); meos_free(two_twice);
+  meos_free(easthalf); meos_free(rast_3857); meos_free(two_bands);
 
   /* A null argument is rejected rather than dereferenced */
   meos_errno_reset();
@@ -1778,7 +1778,7 @@ int main(void)
   assert(add_raster_float(NULL, 1.0) == NULL);
   assert(add_float_raster(1.0, NULL) == NULL);
   assert(meos_errno() != 0);
-  free(nir); free(red);
+  meos_free(nir); meos_free(red);
 
   /* The terrain functions read each pixel with its eight neighbours. The
    * elevations of raster_dem are 10, 20, 30, 40 / 15, 25, nodata, 45 / 20,
@@ -1806,7 +1806,7 @@ int main(void)
   assert(tnodata == -9999.0);
   char *tpixtype = raster_band_pixel_type(slope_deg, 1, &size_out);
   assert(strcmp(tpixtype, "float64") == 0);
-  free(tpixtype); free(terst); free(slope_deg);
+  meos_free(tpixtype); meos_free(terst); meos_free(slope_deg);
 
   Raster *slope_per = raster_slope(dem, 1, NULL, "64BF", "percent", 1.0, false);
   assert(slope_per != NULL);
@@ -1815,7 +1815,7 @@ int main(void)
     terst->max);
   assert(fabs(terst->sum - 9708.753762847418) < 1e-9);
   assert(fabs(terst->max - 1093.3034802834939) < 1e-9);
-  free(terst); free(slope_per);
+  meos_free(terst); meos_free(slope_per);
 
   /* The scale divides the gradient, as PostGIS's does */
   Raster *slope_scale = raster_slope(dem, 1, NULL, "64BF", "DEG", 2.0, false);
@@ -1823,7 +1823,7 @@ int main(void)
   terst = raster_summary_stats(slope_scale, 1, true);
   printf("raster_slope(dem, DEG, scale 2): sum %.6f\n", terst->sum);
   assert(fabs(terst->sum - 1057.240068859269) < 1e-9);
-  free(terst); free(slope_scale);
+  meos_free(terst); meos_free(slope_scale);
 
   /* Interpolating the nodata pixel first gives it the mean of its eight
    * neighbours weighted by the inverse of their distances, 35, so every pixel
@@ -1837,7 +1837,7 @@ int main(void)
   assert(terst->count == 16);
   assert(fabs(terst->sum - 1298.4430188481429) < 1e-9);
   assert(fabs(terst->max - 84.88891030471129) < 1e-9);
-  free(terst); free(slope_interp);
+  meos_free(terst); meos_free(slope_interp);
 
   Raster *tri = raster_tri(dem, 1, NULL, "64BF", false);
   Raster *tpi = raster_tpi(dem, 1, NULL, "64BF", false);
@@ -1861,8 +1861,8 @@ int main(void)
   assert(triistat->count == 16 && triistat->sum == 90.0);
   assert(triistat->max == 8.75);
   assert(tpiistat->count == 16 && fabs(tpiistat->sum) < 1e-12);
-  free(tristat); free(tpistat); free(triistat); free(tpiistat);
-  free(tri); free(tpi); free(tri_interp); free(tpi_interp);
+  meos_free(tristat); meos_free(tpistat); meos_free(triistat); meos_free(tpiistat);
+  meos_free(tri); meos_free(tpi); meos_free(tri_interp); meos_free(tpi_interp);
 
   /* A custom extent decides the grid of the result: the 2x2 square from
    * (1, 3) reads the four pixels it covers, the nodata one among them */
@@ -1884,7 +1884,7 @@ int main(void)
   assert(terst->count == 3);
   assert(fabs(terst->sum - (83.66949059883729 + 84.77393068530789 +
     84.6508249017144)) < 1e-9);
-  free(terst); free(slope_square); free(square);
+  meos_free(terst); meos_free(slope_square); meos_free(square);
 
   /* A plane rising by 1 for each pixel to the east has a gradient of 1: 45
    * degrees, 100 percent, and pi/4 radians, where PostGIS 3.6.4 answers 45,
@@ -1902,7 +1902,7 @@ int main(void)
     radst->max, degst->max);
   assert(fabs(radst->max - M_PI / 4.0) < 1e-12);
   assert(fabs(degst->max - 45.0) < 1e-12);
-  free(radst); free(degst); free(plane_rad); free(plane_deg);
+  meos_free(radst); meos_free(degst); meos_free(plane_rad); meos_free(plane_deg);
 
   /* Units, a pixel type or a band the raster does not have, a zero scale, a
    * custom extent on another grid and a null argument are refused */
@@ -1948,20 +1948,19 @@ int main(void)
     assert(fabs(mast->sum - focal[i].sum) < 1e-9);
     assert(fabs(mast->min - focal[i].min) < 1e-12);
     assert(fabs(mast->max - focal[i].max) < 1e-12);
-    free(mast); free(ma);
+    meos_free(mast); meos_free(ma);
   }
 
-  /* A neighbourhood whose distance is zero along one axis only is the pixel
-   * alone, as for PostGIS, which reads it through the same iterator: the sum
-   * of the nodata pixel is 0 */
+  /* A neighbourhood whose distance is zero along X only is a part of the
+   * column of the pixel, whose nodata pixel is skipped */
   Raster *ma_line = raster_map_algebra(dem, 1, "SUM", "64BF", NULL, NULL, 0,
     2);
   assert(ma_line != NULL);
   BandStats *malst = raster_summary_stats(ma_line, 1, true);
   printf("raster_map_algebra(dem, SUM, 0, 2): count %u, sum %g, min %g\n",
     malst->count, malst->sum, malst->min);
-  assert(malst->count == 16 && malst->sum == 485.0 && malst->min == 0.0);
-  free(malst); free(ma_line);
+  assert(malst->count == 16 && malst->sum == 1680.0 && malst->min == 45.0);
+  meos_free(malst); meos_free(ma_line);
 
   /* Over one raster every extent type but CUSTOM is the extent of the
    * raster, and a pixel type left NULL is the one of the band, whose nodata
@@ -1976,7 +1975,7 @@ int main(void)
   printf("raster_map_algebra(dem, MEAN, NULL, union): %s, nodata %g\n",
     mapixtype, manodata);
   assert(strcmp(mapixtype, "float32") == 0 && manodata == -9999.0);
-  free(mapixtype); free(ma_union);
+  meos_free(mapixtype); meos_free(ma_union);
 
   /* A band stating no nodata value lends its minimum value to the result,
    * the least 32BF number, as for PostGIS */
@@ -1989,7 +1988,7 @@ int main(void)
     mapst->count, mapst->sum, manodata);
   assert(mapst->count == 9 && mapst->sum == 15.0);
   assert(manodata == -3.4028234663852886e+38);
-  free(mapst); free(ma_plane);
+  meos_free(mapst); meos_free(ma_plane);
 
   /* A custom extent decides the grid of the result */
   Raster *ma_square = raster_from_hexwkb(raster_dem_square);
@@ -2005,7 +2004,7 @@ int main(void)
   assert(raster_upper_left_x(ma_custom) == 1.0);
   assert(raster_upper_left_y(ma_custom) == 3.0);
   assert(macst->count == 4 && macst->sum == 1030.0);
-  free(macst); free(ma_custom);
+  meos_free(macst); meos_free(ma_custom);
 
   /* A statistic, an extent type, a pixel type or a band the raster does not
    * have, a negative distance, CUSTOM without an extent, a custom extent on
@@ -2027,8 +2026,8 @@ int main(void)
     NULL);
   assert(raster_map_algebra(dem, 1, NULL, "64BF", NULL, NULL, 1, 1) == NULL);
   assert(meos_errno() != 0);
-  free(ma_square);
-  free(plane); free(dem);
+  meos_free(ma_square);
+  meos_free(plane); meos_free(dem);
 
   /* The histogram of a band: raster_counts holds 1.24, 1.26, nodata / 2, 2,
    * 2 / 3, 1.24, 2 in a 32BF band, so its values are the float images of
@@ -2060,7 +2059,7 @@ int main(void)
     vcsum += vc[i].percent;
   }
   assert(vcsum == 1.0);
-  free(vc);
+  meos_free(vc);
 
   /* The nodata pixel is a value where nodata is not excluded */
   vc = raster_value_count(counts, 1, false, NULL, 0, 0.0, &nvc);
@@ -2070,7 +2069,7 @@ int main(void)
     if (vc[i].value == -9999.0)
       nodata_row = (vc[i].count == 1);
   assert(nodata_row);
-  free(vc);
+  meos_free(vc);
 
   /* Rounded to tenths, 1.24 and 1.26 are 1.2 and 1.3 */
   vc = raster_value_count(counts, 1, true, NULL, 0, 0.1, &nvc);
@@ -2084,7 +2083,7 @@ int main(void)
     if (fabs(vc[i].value - 1.3) < 1e-9)
       tenths = (vc[i].count == 1);
   assert(tenths);
-  free(vc);
+  meos_free(vc);
 
   /* Search values answer one row each, in their order, a value no pixel
    * holds counting 0 */
@@ -2096,7 +2095,7 @@ int main(void)
     vc[1].percent);
   assert(vc[0].value == 2.0 && vc[0].count == 4 && vc[0].percent == 0.5);
   assert(vc[1].value == 7.0 && vc[1].count == 0 && vc[1].percent == 0.0);
-  free(vc);
+  meos_free(vc);
 
   /* A band stating that every pixel is nodata answers no row where nodata is
    * excluded, and the nodata value over every pixel otherwise */
@@ -2111,7 +2110,7 @@ int main(void)
   printf("raster_value_count(all nodata, nodata kept): (%g, %u, %g)\n",
     vc[0].value, vc[0].count, vc[0].percent);
   assert(vc[0].value == -9999.0 && vc[0].count == 4 && vc[0].percent == 1.0);
-  free(vc); free(allnodata);
+  meos_free(vc); meos_free(allnodata);
 
   /* A band the raster does not have, search values left unstated and a null
    * argument are refused */
@@ -2121,7 +2120,7 @@ int main(void)
   assert(raster_value_count(NULL, 1, true, NULL, 0, 0.0, &nvc) == NULL);
   assert(raster_value_count(counts, 1, true, NULL, 0, 0.0, NULL) == NULL);
   assert(meos_errno() != 0);
-  free(counts);
+  meos_free(counts);
 
   /* Two rasters lie on the same grid where one is a whole number of pixels
    * away from the other, as PostGIS's ST_SameAlignment answers for the grid
@@ -2144,7 +2143,7 @@ int main(void)
   assert(strcmp(al_reason, "The rasters are aligned") == 0);
   assert(strcmp(al_reason2,
     "The rasters (pixel corner coordinates) are not aligned") == 0);
-  free(al_reason); free(al_reason2);
+  meos_free(al_reason); meos_free(al_reason2);
 
   /* Two reference systems raise, where PostGIS answers false */
   meos_errno_reset();
@@ -2171,7 +2170,7 @@ int main(void)
     al_size);
   assert(al_copy != NULL && al_copy->aligned);
   assert(raster_same_alignment(al_copy->grid, al_base));
-  free(al_bytes);
+  meos_free(al_bytes);
 
   /* A misaligned raster makes the state false, and combining it with an
    * aligned state keeps it false */
@@ -2200,7 +2199,7 @@ int main(void)
   assert(rasteralignstate_serialize(NULL, &al_size) == NULL);
   assert(rasteralignstate_deserialize(NULL, 4) == NULL);
   assert(meos_errno() != 0);
-  free(al_base); free(al_east1); free(al_easthalf); free(al_3857);
+  meos_free(al_base); meos_free(al_east1); meos_free(al_easthalf); meos_free(al_3857);
 
   /* The pixels of a band as points and its values: every row below is the
    * one PostGIS 3.6.4 answers for ST_PixelAsPoints and ST_DumpValues over the
@@ -2217,7 +2216,7 @@ int main(void)
     char *pxwkt = geo_as_text(pxarr[i].geom, 0, &size_out);
     printf(" (%s, %g, %d, %d)", pxwkt, pxarr[i].value, pxarr[i].x,
       pxarr[i].y);
-    free(pxwkt);
+    meos_free(pxwkt);
   }
   printf("\n");
   assert(npx == 5);
@@ -2247,10 +2246,10 @@ int main(void)
   printf("\n");
   assert(pxnodata[1] && ! pxnodata[0] && pxvals[0] == 1.5 &&
     pxvals[5] == 6.0);
-  free(pxvals); free(pxnodata);
+  meos_free(pxvals); meos_free(pxnodata);
   pxvals = raster_dump_values(px, 1, false, &pxnodata, &npx);
   assert(npx == 6 && ! pxnodata[1] && pxvals[1] == -9999.0);
-  free(pxvals); free(pxnodata);
+  meos_free(pxvals); meos_free(pxnodata);
 
   /* A band the raster does not have and a null argument are refused */
   meos_errno_reset();
@@ -2259,7 +2258,7 @@ int main(void)
   assert(raster_pixel_as_points(NULL, 1, true, &npx) == NULL);
   assert(raster_dump_values(px, 1, true, NULL, &npx) == NULL);
   assert(meos_errno() != 0);
-  free(px);
+  meos_free(px);
 
   /* The union of three tiles by each pixel operation: every row below is
    * the one PostGIS 3.6.4 answers for ST_Union over the same tiles, its
@@ -2326,10 +2325,10 @@ int main(void)
       un_st1->max == unions[i].max1);
     assert(un_st2->count == unions[i].count2 &&
       un_st2->sum == unions[i].sum2);
-    free(un_st1); free(un_st2); free(un_hex); free(un_hex2);
-    free(un_bytes); free(raster_union_finalfn(un_rest));
-    free(raster_union_finalfn(un_copy)); free(un);
-    free(un_combined);
+    meos_free(un_st1); meos_free(un_st2); meos_free(un_hex); meos_free(un_hex2);
+    meos_free(un_bytes); meos_free(raster_union_finalfn(un_rest));
+    meos_free(raster_union_finalfn(un_copy)); meos_free(un);
+    meos_free(un_combined);
   }
 
   /* A NULL raster leaves the state as it is, and no raster unites into
@@ -2359,9 +2358,9 @@ int main(void)
   assert(rasterunionstate_serialize(NULL, &al_size) == NULL);
   assert(rasterunionstate_deserialize(NULL, 4) == NULL);
   assert(meos_errno() != 0);
-  free(raster_union_finalfn(un_bad)); free(raster_union_finalfn(un_a));
-  free(raster_union_finalfn(un_b));
-  free(un_other);
+  meos_free(raster_union_finalfn(un_bad)); meos_free(raster_union_finalfn(un_a));
+  meos_free(raster_union_finalfn(un_b));
+  meos_free(un_other);
 
   /* The statistics of the tiles of the union, by band and with nodata left
    * out or counted: every row below is the one PostGIS 3.6.4 answers for
@@ -2417,8 +2416,8 @@ int main(void)
       st_combined->mean == st->mean && st_combined->min == st->min &&
       st_combined->max == st->max &&
       fabs(st_combined->stddev - st->stddev) < 1e-12);
-    free(st); free(st_combined); free(st_bytes); free(st_rest);
-    free(st_copy);
+    meos_free(st); meos_free(st_combined); meos_free(st_bytes); meos_free(st_rest);
+    meos_free(st_copy);
   }
 
   /* A NULL raster leaves the state as it is and no raster summarizes into
@@ -2431,7 +2430,7 @@ int main(void)
   BandStats *st_none = raster_summary_stats_finalfn(
     raster_summary_stats_transfn(NULL, st_nodata, 1, true));
   assert(st_none != NULL && st_none->count == 0);
-  free(st_none);
+  meos_free(st_none);
   assert(meos_errno() == 0);
 
   /* A band below 1, a band a raster lacks, the states of two different
@@ -2451,8 +2450,8 @@ int main(void)
   uint8_t st_short[4] = {1, 0, 0, 0};
   assert(rasterstatsstate_deserialize(st_short, 4) == NULL);
   assert(meos_errno() != 0);
-  free(st_a); free(st_b); free(st_nodata);
-  free(un_tiles[0]); free(un_tiles[1]); free(un_tiles[2]);
+  meos_free(st_a); meos_free(st_b); meos_free(st_nodata);
+  meos_free(un_tiles[0]); meos_free(un_tiles[1]); meos_free(un_tiles[2]);
 
   /* A raster is built from its pixels and its georeferencing: the pixels of
    * each band of the raster PostGIS wrote, read as bytes and given back with
@@ -2474,7 +2473,7 @@ int main(void)
     raster_upper_left_x(pb), raster_upper_left_y(pb), raster_scale_x(pb),
     raster_scale_y(pb), raster_skew_x(pb), raster_skew_y(pb), raster_srid(pb),
     pb_type, pb_nodata, true, pb_band1, pb_size1);
-  free(pb_type);
+  meos_free(pb_type);
   assert(pb_one != NULL && raster_num_bands(pb_one) == 1);
   Raster *pb_two = raster_add_band_raster(pb_one, pb, 2, 0);
   size_t pb_hex_size;
@@ -2482,7 +2481,7 @@ int main(void)
   char *pb_hex = raster_as_hexwkb(pb_two, WKB_NDR, &pb_hex_size);
   printf("raster_make(raster_band_pixels(pixels)): %s\n", pb_hex);
   assert(strcmp(pb_hex, pb_expected) == 0);
-  free(pb_hex);
+  meos_free(pb_hex);
 
   Raster *pb_empty = raster_make_empty(3, 2, 10.0, 20.0, 2.0, -1.0, 0.0, 0.0,
     3857);
@@ -2497,14 +2496,14 @@ int main(void)
   printf("raster_add_band(raster_set_values(...)): %s\n", pb_hex);
   assert(strcmp(pb_hex, pb_expected) == 0);
   assert(meos_errno() == 0);
-  free(pb_hex); free(pb_expected);
+  meos_free(pb_hex); meos_free(pb_expected);
 
   /* A band put first, a value left as it is and the nodata pixels kept */
   Raster *pb_first = raster_add_band(pb_built, 1, "16BSI", -3.0, 0.0, false);
   assert(raster_num_bands(pb_first) == 3);
   pb_type = raster_band_pixel_type(pb_first, 1, &size_out);
   assert(strcmp(pb_type, "int16") == 0);
-  free(pb_type);
+  meos_free(pb_type);
   bool pb_noset[2] = {true, false};
   double pb_two_values[2] = {8.0, 9.0};
   Raster *pb_kept = raster_set_values(pb_built, 1, 1, 1, 2, 1, pb_two_values,
@@ -2514,7 +2513,7 @@ int main(void)
   double *pb_dump = raster_dump_values(pb_kept, 1, true, &pb_dumpnodata,
     &pb_count);
   assert(pb_count == 6 && pb_dump[0] == 1.5 && pb_dumpnodata[1]);
-  free(pb_dump); free(pb_dumpnodata);
+  meos_free(pb_dump); meos_free(pb_dumpnodata);
   assert(meos_errno() == 0);
 
   /* The flags not to set are a block of their own read over the block of the
@@ -2528,7 +2527,7 @@ int main(void)
   pb_dump = raster_dump_values(pb_fewer, 1, true, &pb_dumpnodata, &pb_count);
   assert(pb_count == 6 && pb_dump[0] == 1.5 && pb_dump[1] == 12.0 &&
     pb_dump[2] == 13.0 && pb_dump[3] == 14.0 && pb_dump[5] == 16.0);
-  free(pb_dump); free(pb_dumpnodata);
+  meos_free(pb_dump); meos_free(pb_dumpnodata);
   double pb_four[4] = {21.0, 22.0, 23.0, 24.0};
   bool pb_more_flags[6] = {false, false, false, true, true, true};
   Raster *pb_more = raster_set_values(pb_built, 1, 1, 1, 2, 2, pb_four,
@@ -2536,9 +2535,9 @@ int main(void)
   pb_dump = raster_dump_values(pb_more, 1, true, &pb_dumpnodata, &pb_count);
   assert(pb_count == 6 && pb_dump[0] == 21.0 && pb_dump[1] == 22.0 &&
     pb_dump[3] == 4.0 && pb_dump[4] == 5.0);
-  free(pb_dump); free(pb_dumpnodata);
+  meos_free(pb_dump); meos_free(pb_dumpnodata);
   assert(meos_errno() == 0);
-  free(pb_fewer); free(pb_more);
+  meos_free(pb_fewer); meos_free(pb_more);
 
   /* Bytes of another size, a pixel beyond its type, a pixel type no raster
    * band has, a band out of place, a block of another size and a band the
@@ -2564,11 +2563,11 @@ int main(void)
   assert(raster_band_pixels(pb, 3, &pb_size1) == NULL && pb_size1 == 0);
   assert(raster_band_pixels(NULL, 1, &pb_size1) == NULL);
   assert(meos_errno() != 0);
-  free(pb); free(pb_band1); free(pb_band2); free(pb_one); free(pb_two);
-  free(pb_empty); free(pb_b1); free(pb_set); free(pb_built); free(pb_first);
-  free(pb_kept); free(pb_square);
+  meos_free(pb); meos_free(pb_band1); meos_free(pb_band2); meos_free(pb_one); meos_free(pb_two);
+  meos_free(pb_empty); meos_free(pb_b1); meos_free(pb_set); meos_free(pb_built); meos_free(pb_first);
+  meos_free(pb_kept); meos_free(pb_square);
 
-  free(vspan); free(traj_3857); free(traj_values); free(rast_values);
+  meos_free(vspan); meos_free(traj_3857); meos_free(traj_values); meos_free(rast_values);
 
   /* The equality of rasters is that of their serialized bytes: a raster equals
    * itself, its copy and the raster its WKB is read back into, with the same
@@ -2596,7 +2595,7 @@ int main(void)
     assert(raster_hash_extended(eq_rasts[i], 1) ==
       raster_hash_extended(back, 1));
     printf("raster_hash(#%d): %u\n", i + 1, raster_hash(eq_rasts[i]));
-    free(copy); free(eq_wkb); free(back);
+    meos_free(copy); meos_free(eq_wkb); meos_free(back);
   }
   for (int i = 0; i < NEQ; i++)
     for (int j = 0; j < NEQ; j++)
@@ -2608,7 +2607,7 @@ int main(void)
   meos_errno_reset();
   assert(raster_hash(NULL) == UINT32_MAX && meos_errno() != 0);
   for (int i = 0; i < NEQ; i++)
-    free(eq_rasts[i]);
+    meos_free(eq_rasts[i]);
 
   meos_finalize();
   printf("raster_test: all assertions passed\n");

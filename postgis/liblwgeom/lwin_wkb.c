@@ -186,6 +186,7 @@ static void lwtype_from_wkb_state(wkb_parse_state *s, uint32_t wkb_type)
 	/* Catch strange Oracle WKB type numbers */
 	if ( wkb_type >= 4000 ) {
 		lwerror("Unknown WKB type (%d)!", wkb_type);
+		s->error = LW_TRUE; /* MEOS */
 		return;
 	}
 
@@ -268,7 +269,8 @@ static void lwtype_from_wkb_state(wkb_parse_state *s, uint32_t wkb_type)
 
 		default: /* Error! */
 			lwerror("Unknown WKB type (%d)! Full WKB type number was (%d).", wkb_simple_type, wkb_type);
-			break;
+			s->error = LW_TRUE; /* MEOS */
+			return; /* MEOS */
 	}
 
 	LWDEBUGF(4,"Got lwtype %s (%u)", lwtype_name(s->lwtype), s->lwtype);
@@ -796,6 +798,8 @@ LWGEOM* lwgeom_from_wkb_state(wkb_parse_state *s)
 		return NULL;
 	LWDEBUGF(4,"Got WKB type number: 0x%X", wkb_type);
 	lwtype_from_wkb_state(s, wkb_type);
+	if (s->error) /* MEOS */
+		return NULL;
 
 	/* Read the SRID, if necessary */
 	if( s->has_srid )

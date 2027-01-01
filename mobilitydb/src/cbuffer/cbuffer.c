@@ -504,6 +504,7 @@ PG_FUNCTION_INFO_V1(Cbufferarr_round);
  * @brief Return an array of circular buffers with the precision of the values
  * set to a number of decimal places
  * @sqlfn round()
+ * @altsqlfn cbufferRound()
  */
 Datum
 Cbufferarr_round(PG_FUNCTION_ARGS)

@@ -9,12 +9,10 @@ set(UTILS_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/date.c
   ${CMAKE_CURRENT_SOURCE_DIR}/datetime.c
   ${CMAKE_CURRENT_SOURCE_DIR}/float.c
-  # ${CMAKE_CURRENT_SOURCE_DIR}/format_type.c
   ${CMAKE_CURRENT_SOURCE_DIR}/formatting.c
   ${CMAKE_CURRENT_SOURCE_DIR}/int.c
   ${CMAKE_CURRENT_SOURCE_DIR}/int8.c
   ${CMAKE_CURRENT_SOURCE_DIR}/numeric.c
-  # ${CMAKE_CURRENT_SOURCE_DIR}/levenshtein.c
   ${CMAKE_CURRENT_SOURCE_DIR}/pg_locale.c
   ${CMAKE_CURRENT_SOURCE_DIR}/pg_locale_builtin.c
   ${CMAKE_CURRENT_SOURCE_DIR}/pg_locale_icu.c

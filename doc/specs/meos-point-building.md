@@ -75,6 +75,14 @@ would accept:
 - A route of the ways file a temporal network point reads is refused unless
   it is a line, without Z or M, with finite coordinates, in the SRID of the
   network, which is the SRID of the first route read (`ensure_valid_route`).
+- A geometry or geography with an M is refused as the value of a temporal
+  geometry, geography or point: the time belongs to the temporal value, and it
+  is the M of the geometry a temporal value converts to. The one test is that
+  of `tinstant_make` (`ensure_valid_tinstant_value`), so the readers of text
+  and of Well-Known Binary and every constructor raise the same error, `The
+  geometry cannot have M dimension`. A set, which has no time, accepts an M.
+  The distances, the relationships and the restriction to a geometry read the
+  geometry they are given without its M.
 - A coordinate an operation computes beyond the largest double raises
   `value out of range: overflow` and fails the whole call: no instant is
   stored as NULL and none is skipped

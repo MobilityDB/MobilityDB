@@ -327,7 +327,8 @@ Temporal_extent_transfn(PG_FUNCTION_ARGS)
    * expanded in a copy */
   if (s && ! AggCheckCallContext(fcinfo, NULL))
     s = span_copy(s);
-  Temporal *temp = PG_ARGISNULL(1) ? NULL : PG_GETARG_TEMPORAL_P(1);
+  Temporal *temp = PG_ARGISNULL(1) ? NULL :
+    temporal_slice(PG_GETARG_DATUM(1));
   Span *result = temporal_extent_transfn(s, temp);
   PG_FREE_IF_COPY(temp, 1);
   if (! result)
@@ -353,7 +354,8 @@ Tnumber_extent_transfn(PG_FUNCTION_ARGS)
    * expanded in a copy */
   if (box && ! AggCheckCallContext(fcinfo, NULL))
     box = tbox_copy(box);
-  Temporal *temp = PG_ARGISNULL(1) ? NULL : PG_GETARG_TEMPORAL_P(1);
+  Temporal *temp = PG_ARGISNULL(1) ? NULL :
+    temporal_slice(PG_GETARG_DATUM(1));
   TBox *result = tnumber_extent_transfn(box, temp);
   PG_FREE_IF_COPY(temp, 1);
   if (! result)
@@ -697,6 +699,9 @@ Tnumber_tavg_finalfn(PG_FUNCTION_ARGS)
   if (! state)
     PG_RETURN_NULL();
 
+  /* #skiplist_values takes the aggregation context from #fetch_fcinfo, and
+   * another function may have stored its own since the last transition */
+  store_fcinfo(fcinfo);
   /* See the note in Temporal_tagg_finalfn on the copy of the state */
   Temporal *result = tnumber_tavg_finalfn(skiplist_copy(state));
   if (! result)

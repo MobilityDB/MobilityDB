@@ -72,7 +72,7 @@ check(const char *name, text_in_fn in, const char *text)
   assert(str1 && str2 && strcmp(str1, str2) == 0);
   assert(size == strlen(str2) + 1);
   assert(meos_errno() == 0);
-  free(s); free(back); free(str1); free(str2);
+  meos_free(s); meos_free(back); meos_free(str1); meos_free(str2);
 
   char *res = set_out(NULL, 0, &size);
   printf("set_out(NULL): %s, errno %d\n", res ? "a value" : "NULL",

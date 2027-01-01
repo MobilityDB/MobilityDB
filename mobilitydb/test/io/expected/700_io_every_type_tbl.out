@@ -447,6 +447,48 @@ SELECT asText(tcbuffer 'Interp=Step;{[Cbuffer(Point(1 1), 0.123456789)@2001-01-0
  Interp=Step;{[Cbuffer(POINT(1 1),0.123457)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(1 1),0.523457)@Tue Jan 02 00:00:00 2001 PST, Cbuffer(POINT(1 1),0.123457)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(2 2),0.723457)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(2 2),0.723457)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
+SELECT asText(tcbuffer(tgeompoint '[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02)',
+  tfloat '[1@2001-01-01, 2@2001-01-02)'));
+                                                  astext                                                  
+----------------------------------------------------------------------------------------------------------
+ [Cbuffer(POINT(1 1),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),2)@Tue Jan 02 00:00:00 2001 PST)
+(1 row)
+
+SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                                                                                   astext                                                                                                                                   
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),1)@Wed Jan 03 00:00:00 2001 PST), [Cbuffer(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST, Cbuffer(POINT(4 4),2)@Fri Jan 05 00:00:00 2001 PST), [Cbuffer(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+                                                   astext                                                   
+------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(4 4),1)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tcbuffer(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+                                                                                                                                                             astext                                                                                                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST), [Cbuffer(POINT(1 1),2)@Tue Jan 02 00:00:00 2001 PST, Cbuffer(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(4 4),2)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(6 6),2)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tcbuffer(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                                  astext                                                                                  
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;[Cbuffer(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(0 0),2)@Wed Jan 03 00:00:00 2001 PST, Cbuffer(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(atTime(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
+                       astext                       
+----------------------------------------------------
+ Cbuffer(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST
+(1 row)
+
 SELECT asText(tcbufferFromBinary(asBinary(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01')));
                         astext                        
 ------------------------------------------------------
@@ -2005,9 +2047,9 @@ SELECT asText(deleteTime(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer
 (1 row)
 
 SELECT asText(deleteTime(tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03], [Cbuffer(Point(2 2), 0.6)@2001-01-04, Cbuffer(Point(2 2), 0.6)@2001-01-05]}', tstzspan '[2001-01-01, 2001-01-02]'));
-                                                                                                            astext                                                                                                            
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Cbuffer(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Cbuffer(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                                 astext                                                                                 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01', tstzspanset '{[2001-01-01, 2001-01-02]}'));
@@ -2029,9 +2071,9 @@ SELECT asText(deleteTime(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer
 (1 row)
 
 SELECT asText(deleteTime(tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03], [Cbuffer(Point(2 2), 0.6)@2001-01-04, Cbuffer(Point(2 2), 0.6)@2001-01-05]}', tstzspanset '{[2001-01-01, 2001-01-02]}'));
-                                                                                                            astext                                                                                                            
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Cbuffer(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Cbuffer(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                                 astext                                                                                 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(tprecision(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(4 0),3)@2001-01-01 00:00:04]', interval '2 secs'));
@@ -2073,6 +2115,21 @@ SELECT asEWKT(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01'::tgeogpoint);
  SRID=4326;POINT(1 2)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', 1.5));
+                                                    astext                                                    
+--------------------------------------------------------------------------------------------------------------
+ [Cbuffer(POINT(1 1),2.5)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),3.5)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', -1));
+                                                  astext                                                  
+----------------------------------------------------------------------------------------------------------
+ [Cbuffer(POINT(1 1),0)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),1)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SET enable_seqscan = off;
+RESET enable_seqscan;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from cbuffer/sql/205_tcbuffer_spatialfuncs.sql
 -------------------------------------------------------------------------------
@@ -2245,6 +2302,18 @@ SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Poi
  [6.81025@Mon Jan 01 00:00:00 2001 PST, 2.499091@Thu Jan 04 01:08:19.323438 2001 PST, 2.81025@Fri Jan 05 00:00:00 2001 PST]
 (1 row)
 
+SELECT asText(nearestApproachInstant(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', geometry 'Point(6 0)'));
+                        astext                        
+------------------------------------------------------
+ Cbuffer(POINT(5 0),0.5)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', tcbuffer '{[Cbuffer(Point(50 0),0.5)@2001-01-01, Cbuffer(Point(50 0),0.5)@2001-01-02, Cbuffer(Point(50 0),0.5)@2001-01-03), [Cbuffer(Point(6 0),0.5)@2001-01-03, Cbuffer(Point(6 0),0.5)@2001-01-05]}'));
+                        astext                        
+------------------------------------------------------
+ Cbuffer(POINT(5 0),0.5)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/049_geo_equality.sql
@@ -2311,6 +2380,38 @@ SELECT asEWKB(geometry 'Point(1 2)', 'xdr') = ST_AsEWKB(geometry 'Point(1 2)', '
 
 SELECT asEWKB(geometry 'Point(1 2)', 'big');
 ERROR:  Invalid value for endian flag
+WITH g(id, geom) AS (VALUES
+  (1, geometry 'Point(1 2)'),
+  (2, geometry 'Point Z(1 2 3)'),
+  (3, geometry 'Point M(1 2 4)'),
+  (4, geometry 'Point ZM(1 2 3 4)'),
+  (5, geometry 'SRID=3857;Point Z(1 2 3)'),
+  (6, geometry 'Linestring ZM(1 2 3 4,5 6 7 8)'),
+  (7, geometry 'Polygon Z((0 0 1,4 0 1,4 4 1,0 4 1,0 0 1))'),
+  (8, geometry 'CircularString M(0 0 1,1 1 2,2 0 3)'),
+  (9, geometry 'GeometryCollection Z(Point Z(1 2 3),Linestring Z(0 0 1,1 1 2))'),
+  (10, geometry 'Point Z empty'),
+  (11, geometry 'Tin Z(((0 0 1,1 0 1,0 1 1,0 0 1)))'))
+SELECT
+  count(*) FILTER (WHERE asBinary(geom) IS DISTINCT FROM ST_AsBinary(geom)) AS asbinary,
+  count(*) FILTER (WHERE asBinary(geom, 'XDR') IS DISTINCT FROM ST_AsBinary(geom, 'XDR')) AS asbinaryxdr,
+  count(*) FILTER (WHERE asHexWKB(geom) IS DISTINCT FROM upper(encode(ST_AsBinary(geom), 'hex'))) AS ashexwkb,
+  count(*) FILTER (WHERE asEWKT(geometryFromBinary(asBinary(geom))) IS DISTINCT FROM asEWKT(ST_SetSRID(geom, 0))) AS frombinary,
+  count(*) FILTER (WHERE asEWKT(geometryFromHexWKB(asHexWKB(geom))) IS DISTINCT FROM asEWKT(ST_SetSRID(geom, 0))) AS fromhexwkb
+FROM g;
+ asbinary | asbinaryxdr | ashexwkb | frombinary | fromhexwkb 
+----------+-------------+----------+------------+------------
+        0 |           0 |        0 |          0 |          0
+(1 row)
+
+SELECT asBinary(geography 'Point Z(1 2 3)') = ST_AsBinary(geography 'Point Z(1 2 3)');
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT asMFJSON(tgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))@2001-01-01');
+ERROR:  lwgeom_to_geojson: 'PolyhedralSurface' geometry type not supported
 WITH g(geog) AS (VALUES
   (geography 'Point(4.35 50.85)'),
   (geography 'Linestring(4.35 50.85,2.35 48.85)'),
@@ -2321,7 +2422,7 @@ SELECT
   count(*) FILTER (WHERE asEWKT(geog) IS DISTINCT FROM ST_AsEWKT(geog)) AS asewkt,
   count(*) FILTER (WHERE asEWKB(geog) IS DISTINCT FROM ST_AsEWKB(geog::geometry)) AS asewkb,
   count(*) FILTER (WHERE asGeoJSON(geog) IS DISTINCT FROM ST_AsGeoJSON(geog)) AS asgeojson,
-  count(*) FILTER (WHERE asGeoJSON(geog, 9, 1) IS DISTINCT FROM ST_AsGeoJSON(geog, 9, 1)) AS asgeojson1
+  count(*) FILTER (WHERE asGeoJSON(geog, 9, 1)::jsonb IS DISTINCT FROM ST_AsGeoJSON(geog, 9, 1)::jsonb) AS asgeojson1
 FROM g;
  astext | asewkt | asewkb | asgeojson | asgeojson1 
 --------+--------+--------+-----------+------------
@@ -2827,11 +2928,17 @@ SELECT asText(tgeography '  Point(2 2) @ 2012-01-01 08:00:00  ');
 (1 row)
 
 SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
-                                           tgeography                                            
--------------------------------------------------------------------------------------------------
- 0101000060E6100000000000000000F03F000000000000F03F000000000000F03F@Sun Dec 31 15:00:00 2000 PST
-(1 row)
-
+ERROR:  The geometry cannot have M dimension
+LINE 1: SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
+                          ^
+SELECT tgeometry 'Linestring M(0 0 5,1 1 6)@2001-01-01';
+ERROR:  The geometry cannot have M dimension
+LINE 1: SELECT tgeometry 'Linestring M(0 0 5,1 1 6)@2001-01-01';
+                         ^
+SELECT tgeometry '{Point(0 0)@2001-01-01, Point M(0 0 5)@2001-01-02}';
+ERROR:  The geometry cannot have M dimension
+LINE 1: SELECT tgeometry '{Point(0 0)@2001-01-01, Point M(0 0 5)@200...
+                         ^
 SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
 ERROR:  parse error - invalid geometry
 LINE 1: SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
@@ -3838,6 +3945,18 @@ SELECT asEWKT(tgeometry(NULL, tstzspanset '{[2012-01-01, 2012-01-03]}'));
  asewkt 
 --------
  
+(1 row)
+
+SELECT asEWKT(atGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-02]', geometry 'Linestring M(2 0 5,6 0 9)'));
+                                                 asewkt                                                 
+--------------------------------------------------------------------------------------------------------
+ {[LINESTRING(2 0,6 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(2 0,6 0)@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asEWKT(minusGeometry(tgeometry 'Linestring(0 0,10 0)@2001-01-01', geometry 'Polygon M((2 -1 5,20 -1 6,20 1 7,2 1 8,2 -1 5))'));
+                      asewkt                      
+--------------------------------------------------
+ LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asEWKT(tgeometrySeq(ARRAY[
@@ -6072,9 +6191,9 @@ SELECT asText(deleteTime(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-0
 (1 row)
 
 SELECT asText(deleteTime(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', tstzspan '[2001-01-01,2001-01-02]'));
-                                                                                  astext                                                                                  
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+                                                             astext                                                              
+---------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeography 'Point(1.5 1.5)@2001-01-01', tstzspan '[2001-01-01,2001-01-02]'));
@@ -6096,9 +6215,9 @@ SELECT asText(deleteTime(tgeography '[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@
 (1 row)
 
 SELECT asText(deleteTime(tgeography '{[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}', tstzspan '[2001-01-01,2001-01-02]'));
-                                                                                          astext                                                                                          
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2.5 2.5)@Tue Jan 02 00:00:00 2001 PST, POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                   astext                                                                    
+---------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeometry 'Point(1 1)@2001-01-01', tstzspanset '{[2001-01-01,2001-01-02]}'));
@@ -6120,9 +6239,9 @@ SELECT asText(deleteTime(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-0
 (1 row)
 
 SELECT asText(deleteTime(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', tstzspanset '{[2001-01-01,2001-01-02]}'));
-                                                                                  astext                                                                                  
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+                                                             astext                                                              
+---------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeography 'Point(1.5 1.5)@2001-01-01', tstzspanset '{[2001-01-01,2001-01-02]}'));
@@ -6144,9 +6263,9 @@ SELECT asText(deleteTime(tgeography '[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@
 (1 row)
 
 SELECT asText(deleteTime(tgeography '{[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}', tstzspanset '{[2001-01-01,2001-01-02]}'));
-                                                                                          astext                                                                                          
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2.5 2.5)@Tue Jan 02 00:00:00 2001 PST, POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                   astext                                                                    
+---------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -7522,6 +7641,18 @@ SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-
 ERROR:  The arguments must be of the same dimensionality
 SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', tgeompoint 'SRID=5676;Point(3 3)@2001-01-03'));
 ERROR:  Operation on mixed SRID
+SELECT asText(appendInstant(tgeogpoint '[Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
+                                       astext                                       
+------------------------------------------------------------------------------------
+ [POINT(1 5)@Mon Jan 01 00:00:00 2001 PST, POINT(3 1)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(appendInstant(tgeogpoint '(Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
+                                       astext                                       
+------------------------------------------------------------------------------------
+ (POINT(1 5)@Mon Jan 01 00:00:00 2001 PST, POINT(3 1)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
 SELECT asText(merge(tgeompoint 'Point(1 1)@2001-01-01', tgeompoint 'Point(1 1)@2001-01-02'));
                                        astext                                       
 ------------------------------------------------------------------------------------
@@ -9409,9 +9540,9 @@ SELECT asText(deleteTime(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 (1 row)
 
 SELECT asText(deleteTime(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', tstzspan '[2001-01-01,2001-01-02]'));
-                                                                                  astext                                                                                  
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+                                                             astext                                                              
+---------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeogpoint 'Point(1.5 1.5)@2001-01-01', tstzspan '[2001-01-01,2001-01-02]'));
@@ -9433,9 +9564,9 @@ SELECT asText(deleteTime(tgeogpoint '[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@
 (1 row)
 
 SELECT asText(deleteTime(tgeogpoint '{[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}', tstzspan '[2001-01-01,2001-01-02]'));
-                                                                                          astext                                                                                          
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2.5 2.5)@Tue Jan 02 00:00:00 2001 PST, POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                   astext                                                                    
+---------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeompoint 'Point(1 1)@2001-01-01', tstzspanset '{[2001-01-01,2001-01-02]}'));
@@ -9457,9 +9588,9 @@ SELECT asText(deleteTime(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 (1 row)
 
 SELECT asText(deleteTime(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', tstzspanset '{[2001-01-01,2001-01-02]}'));
-                                                                                  astext                                                                                  
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+                                                             astext                                                              
+---------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeogpoint 'Point(1.5 1.5)@2001-01-01', tstzspanset '{[2001-01-01,2001-01-02]}'));
@@ -9481,9 +9612,9 @@ SELECT asText(deleteTime(tgeogpoint '[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@
 (1 row)
 
 SELECT asText(deleteTime(tgeogpoint '{[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}', tstzspanset '{[2001-01-01,2001-01-02]}'));
-                                                                                          astext                                                                                          
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2.5 2.5)@Tue Jan 02 00:00:00 2001 PST, POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                   astext                                                                    
+---------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02],[Point(3 3)@2001-01-04, Point(4 4)@2001-01-05]}', tstzspan '[2001-01-01, 2001-01-02]'));
@@ -12536,13 +12667,13 @@ SELECT asText(atGeometry(tgeometry '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-
 SELECT asText(atGeometry(tgeometry 'GeometryCollection(MultiPoint((1 1),(3 3)),Triangle((0 0,4 0,2 4,0 0)))@2001-01-01', geometry 'MultiSurface(CurvePolygon(CircularString(0 2,2 4,4 2,2 0,0 2)),((3 3,4 3,4 4,3 4,3 3)))'), 6);
                                                                                                    astext                                                                                                   
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- GEOMETRYCOLLECTION(POINT(3 3),CURVEPOLYGON(COMPOUNDCURVE((3.6 0.8,2 4,0.4 0.8),CIRCULARSTRING(0.4 0.8,1.105573 0.211146,2 0),CIRCULARSTRING(2 0,2.894427 0.211146,3.6 0.8))))@Mon Jan 01 00:00:00 2001 PST
+ GEOMETRYCOLLECTION(POINT(3 3),CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(2 0,2.894427 0.211146,3.6 0.8),(3.6 0.8,2 4,0.4 0.8),CIRCULARSTRING(0.4 0.8,1.105573 0.211146,2 0))))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asText(atGeometry(tgeometry 'GeometryCollection(Linestring(0 2,4 2),MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((3 3,4 3,4 4,3 4,3 3))))@2001-01-01', geometry 'MultiSurface(CurvePolygon(CircularString(0 2,2 4,4 2,2 0,0 2)),((3 3,4 3,4 4,3 4,3 3)))'), 6);
-                                                                                                               astext                                                                                                               
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- GEOMETRYCOLLECTION(LINESTRING(0 2,4 2),CURVEPOLYGON(COMPOUNDCURVE((2 0,2 2,0 2),CIRCULARSTRING(0 2,0.585786 0.585786,2 0))),CURVEPOLYGON(COMPOUNDCURVE((3 3,3.732051 3,4 3,4 4,3 4,3 3.732051,3 3))))@Mon Jan 01 00:00:00 2001 PST
+                                                                                                                  astext                                                                                                                   
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GEOMETRYCOLLECTION(LINESTRING(0 2,4 2),CURVEPOLYGON(COMPOUNDCURVE((3.732051 3,4 3,4 4,3 4,3 3.732051,3 3,3.732051 3))),CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(0 2,0.585786 0.585786,2 0),(2 0,2 2,0 2))))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asText(atGeometry(tgeometry 'GeometryCollection(Triangle((4 7,5 2,7 7,4 7)),MultiPolygon(((0 4,1 4,1 7,0 7,0 4)),((6 0,10 0,10 3,6 3,6 0))))@2001-01-01', geometry 'MultiPolygon(((0 7,1 7,1 9,0 9,0 7)),((3 1,5 1,5 5,3 5,3 1)),((6 1,8 1,8 4,6 4,6 1)))'), 6);
@@ -12653,10 +12784,64 @@ SELECT asText(minusGeometry(tgeometry '{[Point(1 1)@2001-01-01, Point(3 3)@2001-
  {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(3 3)@Tue Jan 02 00:00:00 2001 PST], [POINT(3 3)@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-02]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+                                                 astext                                                 
+--------------------------------------------------------------------------------------------------------
+ {[LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(0 0,2 0)@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02, Linestring(0 0,10 0)@2001-01-03, Linestring(0 5,10 5)@2001-01-04, Linestring(0 5,10 5)@2001-01-05)', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+                                                                                                                              astext                                                                                                                              
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(0 0,2 0)@Tue Jan 02 00:00:00 2001 PST), [LINESTRING(0 0,2 0)@Wed Jan 03 00:00:00 2001 PST, LINESTRING(0 5,10 5)@Thu Jan 04 00:00:00 2001 PST, LINESTRING(0 5,10 5)@Fri Jan 05 00:00:00 2001 PST)}
+(1 row)
+
+SELECT asText(minusGeometry(tgeometry '{[Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02],[Linestring(1 0,10 0)@2001-01-03, Linestring(1 0,10 0)@2001-01-04]}', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+                                                                                                    astext                                                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(0 0,2 0)@Tue Jan 02 00:00:00 2001 PST), [LINESTRING(1 0,2 0)@Wed Jan 03 00:00:00 2001 PST, LINESTRING(1 0,2 0)@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(minusGeometry(tgeometry '[Linestring(1 1,10 1)@2001-01-01, Linestring(1 1,4 1)@2001-01-02, Linestring(2 1,8 1)@2001-01-03]', 'Polygon((0 0,0 5,5 5,5 0,0 0))'));
+                                                                            astext                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[LINESTRING(5 1,10 1)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(5 1,10 1)@Tue Jan 02 00:00:00 2001 PST), [LINESTRING(5 1,8 1)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,8 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+                                                 astext                                                 
+--------------------------------------------------------------------------------------------------------
+ {[LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(1 0,2 0)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(atGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(1 0,10 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+                                                 astext                                                  
+---------------------------------------------------------------------------------------------------------
+ {[LINESTRING(2 0,10 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(2 0,8 0)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(atStbox(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(1 0,10 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', stbox 'STBOX X((2,-1),(20,1))'));
+                                                 astext                                                  
+---------------------------------------------------------------------------------------------------------
+ {[LINESTRING(2 0,10 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(2 0,8 0)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(minusStbox(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,8 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', stbox 'STBOX X((2,-1),(20,1))'));
+                                                                           astext                                                                           
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(0 0,2 0)@Tue Jan 02 00:00:00 2001 PST), [LINESTRING(1 0,2 0)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 5,10 5)@2001-01-01, Linestring(0 6,8 6)@2001-01-02]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+                                                astext                                                 
+-------------------------------------------------------------------------------------------------------
+ [LINESTRING(0 5,10 5)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(0 6,8 6)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
 SELECT asText(minusGeometry(tgeometry 'CurvePolygon(CompoundCurve((2 4,3.6 0.8,4.4 0.8),CircularString(4.4 0.8,4.8 2.8,2 4)))@2001-01-01', geometry 'Triangle((0 0,4 0,2 4,0 0))'), 6);
-                                                            astext                                                             
--------------------------------------------------------------------------------------------------------------------------------
- CURVEPOLYGON(COMPOUNDCURVE((2 4,3.6 0.8,4.4 0.8),CIRCULARSTRING(4.4 0.8,4.498231 3.373673,2 4)))@Mon Jan 01 00:00:00 2001 PST
+                                                       astext                                                        
+---------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(4.4 0.8,4.8 2.8,2 4),(2 4,3.6 0.8,4.4 0.8)))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asText(atStbox(tgeometry 'Point(1 1)@2001-01-01', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
@@ -12753,6 +12938,54 @@ SELECT asText(minusStbox(tgeometry '{Point(1 1)@2001-01-01, Point(5 5)@2001-01-0
  {POINT(5 5)@Tue Jan 02 00:00:00 2001 PST}
 (1 row)
 
+SELECT asText(minusStbox(tgeometry 'Linestring(0 0,10 0)@2001-01-01', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+                      astext                      
+--------------------------------------------------
+ LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(minusStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02, Linestring(3 0,10 0)@2001-01-03}', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+                                                astext                                                 
+-------------------------------------------------------------------------------------------------------
+ {LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(3 0,10 0)@Wed Jan 03 00:00:00 2001 PST}
+(1 row)
+
+SELECT asText(minusStbox(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-03]', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+                                                                                                     astext                                                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(0 0,2 0)@Tue Jan 02 00:00:00 2001 PST], (LINESTRING(0 0,10 0)@Tue Jan 02 00:00:00 2001 PST, LINESTRING(0 0,10 0)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(minusStbox(tgeometry '{[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-03],[Linestring(0 5,10 5)@2001-01-04, Linestring(0 5,10 5)@2001-01-05]}', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+                                                                                                                                                         astext                                                                                                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(0 0,2 0)@Tue Jan 02 00:00:00 2001 PST], (LINESTRING(0 0,10 0)@Tue Jan 02 00:00:00 2001 PST, LINESTRING(0 0,10 0)@Wed Jan 03 00:00:00 2001 PST], [LINESTRING(0 5,10 5)@Thu Jan 04 00:00:00 2001 PST, LINESTRING(0 5,10 5)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(minusStbox(tgeometry '[Linestring(3 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02]', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+ astext 
+--------
+ 
+(1 row)
+
+SELECT asText(minusStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,8 0)@2001-01-02, Linestring(1 0,30 0)@2001-01-03}', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-01])'));
+                                                                         astext                                                                          
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ {LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(0 0,8 0)@Tue Jan 02 00:00:00 2001 PST, LINESTRING(1 0,30 0)@Wed Jan 03 00:00:00 2001 PST}
+(1 row)
+
+SELECT asText(atStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', stbox 'STBOX X((2,-1),(20,1))')), asText(minusStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', stbox 'STBOX X((2,-1),(20,1))'));
+                       astext                        |                       astext                       
+-----------------------------------------------------+----------------------------------------------------
+ {LINESTRING(2 0,10 0)@Mon Jan 01 00:00:00 2001 PST} | {LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST}
+(1 row)
+
+SELECT asText(atGeometry(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))')), asText(minusGeometry(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+                       astext                        |                       astext                       
+-----------------------------------------------------+----------------------------------------------------
+ {LINESTRING(2 0,10 0)@Mon Jan 01 00:00:00 2001 PST} | {LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST}
+(1 row)
+
 SELECT asText(minusStbox(tgeometry '[Point(1 1)@2001-01-01, Point(1 0)@2001-01-02,
   Point(0 0)@2001-01-03, Point(0 1)@2001-01-04, Point(1 1)@2001-01-05]',
   stbox 'STBOX X((0,0),(2,2))', false));
@@ -12770,9 +13003,9 @@ SELECT asText(minusStbox(tgeometry '[Point(1 1)@2001-01-01, Point(1 2)@2001-01-0
 (1 row)
 
 SELECT asText(atStbox(tgeometry '{Point(1 1)@2001-01-01}', stbox 'STBOX X((1 1),(3 3))'));
-                   astext                    
----------------------------------------------
- {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST]}
+                  astext                   
+-------------------------------------------
+ {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST}
 (1 row)
 
 SELECT asText(atStbox(tgeometry '[Point(1 1)@2001-01-01]', stbox 'STBOX X((1 1),(3 3))'));
@@ -13930,10 +14163,28 @@ SELECT asText(minusGeometry(tgeogpoint 'SRID=4326;Point(5 5)@2001-01-01', geogra
  POINT(5 5)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+SELECT asText(round(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6));
+                                                      astext                                                      
+------------------------------------------------------------------------------------------------------------------
+ {[POINT(0 1.000457)@Tue Jan 02 00:00:00.008024 2001 PST, POINT(2 1.000457)@Wed Jan 03 23:59:59.991976 2001 PST]}
+(1 row)
+
+SELECT asText(round(minusGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6));
+                                                                                                astext                                                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(-1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(0 1.000457)@Tue Jan 02 00:00:00.008024 2001 PST), (POINT(2 1.000457)@Wed Jan 03 23:59:59.991976 2001 PST, POINT(3 1)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-03]', geography 'SRID=4326;Polygon((-150 60,-150 70,-120 70,-120 60,-150 60))'), 6);
                                                           astext                                                          
 --------------------------------------------------------------------------------------------------------------------------
- {[POINT(-150 68.423603)@Mon Jan 01 14:39:22.550164 2001 PST, POINT(-120 68.423603)@Tue Jan 02 09:20:37.449835 2001 PST]}
+ {[POINT(-150 68.423603)@Mon Jan 01 14:39:22.550165 2001 PST, POINT(-120 68.423603)@Tue Jan 02 09:20:37.449835 2001 PST]}
+(1 row)
+
+SELECT asText(round(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(7 1)@2001-01-09]', geography 'SRID=4326;Multipolygon(((0 0,0 2,2 2,2 0,0 0)),((4 0,4 2,6 2,6 0,4 0)))'), 6));
+                                                                                                              astext                                                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(0 1.001068)@Tue Jan 02 00:00:00.056304 2001 PST, POINT(2 1.002289)@Thu Jan 04 00:00:00.040236 2001 PST], [POINT(4 1.002289)@Fri Jan 05 23:59:59.959764 2001 PST, POINT(6 1.001068)@Sun Jan 07 23:59:59.943696 2001 PST]}
 (1 row)
 
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Interp=Step;[Point(1 1)@2001-01-01, Point(5 5)@2001-01-02, Point(1 1)@2001-01-03]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
@@ -14584,50 +14835,55 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry 'Point(1 1)@2001-01-01', 2.0, interval '2 days', bitmatrix:=false) AS sp) t;
    point    |             time             |                  tgeo                   
 ------------+------------------------------+-----------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry 'Point(1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                  tgeo                   
 ------------+------------------------------+-----------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                                        tgeo                                        
 ------------+------------------------------+------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(2 0) | Mon Jan 01 00:00:00 2001 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(0 2) | Mon Jan 01 00:00:00 2001 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(2 0) | Sun Dec 31 16:00:00 2000 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(0 2) | Sun Dec 31 16:00:00 2000 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {POINT(1 1)@Wed Jan 03 00:00:00 2001 PST}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                                                             tgeo                                                              
 ------------+------------------------------+-------------------------------------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
-(5 rows)
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+ POINT(0 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+(8 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-   point    |             time             |                                                             tgeo                                                              
-------------+------------------------------+-------------------------------------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT(2 2) | Wed Jan 03 00:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT(2 2) | Fri Jan 05 00:00:00 2001 PST | {[POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
-(7 rows)
+   point    |             time             |                                                                                   tgeo                                                                                   
+------------+------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+ POINT(0 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST), [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT(2 2) | Thu Jan 04 16:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 16:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+(9 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry 'Point(1 1)@2001-01-01', 2.0, interval '2 days', 'Point(0.5 0.5)', '2001-01-15') AS sp) t;
@@ -14641,7 +14897,7 @@ FROM (SELECT spaceTimeSplit(tgeometry '{Point(1 1)@2001-01-01, Point(2 2)@2001-0
      point      |             time             |                                        tgeo                                        
 ----------------+------------------------------+------------------------------------------------------------------------------------
  POINT(0.5 0.5) | Mon Jan 01 00:00:00 2001 PST | {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(0.5 0.5) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(0.5 0.5) | Wed Jan 03 00:00:00 2001 PST | {POINT(1 1)@Wed Jan 03 00:00:00 2001 PST}
 (2 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
@@ -14861,63 +15117,64 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1)@2001-01-01', 2.0, interval '2 days', bitmatrix:=false) AS sp) t;
    point    |             time             |                 tpoint                  
 ------------+------------------------------+-----------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                 tpoint                  
 ------------+------------------------------+-----------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                  tpoint                   
 ------------+------------------------------+-------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {POINT(1 1)@Wed Jan 03 00:00:00 2001 PST}
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {POINT(1 1)@Wed Jan 03 00:00:00 2001 PST}
 (3 rows)
 
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-   point    |             time             |                                                                                  tpoint                                                                                  
-------------+------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST]}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+   point    |             time             |                                                                                         tpoint                                                                                         
+------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST]}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
 (3 rows)
 
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-   point    |             time             |                                                                                  tpoint                                                                                  
-------------+------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST]}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT(2 2) | Wed Jan 03 00:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT(2 2) | Fri Jan 05 00:00:00 2001 PST | {[POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+   point    |             time             |                                                                                         tpoint                                                                                         
+------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST]}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT(2 2) | Thu Jan 04 16:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 16:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                                              tpoint                                              
 ------------+------------------------------+--------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(1 1)@Tue Jan 02 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
-(3 rows)
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(1 1)@Tue Jan 02 00:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+(4 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-   point    |             time             |                                              tpoint                                              
-------------+------------------------------+--------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(1 1)@Tue Jan 02 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT(2 2) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT(2 2) | Fri Jan 05 00:00:00 2001 PST | Interp=Step;{[POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+   point    |             time             |                                                                                        tpoint                                                                                        
+------------+------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(1 1)@Tue Jan 02 00:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST), [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT(2 2) | Thu Jan 04 16:00:00 2001 PST | Interp=Step;{[POINT(3 3)@Thu Jan 04 16:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
@@ -14975,56 +15232,57 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
       point      |             time             |                    tpoint                    
 -----------------+------------------------------+----------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
       point      |             time             |                     tpoint                     
 -----------------+------------------------------+------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | {POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | {POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | {POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST}
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | {POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | {POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | {POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST}
 (3 rows)
 
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-      point      |             time             |                                                                                            tpoint                                                                                            
------------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST]}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
+      point      |             time             |                                                                                                      tpoint                                                                                                       
+-----------------+------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (1.333333 1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST]}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT Z (1.333333 1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST, POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
 (3 rows)
 
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-      point      |             time             |                                                                                            tpoint                                                                                            
------------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST]}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT Z (2 2 2) | Wed Jan 03 00:00:00 2001 PST | {[POINT Z (3 3 3)@Thu Jan 04 00:00:00 2001 PST, POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Fri Jan 05 00:00:00 2001 PST | {[POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST]}
+      point      |             time             |                                                                                                      tpoint                                                                                                       
+-----------------+------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (1.333333 1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST]}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT Z (1.333333 1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST, POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT Z (2 2 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT Z (3 3 3)@Thu Jan 04 00:00:00 2001 PST, POINT Z (3 3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT Z (2 2 2) | Thu Jan 04 16:00:00 2001 PST | {[POINT Z (3 3 3)@Thu Jan 04 16:00:00 2001 PST, POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
       point      |             time             |                                                   tpoint                                                   
 -----------------+------------------------------+------------------------------------------------------------------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (1 1 1)@Tue Jan 02 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (2 2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
-(3 rows)
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (1 1 1)@Tue Jan 02 00:00:00 2001 PST)}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT Z (2 2 2) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 16:00:00 2001 PST, POINT Z (2 2 2)@Wed Jan 03 00:00:00 2001 PST)}
+(4 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-      point      |             time             |                                                   tpoint                                                   
------------------+------------------------------+------------------------------------------------------------------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (1 1 1)@Tue Jan 02 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (2 2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT Z (2 2 2) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT Z (3 3 3)@Thu Jan 04 00:00:00 2001 PST, POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Fri Jan 05 00:00:00 2001 PST | Interp=Step;{[POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST]}
+      point      |             time             |                                                                                                  tpoint                                                                                                  
+-----------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (1 1 1)@Tue Jan 02 00:00:00 2001 PST)}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT Z (2 2 2) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 16:00:00 2001 PST, POINT Z (2 2 2)@Wed Jan 03 00:00:00 2001 PST), [POINT Z (3 3 3)@Thu Jan 04 00:00:00 2001 PST, POINT Z (3 3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT Z (2 2 2) | Thu Jan 04 16:00:00 2001 PST | Interp=Step;{[POINT Z (3 3 3)@Thu Jan 04 16:00:00 2001 PST, POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
@@ -15092,6 +15350,33 @@ GROUP BY bitmatrix ORDER BY bitmatrix;
  t         |         3 | {"POINT(-180 0) {[POINT(-135 10)@Mon Jan 01 00:00:00 2001 PST, POINT(-90 0)@Tue Jan 02 00:00:00 2001 PST)}","POINT(-90 -90) {(POINT(-90 0)@Tue Jan 02 00:00:00 2001 PST, POINT(-45 -10)@Wed Jan 03 00:00:00 2001 PST]}","POINT(-90 0) {[POINT(-90 0)@Tue Jan 02 00:00:00 2001 PST]}"}
 (2 rows)
 
+SET timezone = 'UTC';
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, '1 month', zone := 'Europe/Brussels');
+   point    |             time             |                                        tpoint                                        
+------------+------------------------------+--------------------------------------------------------------------------------------
+ POINT(0 0) | Wed Dec 31 23:00:00 2025 UTC | {[POINT(1 1)@Thu Jan 15 00:00:00 2026 UTC, POINT(1 1)@Sat Jan 31 23:00:00 2026 UTC)}
+ POINT(0 0) | Sat Jan 31 23:00:00 2026 UTC | {[POINT(1 1)@Sat Jan 31 23:00:00 2026 UTC, POINT(1 1)@Sun Feb 15 00:00:00 2026 UTC]}
+(2 rows)
+
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, 5, '1 month', zone := 'Europe/Brussels');
+   point    |             time             |                                        tpoint                                        
+------------+------------------------------+--------------------------------------------------------------------------------------
+ POINT(0 0) | Wed Dec 31 23:00:00 2025 UTC | {[POINT(1 1)@Thu Jan 15 00:00:00 2026 UTC, POINT(1 1)@Sat Jan 31 23:00:00 2026 UTC)}
+ POINT(0 0) | Sat Jan 31 23:00:00 2026 UTC | {[POINT(1 1)@Sat Jan 31 23:00:00 2026 UTC, POINT(1 1)@Sun Feb 15 00:00:00 2026 UTC]}
+(2 rows)
+
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1 1)@2026-01-15, Point(1 1 1)@2026-02-15]', 5, 5, 5, '1 month', zone := 'Europe/Brussels');
+      point      |             time             |                                             tpoint                                             
+-----------------+------------------------------+------------------------------------------------------------------------------------------------
+ POINT Z (0 0 0) | Wed Dec 31 23:00:00 2025 UTC | {[POINT Z (1 1 1)@Thu Jan 15 00:00:00 2026 UTC, POINT Z (1 1 1)@Sat Jan 31 23:00:00 2026 UTC)}
+ POINT Z (0 0 0) | Sat Jan 31 23:00:00 2026 UTC | {[POINT Z (1 1 1)@Sat Jan 31 23:00:00 2026 UTC, POINT Z (1 1 1)@Sun Feb 15 00:00:00 2026 UTC]}
+(2 rows)
+
+RESET timezone;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/064_tgeo_distance.sql
 -------------------------------------------------------------------------------
@@ -16287,15 +16572,15 @@ SELECT asText(round(NearestApproachInstant(tgeogpoint '{Point(-90 0)@2001-01-01,
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-03]', tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]'),6));
-                         astext                          
----------------------------------------------------------
- POINT(-54.157111 0)@Mon Jan 01 19:06:58.346516 2001 PST
+                  astext                   
+-------------------------------------------
+ POINT(-54 0)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]'),6));
-                         astext                          
----------------------------------------------------------
- POINT(-54.157111 0)@Mon Jan 01 19:06:58.346516 2001 PST
+                  astext                   
+-------------------------------------------
+ POINT(-54 0)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint 'Point(-90 0)@2001-01-01', tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}'),6));
@@ -16311,15 +16596,15 @@ SELECT asText(round(NearestApproachInstant(tgeogpoint '{Point(-90 0)@2001-01-01,
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-03]', tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}'),6));
-                         astext                          
----------------------------------------------------------
- POINT(-54.157111 0)@Mon Jan 01 19:06:58.346516 2001 PST
+                  astext                   
+-------------------------------------------
+ POINT(-54 0)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}'),6));
                   astext                   
 -------------------------------------------
- POINT(90 90)@Thu Jan 04 00:00:00 2001 PST
+ POINT(-30 0)@Mon Jan 01 16:00:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint 'Point(-90 0 100)@2001-01-01', tgeogpoint 'Point(0 -90 100)@2001-01-01'),6));
@@ -16383,15 +16668,15 @@ SELECT asText(round(NearestApproachInstant(tgeogpoint '{Point(-90 0 100)@2001-01
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-03]', tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]'),6));
-                             astext                             
-----------------------------------------------------------------
- POINT Z (-54.157111 0 100)@Mon Jan 01 19:06:58.346516 2001 PST
+                      astext                      
+--------------------------------------------------
+ POINT Z (-54 0 100)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]'),6));
-                             astext                             
-----------------------------------------------------------------
- POINT Z (-54.157111 0 100)@Mon Jan 01 19:06:58.346516 2001 PST
+                      astext                      
+--------------------------------------------------
+ POINT Z (-54 0 100)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint 'Point(-90 0 100)@2001-01-01', tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}'),6));
@@ -16407,9 +16692,9 @@ SELECT asText(round(NearestApproachInstant(tgeogpoint '{Point(-90 0 100)@2001-01
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-03]', tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}'),6));
-                             astext                             
-----------------------------------------------------------------
- POINT Z (-54.157111 0 100)@Mon Jan 01 19:06:58.346516 2001 PST
+                      astext                      
+--------------------------------------------------
+ POINT Z (-54 0 100)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}'),6));
@@ -16464,6 +16749,66 @@ SELECT asText(shortestLine(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@20
        astext        
 ---------------------
  LINESTRING(1 0,1 1)
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}', tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}'));
+                  astext                  
+------------------------------------------
+ POINT(10 0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02], [Point(5 0)@2001-01-03, Point(9 0)@2001-01-04]}', tgeompoint '{[Point(7 0)@2001-01-01, Point(7 0)@2001-01-02], [Point(9 0)@2001-01-04, Point(9 0)@2001-01-05]}'));
+                 astext                  
+-----------------------------------------
+ POINT(9 0)@Thu Jan 04 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(5 0)@2001-01-03), [Point(20 0)@2001-01-03, Point(20 0)@2001-01-05]}', geometry 'Point(6 0)'));
+                 astext                  
+-----------------------------------------
+ POINT(5 0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geometry 'Point(6 0)'));
+                 astext                  
+-----------------------------------------
+ POINT(5 0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+                 astext                  
+-----------------------------------------
+ POINT(5 0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeompoint 'Interp=Step;{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint 'Interp=Step;{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+                 astext                  
+-----------------------------------------
+ POINT(5 0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geography 'Point(6 0)'));
+                 astext                  
+-----------------------------------------
+ POINT(5 0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeogpoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+                 astext                  
+-----------------------------------------
+ POINT(5 0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', geography 'Point Z(0 0 500)'));
+                     astext                     
+------------------------------------------------
+ POINT Z (0 0 500)@Sat Jan 06 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(round(nearestApproachInstant(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 400)@2001-01-01, Point Z(0 1 400)@2001-01-11]'), 6));
+                     astext                     
+------------------------------------------------
+ POINT Z (0 0 100)@Sat Jan 06 00:00:00 2001 PST
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -17474,9 +17819,9 @@ SELECT asText(tprecision(tgeompoint '[Point(1 1)@2001-01-01, Point(5 5)@2001-01-
 (1 row)
 
 SELECT asText(tprecision(tgeogpoint '[Point(1 1)@2001-01-01, Point(5 5)@2001-01-05]', interval '2 days', '2001-01-01'), 6);
-                                                                         astext                                                                          
----------------------------------------------------------------------------------------------------------------------------------------------------------
- [POINT(1.998169 2.000913)@Mon Jan 01 00:00:00 2001 PST, POINT(3.998169 4.000913)@Wed Jan 03 00:00:00 2001 PST, POINT(5 5)@Fri Jan 05 00:00:00 2001 PST]
+                                                                         astext                                                                         
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ [POINT(1.99756 2.001216)@Mon Jan 01 00:00:00 2001 PST, POINT(3.996947 4.001522)@Wed Jan 03 00:00:00 2001 PST, POINT(5 5)@Fri Jan 05 00:00:00 2001 PST]
 (1 row)
 
 SELECT asText(tprecision(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(3 3)@2001-01-03, Point(4 4)@2001-01-04, Point(5 5)@2001-01-05]', interval '1 day', '2001-01-01'));
@@ -17498,6 +17843,51 @@ SELECT COUNT(*) FROM tbl_tgeompoint3d WHERE asText((temp::geometry)::tgeompoint)
  count 
 -------
     55
+(1 row)
+
+-------------------------------------------------------------------------------
+-- Extracted from geo/sql/078_tpoint_clipping.sql
+-------------------------------------------------------------------------------
+SELECT asText(minusGeometry(tgeometry 'Curvepolygon(Circularstring(-1000 0,1000 0,-1000 0))@2001-01-01',
+  geometry 'Curvepolygon(Circularstring(-999.5 0,999.5 0,-999.5 0))'), 6);
+                                                                                                                  astext                                                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-1000 0,0 -1000,1000 0),CIRCULARSTRING(1000 0,0 1000,-1000 0)),COMPOUNDCURVE(CIRCULARSTRING(999.5 0,0 -999.5,-999.5 0),CIRCULARSTRING(-999.5 0,0 999.5,999.5 0)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(atGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Curvepolygon(Circularstring(-3 0,3 0,-3 0),(-1 0,0 0,1 0,-1 0))'), 6);
+                                                        astext                                                        
+----------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-3 0,0 -3,3 0),CIRCULARSTRING(3 0,0 3,-3 0)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(minusGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Curvepolygon(Circularstring(-3 0,3 0,-3 0),(-1 0,0 0,1 0,-1 0))'), 6);
+                                                                                             astext                                                                                             
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-5 0,0 -5,5 0),CIRCULARSTRING(5 0,0 5,-5 0)),COMPOUNDCURVE(CIRCULARSTRING(3 0,0 -3,-3 0),CIRCULARSTRING(-3 0,0 3,3 0)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(atGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Polygon((700003 100004,-700004 -99997,0 -1000000,700003 100004))'), 6);
+                                                                                          astext                                                                                           
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-5 0,0 -5,5 0),CIRCULARSTRING(5 0,4.472136 2.236068,3 4),(3 4,-4 3),CIRCULARSTRING(-4 3,-4.743416 1.581139,-5 0)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(minusGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Polygon((700003 100004,-700004 -99997,0 -1000000,700003 100004))'), 6);
+                                                      astext                                                      
+------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(3 4,-0.707107 4.949747,-4 3),(-4 3,3 4)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(atGeometry(tgeometry 'Curvepolygon(Compoundcurve(Circularstring(24 1,18 5,10 -7),(10 -7,24 1)))@2001-01-01',
+  geometry 'Curvepolygon(Compoundcurve(Circularstring(24 1,12.999999999999915 3.9999999999999147,8.999999999999915 -4.000000000000085),(8.999999999999915 -4.000000000000085,24 1)))'), 6);
+                                                                                           astext                                                                                           
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(10.758621 2.103448,9.25292 -0.767791,9 -4),(9 -4,24 1),CIRCULARSTRING(24 1,17.669534 5.034409,10.758621 2.103448)))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -18164,7 +18554,7 @@ ERROR:  The SRID of the MFJSON (3857) does not match the SRID of the th3index (4
 -------------------------------------------------------------------------------
 WITH ais(mmsi, temp) AS (
   SELECT mmsi,
-    th3indexSeq(array_agg(th3index(latLngToCell(geom, 10), t) ORDER BY t))
+    th3indexSeq(array_agg(th3index(geoToH3Cell(geom, 10), t) ORDER BY t))
   FROM tbl_ais_instant GROUP BY mmsi )
 SELECT count(*) FROM ais WHERE asMFJSON(temp)::jsonb IS NULL;
  count 
@@ -18207,6 +18597,18 @@ FROM t, (VALUES (true), (false)) bb(b);
  t | [8a2a1072b59ffff@Mon Jan 01 00:00:00 2001 PST, 8a2a1072b4b7fff@Tue Jan 02 00:00:00 2001 PST] |         2
  f | [8a2a1072b59ffff@Mon Jan 01 00:00:00 2001 PST, 8a2a1072b59ffff@Tue Jan 02 00:00:00 2001 PST) |         1
 (2 rows)
+
+SELECT asEWKT(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'::tgeometry, 6);
+                                                                                                                                                                                                             asewkt                                                                                                                                                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ SRID=4326;[POLYGON((-144.064038 49.308353,-143.772016 49.708377,-143.949729 49.829344,-144.155631 50.159869,-144.841995 50.213164,-145.20901 49.765326,-144.888335 49.268689,-144.064038 49.308353))@Mon Jan 01 00:00:00 2001 PST, POLYGON((-74.044152 40.690059,-74.045062 40.689908,-74.045341 40.689271,-74.044711 40.688785,-74.043801 40.688936,-74.043521 40.689573,-74.044152 40.690059))@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asEWKT(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'::tgeography, 6);
+                                                                                                                                                                                                             asewkt                                                                                                                                                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ SRID=4326;[POLYGON((-144.064038 49.308353,-143.772016 49.708377,-143.949729 49.829344,-144.155631 50.159869,-144.841995 50.213164,-145.20901 49.765326,-144.888335 49.268689,-144.064038 49.308353))@Mon Jan 01 00:00:00 2001 PST, POLYGON((-74.044152 40.690059,-74.045062 40.689908,-74.045341 40.689271,-74.044711 40.688785,-74.043801 40.688936,-74.043521 40.689573,-74.044152 40.690059))@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
 
 -------------------------------------------------------------------------------
 -- Extracted from h3/sql/291_th3index_spatialfuncs.sql
@@ -18295,6 +18697,10 @@ SELECT jsonbset '{"{\"speed\": 10}"}' ?| ARRAY[]::text[];
  
 (1 row)
 
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from json/sql/452_tjsonb.sql
 -------------------------------------------------------------------------------
@@ -18930,6 +19336,10 @@ SELECT asText(jsonpathFromText('lax $.a.**{1 to last}'));
 
 \set VERBOSITY terse
 \set VERBOSITY default
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from json/sql/454_tjsonb_jsonfuncs.sql
@@ -18996,6 +19406,10 @@ SELECT asEWKT(tgeography(tjsonb '[{"area":"Polygon((4 50,5 50,5 51,4 50))"}@2001
 
 \set VERBOSITY sqlstate
 \set VERBOSITY default
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from npoint/sql/300_npoint.sql
@@ -19726,6 +20140,24 @@ SELECT tnpointFromHexWKB(asHexWKB(tnpoint 'Interp=Step;{[Npoint(1, 0.2)@2001-01-
                                                                                                               tnpointfromhexwkb                                                                                                               
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Interp=Step;{[NPoint(1,0.2)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.4)@Tue Jan 02 00:00:00 2001 PST, NPoint(1,0.5)@Wed Jan 03 00:00:00 2001 PST], [NPoint(2,0.6)@Thu Jan 04 00:00:00 2001 PST, NPoint(2,0.6)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}';
+                                                                                             tnpoint                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.1)@Tue Jan 02 00:00:00 2001 PST), [NPoint(2,0.5)@Tue Jan 02 00:00:00 2001 PST, NPoint(2,0.5)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}'::tgeompoint, 6);
+                                                                                                                        astext                                                                                                                        
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[POINT(76.536785 83.771215)@Mon Jan 01 00:00:00 2001 PST, POINT(76.536785 83.771215)@Tue Jan 02 00:00:00 2001 PST), [POINT(24.981714 80.969651)@Tue Jan 02 00:00:00 2001 PST, POINT(24.981714 80.969651)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03]}';
+                                                                      tnpoint                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.5)@Tue Jan 02 00:00:00 2001 PST, NPoint(1,0.5)@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(round(tnpoint 'Npoint(1, 0.5)@2001-01-01'::tgeompoint, 6));
@@ -22297,6 +22729,41 @@ SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(3 3)@2001-01-03]',
  [Pose(POINT(2 2),1)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(3 3),2)@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                                                                           astext                                                                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(2 2),1)@Wed Jan 03 00:00:00 2001 PST), [Pose(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST, Pose(POINT(4 4),2)@Fri Jan 05 00:00:00 2001 PST), [Pose(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+                                                astext                                                
+------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(4 4),1)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+                                                                                                                                                    astext                                                                                                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST), [Pose(POINT(1 1),2)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(4 4),2)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(6 6),2)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                             astext                                                                              
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(0 0),2)@Wed Jan 03 00:00:00 2001 PST, Pose(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(atTime(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
+                     astext                      
+-------------------------------------------------
+ Pose(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST
+(1 row)
+
 SELECT asText(tpose(tgeompoint 'POINT Z(1 1 1)@2001-01-01', tfloat '1@2001-01-01'));
 ERROR:  The tgeompoint cannot have Z dimension
 SELECT asText(tposeInst(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
@@ -23422,9 +23889,9 @@ SELECT asText(deleteTime(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 
 (1 row)
 
 SELECT asText(deleteTime(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', tstzspan '[2001-01-01, 2001-01-02]'));
-                                                                                                      astext                                                                                                      
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Pose(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                            astext                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', tstzspanset '{[2001-01-01, 2001-01-02]}'));
@@ -23446,9 +23913,9 @@ SELECT asText(deleteTime(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 
 (1 row)
 
 SELECT asText(deleteTime(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', tstzspanset '{[2001-01-01, 2001-01-02]}'));
-                                                                                                      astext                                                                                                      
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Pose(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                            astext                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(tpose '[GeodPose(Point(1 1),0.1)@2001-01-01, GeodPose(Point(2 2),0.2)@2001-01-02]');
@@ -23618,6 +24085,12 @@ SELECT asText(stops(tpose '[GeodPose(Point(4.35 50.85),0)@2001-01-01, GeodPose(P
                                                             astext                                                            
 ------------------------------------------------------------------------------------------------------------------------------
  {[GeodPose(POINT(4.35 50.85),0)@Mon Jan 01 00:00:00 2001 PST, GeodPose(POINT(4.3501 50.85),0)@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint '{Point(1 1)@2001-01-01, Point(3 3)@2001-01-03, Point(5 5)@2001-01-05}', tfloat '{[1@2001-01-01, 1@2001-01-03), [2@2001-01-03, 2@2001-01-05), [3@2001-01-05]}'));
+                                                                       astext                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+ {Pose(POINT(1 1),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(3 3),2)@Wed Jan 03 00:00:00 2001 PST, Pose(POINT(5 5),3)@Fri Jan 05 00:00:00 2001 PST}
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -24160,6 +24633,18 @@ SELECT asText(nearestApproachInstant(
  Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+SELECT asText(nearestApproachInstant(tpose '{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', geometry 'Point(6 0)'));
+                     astext                      
+-------------------------------------------------
+ Pose(POINT(5 0),0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tpose '{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', tpose '{[Pose(Point(50 0),0)@2001-01-01, Pose(Point(50 0),0)@2001-01-02, Pose(Point(50 0),0)@2001-01-03), [Pose(Point(6 0),0)@2001-01-03, Pose(Point(6 0),0)@2001-01-05]}'));
+                     astext                      
+-------------------------------------------------
+ Pose(POINT(5 0),0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from pose/sql/114_tpose_tempspatialrels.sql
@@ -24294,6 +24779,18 @@ SELECT asText(minDistSimplify(tpose '{[Pose(Point(0 0), 0.1)@2001-01-01, Pose(Po
                                                                                                       astext                                                                                                       
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  {[Pose(POINT(0 0),0.1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(4 0),0.3)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(9 0),0.4)@Fri Jan 05 00:00:00 2001 PST, Pose(POINT(20 0),0.5)@Sat Jan 06 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(minTimeDeltaSimplify(tpose '[GeodPose(Point(1 1),0.1)@2001-01-01, GeodPose(Point(2 2),0.2)@2001-01-02, GeodPose(Point(3 1),0.3)@2001-01-03, GeodPose(Point(4 4),0.4)@2001-01-04]', interval '2 days'));
+                                                     astext                                                     
+----------------------------------------------------------------------------------------------------------------
+ [GeodPose(POINT(1 1),0.1)@Mon Jan 01 00:00:00 2001 PST, GeodPose(POINT(4 4),0.4)@Thu Jan 04 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(minTimeDeltaSimplify(tpose '[Pose(Point(1 1),0.1)@2001-01-01, Pose(Point(1 1),0.3)@2001-01-02, Pose(Point(1 1),0.9)@2001-01-04, Pose(Point(1 1),0.2)@2001-01-07]', interval '2 days'));
+                                                                          astext                                                                           
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ [Pose(POINT(1 1),0.1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(1 1),0.9)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(1 1),0.2)@Sun Jan 07 00:00:00 2001 PST]
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -24742,6 +25239,10 @@ LINE 1: SELECT tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-0...
 SELECT tposechain '{PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02}';
 ERROR:  Operation on pose chains of 1 and 2 links
 LINE 1: SELECT tposechain '{PoseChain(Pose(Point(0 0), 0))@2001-01-0...
+                          ^
+SELECT tposechain '{[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02], [PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-04]}';
+ERROR:  Operation on pose chains of 1 and 2 links
+LINE 1: SELECT tposechain '{[PoseChain(Pose(Point(0 0), 0))@2001-01-...
                           ^
 SELECT asEWKT(round(valueAtTimestamp(
   appendInstant(
@@ -25769,7 +26270,7 @@ FROM (SELECT p, z, tquadbin(p, z) AS c FROM (VALUES
      5760 |          0 |                 4
 (1 row)
 
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(0, 3, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(7, 3, 3), timestamptz '2001-01-01')));
              astext             
@@ -25777,7 +26278,7 @@ SELECT asText(tquadbinGridDistance(
  7@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(3, 0, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(3, 7, 3), timestamptz '2001-01-01')));
              astext             
@@ -25785,7 +26286,7 @@ SELECT asText(tquadbinGridDistance(
  7@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), tstzspan '[2001-01-01, 2001-01-03]'),
   tquadbin(quadbinTileToCell(4, 2, 3), tstzspan '[2001-01-02, 2001-01-04]')));
                               astext                              
@@ -25854,6 +26355,18 @@ SELECT asText(atStbox(tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2
                                              astext                                             
 ------------------------------------------------------------------------------------------------
  [4817ffffffffffff@Tue Jan 02 00:00:00 2001 PST, 4813ffffffffffff@Wed Jan 03 00:00:00 2001 PST]
+(1 row)
+
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeometry, 6);
+                                                                                                                                         asewkt                                                                                                                                          
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ SRID=4326;[POLYGON((4.21875 50.736455,4.570312 50.736455,4.570312 50.958427,4.21875 50.958427,4.21875 50.736455))@Mon Jan 01 00:00:00 2001 PST, POLYGON((4.570312 50.736455,4.921875 50.736455,4.921875 50.958427,4.570312 50.958427,4.570312 50.736455))@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeography, 6);
+                                                                                                                                         asewkt                                                                                                                                          
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ SRID=4326;[POLYGON((4.21875 50.736455,4.570312 50.736455,4.570312 50.958427,4.21875 50.958427,4.21875 50.736455))@Mon Jan 01 00:00:00 2001 PST, POLYGON((4.570312 50.736455,4.921875 50.736455,4.921875 50.958427,4.570312 50.958427,4.570312 50.736455))@Tue Jan 02 00:00:00 2001 PST]
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -28866,9 +29379,9 @@ SELECT asText(deleteTime(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1)
 (1 row)
 
 SELECT asText(deleteTime(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', tstzspan '[2001-01-01, 2001-01-02]'));
-                                                                                                                   astext                                                                                                                    
----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POLYGON((1 1,2 2,3 1,1 1));{(Pose(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                                          astext                                                                                          
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POLYGON((1 1,2 2,3 1,1 1));{[Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01', tstzspanset '{[2001-01-01, 2001-01-02]}'));
@@ -28890,9 +29403,9 @@ SELECT asText(deleteTime(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1)
 (1 row)
 
 SELECT asText(deleteTime(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', tstzspanset '{[2001-01-01, 2001-01-02]}'));
-                                                                                                                   astext                                                                                                                    
----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POLYGON((1 1,2 2,3 1,1 1));{(Pose(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                                          astext                                                                                          
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POLYGON((1 1,2 2,3 1,1 1));{[Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(tprecision(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-01 00:00:04],[Pose(Point(0 0),0)@2001-01-01 00:00:06, Pose(Point(2 0),0)@2001-01-01 00:00:08]}', interval '2 secs'));
@@ -28983,6 +29496,24 @@ SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2
                                                                                        astext                                                                                        
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  POLYGON((0 0,1 0,1 1,0 1,0 0));[Pose(POINT(0 0),-3)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(0 0),0)@Mon Jan 01 00:00:03 2001 PST, Pose(POINT(0 0),3)@Mon Jan 01 00:00:06 2001 PST]
+(1 row)
+
+SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(9 0),0)@2001-01-03]}');
+                                                                                      astext                                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POLYGON((0 0,1 0,1 1,0 0));{[Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(5 0),0)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(9 0),0)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(10 0),0)@2001-01-03], [Pose(Point(20 0),0)@2001-01-04, Pose(Point(20 0),0)@2001-01-05]}');
+                                                                                                                 astext                                                                                                                 
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POLYGON((0 0,1 0,1 1,0 0));{[Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(10 0),0)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(20 0),0)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(20 0),0)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(5 0),0)@2001-01-03]}');
+                                                                                            astext                                                                                            
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;POLYGON((0 0,1 0,1 1,0 0));{[Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(5 0),0)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(5 0),0)@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -29115,7 +29646,7 @@ SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'PolyhedralSurface(((0 0,
 (1 row)
 
 WITH t(temp) AS (SELECT trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));[Pose(Point(1 1 5),1,0,0,0)@2001-01-01, Pose(Point(2 2 5),0.96,0,0,0.28)@2001-01-02]')
-SELECT trgeometryFromMFJSON(asMFJSON(temp)) = temp, ST_GeometryType(geometry(trgeometryFromMFJSON(asMFJSON(temp)))) FROM t;
+SELECT trgeometryFromMFJSON(asMFJSON(temp)) = temp, ST_GeometryType(referenceGeometry(trgeometryFromMFJSON(asMFJSON(temp)))) FROM t;
  ?column? |   st_geometrytype    
 ----------+----------------------
  t        | ST_PolyhedralSurface
@@ -30059,6 +30590,18 @@ SELECT asText(tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0
  [4@Mon Jan 01 00:00:00 2001 PST, 2@Tue Jan 02 00:00:00 2001 PST]
 (1 row)
 
+SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', geometry 'Point(6.5 0)'));
+                                     astext                                     
+--------------------------------------------------------------------------------
+ POLYGON((0 0,1 0,1 1,0 1,0 0));Pose(POINT(5 0),0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(50 0),0)@2001-01-01, Pose(Point(50 0),0)@2001-01-02, Pose(Point(50 0),0)@2001-01-03), [Pose(Point(6 0),0)@2001-01-03, Pose(Point(6 0),0)@2001-01-05]}'));
+                                     astext                                     
+--------------------------------------------------------------------------------
+ POLYGON((0 0,1 0,1 1,0 1,0 0));Pose(POINT(5 0),0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/169_trgeo_distance_trgeo.sql
 -------------------------------------------------------------------------------
@@ -30120,6 +30663,19 @@ SELECT tIntersects(trgeometryFromBinary(asBinary(trgeometry 'PolyhedralSurface Z
           tintersects           
 --------------------------------
  t@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+WITH v(t) AS (SELECT
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0), 0)@2001-01-01, Pose(Point(10 0), 0)@2001-01-02}')
+SELECT interp(tgeometry(t)), duration(tgeometry(t)), asText(tgeometry(t)),
+  tIntersects(t, geometry 'Point(0.5 0.5)'), tIntersects(geometry 'Point(0.5 0.5)', t),
+  tDisjoint(t, geometry 'Point(0.5 0.5)'), tContains(geometry 'Polygon((-1 -1,2 -1,2 2,-1 2,-1 -1))', t),
+  tCovers(geometry 'Polygon((-1 -1,2 -1,2 2,-1 2,-1 -1))', t), tTouches(t, geometry 'Point(0 0)'),
+  tIntersects(t, t)
+FROM v;
+  interp  | duration |                                                             astext                                                              |                           tintersects                            |                           tintersects                            |                            tdisjoint                             |                            tcontains                             |                             tcovers                              |                             ttouches                             |                           tintersects                            
+----------+----------+---------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------+------------------------------------------------------------------+------------------------------------------------------------------+------------------------------------------------------------------+------------------------------------------------------------------+------------------------------------------------------------------+------------------------------------------------------------------
+ Discrete | @ 0      | {POLYGON((0 0,1 0,1 1,0 1,0 0))@Mon Jan 01 00:00:00 2001 PST, POLYGON((10 0,11 0,11 1,10 1,10 0))@Tue Jan 02 00:00:00 2001 PST} | {t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST} | {t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST} | {f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST} | {t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST} | {t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST} | {t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST} | {t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST}
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -30714,7 +31270,7 @@ FROM (VALUES (true), (false)) t(b);
  f | {[9dc@Mon Jan 01 00:00:00 2001 PST, 9dc@Mon Jan 01 04:25:15.722512 2001 PST], (9d4@Mon Jan 01 04:25:15.722512 2001 PST, 9d4@Mon Jan 01 05:38:43.329076 2001 PST], (9cc@Mon Jan 01 05:38:43.329076 2001 PST, 9cc@Mon Jan 01 12:06:40.186462 2001 PST], (9b4@Mon Jan 01 12:06:40.186462 2001 PST, 9b4@Mon Jan 01 18:41:46.827663 2001 PST], (9ac@Mon Jan 01 18:41:46.827663 2001 PST, 9ac@Tue Jan 02 00:00:00 2001 PST]}
 (2 rows)
 
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(geoToS2Cell(geography 'Point(0 0)', 30), timestamptz '2001-01-01'),
   ts2cell(geoToS2Cell(geography 'Point(180 0)', 30),
     timestamptz '2001-01-01')));
@@ -30723,7 +31279,7 @@ SELECT asText(ts2GridDistance(
  2147483649@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(s2cell '47c3c', tstzspan '[2001-01-01, 2001-01-03]'),
   ts2cell(s2cell '47c34', tstzspan '[2001-01-02, 2001-01-04]')));
                               astext                              
@@ -30741,6 +31297,18 @@ SELECT asEWKT(ts2cell '47c3c3@2001-01-01'::tgeogpoint, 6);
                               asewkt                              
 ------------------------------------------------------------------
  SRID=4326;POINT(4.365034 50.889171)@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asEWKT(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'::tgeometry, 6);
+                                                                                                                                                 asewkt                                                                                                                                                  
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ SRID=4326;[POLYGON((4.408333 50.845833,4.421419 50.92879,4.321642 50.932523,4.30885 50.849545,4.408333 50.845833))@Mon Jan 01 00:00:00 2001 PST, POLYGON((-118.839359 42.191315,-118.934783 42.165119,-118.870335 42.107043,-118.775048 42.133128,-118.839359 42.191315))@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asEWKT(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'::tgeography, 6);
+                                                                                                                                                 asewkt                                                                                                                                                  
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ SRID=4326;[POLYGON((4.408333 50.845833,4.421419 50.92879,4.321642 50.932523,4.30885 50.849545,4.408333 50.845833))@Mon Jan 01 00:00:00 2001 PST, POLYGON((-118.839359 42.191315,-118.934783 42.165119,-118.870335 42.107043,-118.775048 42.133128,-118.839359 42.191315))@Tue Jan 02 00:00:00 2001 PST]
 (1 row)
 
 -------------------------------------------------------------------------------

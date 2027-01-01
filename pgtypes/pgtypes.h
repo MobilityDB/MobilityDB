@@ -54,7 +54,7 @@
  * table, so a consumer of MEOS reaches the clean names alone; the extension
  * build exports what it always has. Visibility is an ELF and Mach-O notion,
  * so Windows is left as it is, as for the protected libpc objects of
- * meos/src/pointcloud/CMakeLists.txt.
+ * pointcloud-pg/CMakeLists.txt.
  */
 #if MEOS && (defined(__GNUC__) || defined(__clang__)) && ! defined(_WIN32)
   #define PGTYPES_INTERNAL_BEGIN _Pragma("GCC visibility push(hidden)")
@@ -386,7 +386,7 @@ PGTYPES_INTERNAL_END
 /* Functions for date */
 
 extern DateADT add_date_int(DateADT date, int32 days);
-extern DateADT add_date_interval(DateADT date, Interval *interv);
+extern Timestamp add_date_interval(DateADT date, Interval *interv);
 extern int32 cmp_date_timestamp(DateADT date, Timestamp ts2);
 extern int cmp_date_date(DateADT date1, DateADT date2);
 extern int32 cmp_date_timestamptz(DateADT date, TimestampTz ts2);
@@ -426,7 +426,7 @@ extern bool lt_timestamp_date(Timestamp ts1, DateADT date);
 extern bool lt_timestamptz_date(TimestampTz ts1, DateADT date);
 extern int32 minus_date_date(DateADT date1, DateADT date2);
 extern DateADT minus_date_int(DateADT date, int32 days);
-extern DateADT minus_date_interval(DateADT date, Interval *span);
+extern Timestamp minus_date_interval(DateADT date, Interval *span);
 extern bool ne_date_date(DateADT date1, DateADT date2);
 extern bool ne_date_timestamp(DateADT date, Timestamp ts);
 extern bool ne_date_timestamptz(DateADT date, TimestampTz ts2);
@@ -656,8 +656,6 @@ extern Jsonb **pg_jsonb_array_elements(const Jsonb *jb, int *count);
 extern text **pg_jsonb_array_elements_text(const Jsonb *jb, int *count);
 extern int pg_jsonb_array_length(const Jsonb *jb);
 extern int pg_jsonb_cmp(const Jsonb *jb1, const Jsonb *jb2);
-extern bool pg_jsonb_contained(const Jsonb *jb1, const Jsonb *jb2);
-extern bool pg_jsonb_contains(const Jsonb *jb1, const Jsonb *jb2);
 /* MEOS: the each functions allocate the array of values */
 extern text **pg_jsonb_each(const Jsonb *jb, Jsonb ***values, int *count);
 extern text **pg_jsonb_each_text(const Jsonb *jb, text ***values, int *count);

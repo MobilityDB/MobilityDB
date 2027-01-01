@@ -46,7 +46,7 @@
 #include "utils/datetime.h"
 #include "utils/tzparser.h"
 #include "pgtz.h"
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
 #include "data/tznames_default.inc"
 

@@ -51,6 +51,10 @@ add_executable(relate_sliver_unit relate_sliver_unit.c)
 target_link_libraries(relate_sliver_unit ${MEOS_LIB_NAME} postgis pgtypes m)
 add_test(NAME relate_sliver_unit COMMAND relate_sliver_unit)
 
+add_executable(relate_cache_unit relate_cache_unit.c)
+target_link_libraries(relate_cache_unit ${MEOS_LIB_NAME} postgis pgtypes m)
+add_test(NAME relate_cache_unit COMMAND relate_cache_unit)
+
 add_executable(cross3_overflow_unit cross3_overflow_unit.c)
 target_link_libraries(cross3_overflow_unit ${MEOS_LIB_NAME} postgis pgtypes m)
 add_test(NAME cross3_overflow_unit COMMAND cross3_overflow_unit)
@@ -90,6 +94,11 @@ add_test(NAME geodetic_fraction_unit COMMAND geodetic_fraction_unit)
 add_executable(within_time_unit within_time_unit.c)
 target_link_libraries(within_time_unit ${MEOS_LIB_NAME} postgis pgtypes m)
 add_test(NAME within_time_unit COMMAND within_time_unit)
+
+add_executable(spheroid_within_unit spheroid_within_unit.c)
+target_include_directories(spheroid_within_unit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(spheroid_within_unit ${MEOS_LIB_NAME} postgis pgtypes m)
+add_test(NAME spheroid_within_unit COMMAND spheroid_within_unit)
 
 add_executable(simple_traj_unit simple_traj_unit.c)
 target_link_libraries(simple_traj_unit ${MEOS_LIB_NAME} postgis pgtypes m)

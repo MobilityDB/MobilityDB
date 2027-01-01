@@ -52,6 +52,7 @@ extern TInstant *trgeoinst_tposeinst(const TInstant *inst);
 
 /* Constructor functions */
 
+extern bool trgeoinst_make_valid(const GSERIALIZED *gs, const Pose *pose);
 extern TInstant *trgeoinst_make1(const GSERIALIZED *geom, const Pose *pose,
   TimestampTz t);
 

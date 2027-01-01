@@ -6,12 +6,12 @@ point-cloud patch) values without going through the
 
 Three pgPointCloud compression schemes are supported: `PC_NONE`,
 `PC_DIMENSIONAL`, and `PC_LAZPERF`. The `PC_LAZPERF` path requires
-pgPointCloud built with `--with-lazperf=DIR`; the SQL test fixture
+libpc built with LazPerf, see below; the SQL test fixture
 aborts with a clear error otherwise. Test fixtures and PDAL pipelines
 for each compression live under `examples/`.
 
-The plugin links against pgPointCloud's vendored `libpc.a` (under
-`pointcloud-pg/lib/`) rather than re-implementing the WKB decoders. All
+The plugin builds and links pgPointCloud's core library `libpc`, vendored
+under `pointcloud-pg/`, rather than re-implementing the WKB decoders. All
 three compression types are handled by `pc_patch_from_wkb`,
 `pc_patch_pointn`, and `pc_double_from_ptr` from libpc.
 
@@ -232,8 +232,9 @@ inside Unity and benefits from MobilityDB's temporal indexing for the
 
 - Read and write `PC_NONE`, `PC_DIMENSIONAL`, and `PC_LAZPERF`
   compression. The reader uses libpc's `pc_patch_from_wkb`; the writer
-  routes through `pc_patch_to_wkb`. `PC_LAZPERF` requires pgPointCloud
-  built with `--with-lazperf`.
+  routes through `pc_patch_to_wkb`. `PC_LAZPERF` requires LazPerf: run
+  `./autogen.sh && ./configure --with-lazperf=DIR && make -C lib` in
+  `pointcloud-pg/` before the build of the plugin.
 - `tpcpatch` construction via the `tpcpatch(...)` and
   `tpcpatchSeq(ARRAY[...])` constructors at INSERT time.
 - Streaming write path via `Streamable::processOne`. The writer
@@ -272,7 +273,7 @@ The plugins link against:
 - `libpdalcpp` (PDAL ≥ 2.6).
 - `libpq` for the database connection.
 - `libxml2` for schema XML parsing.
-- pgPointCloud's `libpc.a` and `liblazperf.a` from `pointcloud-pg/lib/`,
-  which provide `pc_patch_from_wkb`, `pc_patch_to_wkb`, `pc_schema_from_xml`,
+- pgPointCloud's `libpc`, built from `pointcloud-pg/` with the plugin,
+  which provides `pc_patch_from_wkb`, `pc_patch_to_wkb`, `pc_schema_from_xml`,
   and the per-compression (de)serialize routines for PC_NONE / PC_DIMENSIONAL /
   PC_LAZPERF. No dependency on `libmeos.so` or pgPointCloud's PG extension `.so`.

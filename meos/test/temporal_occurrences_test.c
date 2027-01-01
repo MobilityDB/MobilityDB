@@ -103,9 +103,9 @@ main(void)
               if (occ_origins[k] != f || ! temporal_eq(occs[k], occ) ||
                   ! overlaps_span_span(op, p))
                 wrong++;
-              free(occ); free(op); free(occs[k]);
+              meos_free(occ); meos_free(op); meos_free(occs[k]);
             }
-          free(p); free(found); free(occs); free(occ_origins);
+          meos_free(p); meos_free(found); meos_free(occs); meos_free(occ_origins);
         }
         for (int k = 0; k < 7; k++)
           upper = add_timestamptz_interval(upper, step);
@@ -116,8 +116,8 @@ main(void)
 
   printf("%d periods, %d meeting no occurrence, %d wrong answer(s)\n",
     periods, empty, wrong);
-  free(templates[0]); free(templates[1]); free(origins); free(day);
-  free(step);
+  meos_free(templates[0]); meos_free(templates[1]); meos_free(origins); meos_free(day);
+  meos_free(step);
   meos_finalize();
   return (wrong || empty == 0 || empty == periods) ?
     EXIT_FAILURE : EXIT_SUCCESS;

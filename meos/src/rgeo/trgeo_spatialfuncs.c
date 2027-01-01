@@ -70,6 +70,7 @@
 #include "temporal/meos_catalog.h"
 #include "temporal/temporal_analytics.h"
 #include "temporal/temporal.h"
+#include "temporal/type_util.h"
 
 /*****************************************************************************
  * Exact body-overlap interval computation
@@ -179,13 +180,6 @@ collect_edge_events_m1(const LWGEOM *body0, double dx, double dy,
     default:
       break;
   }
-}
-
-static int
-restrict_double_cmp(const void *a, const void *b)
-{
-  double da = *(const double *) a, db = *(const double *) b;
-  return (da < db) ? -1 : (da > db) ? 1 : 0;
 }
 
 /**
@@ -338,7 +332,7 @@ segment_overlap_spans(const GSERIALIZED *ref, const Pose *pose1,
   events[nevents++] = 1.0;
   collect_edge_events_m1(body0, dx, dy, lwtarget, &events, &nevents, &cap);
 
-  qsort(events, (size_t) nevents, sizeof(double), restrict_double_cmp);
+  qsort(events, (size_t) nevents, sizeof(double), float8_qsort_cmp);
   int nuniq = 0;
   for (int k = 0; k < nevents; k++)
     if (nuniq == 0 || events[k] != events[nuniq - 1])
@@ -677,6 +671,7 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
     for (int s = 0; s < nseqs; s++)
     {
       const TSequence *seq = seqs[s];
+      int nspans0 = nspans;
       if (seq->count == 1)
       {
         const TInstant *inst = TSEQUENCE_INST_N(seq, 0);
@@ -710,6 +705,9 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
             true, upper_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans]);
           nspans++;
         }
+        /* A bound the sequence excludes may be an instant of another sequence
+         * at another pose */
+        nspans = spanarr_clip(spans, nspans0, nspans, &seq->period);
         continue;
       }
       for (int i = 0; i + 1 < seq->count; i++)
@@ -760,6 +758,7 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
           return NULL;
         }
       }
+      nspans = spanarr_clip(spans, nspans0, nspans, &seq->period);
     }
     if (temp->subtype == TSEQUENCESET)
       pfree(seqs);
@@ -878,6 +877,15 @@ trgeometry_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfun
     return NULL;
   }
 
+  /* Bounding box test, as in #trgeometry_restrict_stbox */
+  STBox box1, box2;
+  tspatial_set_stbox(temp, &box1);
+  if (geo_set_stbox(gs, &box2) && ! overlaps_stbox_stbox(&box1, &box2))
+  {
+    lwgeom_free(lwgs);
+    return atfunc ? NULL : temporal_copy(temp);
+  }
+
   bool err;
   /* A geometry is met as a closed region: only a box of a grid leaves its
    * upper borders out */
@@ -973,6 +981,14 @@ trgeometry_restrict_stbox(const Temporal *temp, const STBox *box, bool border_in
       "interpolation by a box with Z is not implemented");
     return NULL;
   }
+  /* Bounding box test. The box of the value encloses its body at every
+   * instant, so when the two boxes do not meet the body never enters the box
+   * and the distance to it need not be computed */
+  STBox tempbox;
+  tspatial_set_stbox(temp, &tempbox);
+  if (! overlaps_stbox_stbox(&tempbox, &box1))
+    return atfunc ? NULL : temporal_copy(temp);
+
   /* The box period already carries its temporal-border inclusivity. On the
    * spatial side the box is closed where the upper border is asked for, and
    * half-open where it is not, so that the tiles either side of a grid line
@@ -1515,9 +1531,8 @@ trgeometry_segm_cross(const POINT2D *p1, const POINT2D *p2, const POINT2D *p3,
 /**
  * @brief Append the triangle @p a @p b @p c as a counter-clockwise polygon,
  * nothing for three collinear points
- * @details A triangle goes into the union as the polygon it draws, as
- * #buffer_triangle_as_poly writes one, the readers of a collection taking no
- * other surface type alike
+ * @details A triangle goes into the union as the polygon it draws, the
+ * readers of a collection taking no other surface type alike
  */
 static void
 trgeometry_triangle_append(int32_t srid, const POINT2D *a, const POINT2D *b,
@@ -2259,7 +2274,7 @@ trgeometry_to_tgeometry(const Temporal *temp)
     }
     return (Temporal *) tsequence_make_free(insts, seq->count,
       seq->period.lower_inc, seq->period.upper_inc,
-      STEP, NORMALIZE);
+      MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
   }
   /* TSEQUENCESET */
   const TSequenceSet *ss = (const TSequenceSet *) temp;
@@ -2279,7 +2294,7 @@ trgeometry_to_tgeometry(const Temporal *temp)
     }
     seqs[s] = tsequence_make_free(insts, seq->count,
       seq->period.lower_inc, seq->period.upper_inc,
-      STEP, NORMALIZE);
+      MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
   }
   return (Temporal *) tsequenceset_make_free(seqs, ss->count, NORMALIZE);
 }

@@ -149,6 +149,18 @@ CREATE FUNCTION stbox(posechainset)
 
 CREATE CAST (posechainset AS stbox) WITH FUNCTION stbox(posechainset);
 
+CREATE FUNCTION geometry(posechainset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(posechainset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (posechainset AS geometry) WITH FUNCTION geometry(posechainset);
+CREATE CAST (posechainset AS geography) WITH FUNCTION geography(posechainset);
+
 /*****************************************************************************
  * Transformation functions
  *****************************************************************************/
@@ -253,8 +265,8 @@ CREATE AGGREGATE setUnion(posechain) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE setUnion(posechainset) (
@@ -264,8 +276,8 @@ CREATE AGGREGATE setUnion(posechainset) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 

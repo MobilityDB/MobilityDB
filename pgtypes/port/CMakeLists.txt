@@ -13,9 +13,9 @@ if(NOT HAS_STRLCPY)
   list(APPEND PORT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/strlcpy.c)
 endif()
 
-# pgstrcasecmp.c and snprintf.c duplicate symbols the backend already exports.
-# Only compile them outside the Windows/macOS extension build.
-if(NOT PGTYPES_EXT_NO_BACKEND_DUPS)
+# In MobilityDB these functions are those of the server, see
+# pgtypes/CMakeLists.txt
+if(MEOS)
   list(APPEND PORT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/pgstrcasecmp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/snprintf.c
@@ -30,7 +30,7 @@ if(WIN32)
   list(APPEND PORT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/dirent.c)
   # The mingw-w64 / UCRT runtime does not export _dosmaperr through its import
   # libraries, and PostgreSQL's win32error.c is normally backend-only. Vendor
-  # it so pg_locale.c / dirent.c / fd.c (which call _dosmaperr after a failed
+  # it so pg_locale.c / dirent.c (which call _dosmaperr after a failed
   # Win32 call) link in both the standalone MEOS and the extension builds.
   list(APPEND PORT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win32error.c)
 endif()

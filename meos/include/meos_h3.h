@@ -240,12 +240,8 @@ extern int always_ne_th3index_th3index(const Temporal *temp1,
 
 extern Temporal *teq_h3index_th3index(H3Index cell, const Temporal *temp);
 extern Temporal *teq_th3index_h3index(const Temporal *temp, H3Index cell);
-extern Temporal *teq_th3index_th3index(const Temporal *temp1,
-  const Temporal *temp2);
 extern Temporal *tne_h3index_th3index(H3Index cell, const Temporal *temp);
 extern Temporal *tne_th3index_h3index(const Temporal *temp, H3Index cell);
-extern Temporal *tne_th3index_th3index(const Temporal *temp1,
-  const Temporal *temp2);
 
 /*****************************************************************************
  * Inspection
@@ -278,6 +274,7 @@ extern Temporal **tgeompoint_h3index_split(const Temporal *temp,
   int32 resolution, bool border_inc, H3Index **cells, int *count);
 extern Temporal *th3index_to_tgeogpoint(const Temporal *temp);
 extern Temporal *th3index_to_tgeompoint(const Temporal *temp);
+extern Temporal *th3index_to_tgeometry(const Temporal *temp);
 
 extern Set    *h3index_to_set(H3Index cell);
 

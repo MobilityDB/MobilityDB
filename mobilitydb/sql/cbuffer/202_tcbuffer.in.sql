@@ -229,6 +229,10 @@ CREATE FUNCTION tcbuffer(tgeompoint, tfloat)
  * Conversions
  *****************************************************************************/
 
+CREATE FUNCTION geometry(tcbuffer)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Tcbuffer_to_geomeas'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tgeompoint(tcbuffer)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Tcbuffer_to_tgeompoint'
@@ -251,6 +255,7 @@ CREATE FUNCTION tcbuffer(tgeometry)
   AS 'MODULE_PATHNAME', 'Tgeometry_to_tcbuffer'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE CAST (tcbuffer AS geometry) WITH FUNCTION geometry(tcbuffer);
 CREATE CAST (tcbuffer AS tgeompoint) WITH FUNCTION tgeompoint(tcbuffer);
 CREATE CAST (tcbuffer AS tgeogpoint) WITH FUNCTION tgeogpoint(tcbuffer);
 CREATE CAST (tcbuffer AS tfloat) WITH FUNCTION tfloat(tcbuffer);
@@ -495,13 +500,14 @@ CREATE FUNCTION round(tcbuffer[], integer DEFAULT 0)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tsample(tcbuffer, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', interp text DEFAULT 'discrete')
+  torigin timestamptz DEFAULT '-infinity', interp text DEFAULT 'discrete',
+  zone text DEFAULT 'UTC')
   RETURNS tcbuffer
   AS 'MODULE_PATHNAME', 'Temporal_tsample'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tprecision(tcbuffer, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03')
+  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tcbuffer
   AS 'MODULE_PATHNAME', 'Temporal_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -689,8 +695,8 @@ CREATE TYPE time_tcbuffer AS (
 );
 
 CREATE FUNCTION timeSplit(tcbuffer, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS setof time_tcbuffer
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

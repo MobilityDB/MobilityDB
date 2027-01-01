@@ -8,7 +8,8 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<appendix xml:id="migrating_1.4">
+<appendix xmlns="http://docbook.org/ns/docbook"
+  xml:id="migrating_1.4">
 	<title>Migrating from Version 1.3 to Version 1.4</title>
 	<para>
 		Version 1.4 renames, re-signs, or removes SQL functions and operators of version 1.3. Most changes give MobilityDB one SQL dialect across PostgreSQL, DuckDB, Apache Spark, and Apache Flink, which name every function identically; the others correct a function that answered wrongly or remove one whose question is asked exactly by another function. This appendix lists every name of version 1.3 concerned and what replaces it.
@@ -22,7 +23,7 @@
 		<para>
 			Version 1.4 therefore keeps, as deprecated aliases, the names of version 1.3 for the temporal, spatiotemporal, and network point types listed in <xref linkend="migrating_1.4_deprecated"/> and <xref linkend="migrating_1.4_signatures"/>. Each answers as its replacement, carries a comment naming it, visible for instance with the command <varname>\df+</varname> of <varname>psql</varname>, and is removed in version 1.5. A query or a view calling one of them works in version 1.4 and should be rewritten with its replacement before moving to version 1.5. The following queries list the deprecated functions of a database and the views calling them.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 -- The deprecated functions and aggregates of the database
 SELECT oid::regprocedure, obj_description(oid, 'pg_proc')
 FROM pg_proc
@@ -45,8 +46,10 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			The following functions and aggregates of version 1.3 are renamed in version 1.4. Version 1.4 keeps the name of version 1.3 until version 1.5.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1 3"?>
 			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="3*"/>
+				<colspec colnum="3" colname="col3" colwidth="5*"/>
 				<thead>
 					<row>
 						<entry>Version 1.3</entry>
@@ -115,6 +118,11 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 						<entry><varname>mobilitydbFullVersion</varname></entry>
 						<entry>()</entry>
 					</row>
+					<row>
+						<entry><varname>geometry</varname></entry>
+						<entry><varname>referenceGeometry</varname></entry>
+						<entry>trgeometry</entry>
+					</row>
 				</tbody>
 			</tgroup>
 		</informaltable>
@@ -126,8 +134,9 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			The following functions lose an argument in version 1.4, whose effect is obtained by composing two functions. Version 1.4 keeps the signature of version 1.3 until version 1.5. A temporal relationship called with a null <varname>atvalue</varname>, which is how a dump of version 1.3 writes every call omitting it, answers the relationship itself.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="1*"/>
 				<thead>
 					<row>
 						<entry>Version 1.3</entry>
@@ -158,8 +167,9 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			Version 1.3 presents the circular buffer and pose types as still in development, and version 1.4 renames the following functions over them without keeping their names of version 1.3.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="1*"/>
 				<thead>
 					<row>
 						<entry>Version 1.3</entry>
@@ -197,13 +207,14 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 	</sect1>
 
 	<sect1 xml:id="migrating_1.4_removed">
-		<title>Removed Functions and Operators</title>
+		<title>Removed Functions, Operators and Casts</title>
 		<para>
-			The following functions and operators of version 1.3 are removed in version 1.4.
+			The following functions, operators and casts of version 1.3 are removed in version 1.4.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="1*"/>
 				<thead>
 					<row>
 						<entry>Version 1.3</entry>
@@ -231,6 +242,10 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 						<entry><varname>insert(tgeogpoint, tgeompoint, boolean)</varname>, <varname>insert(tgeography, tgeometry, boolean)</varname></entry>
 						<entry><varname>insert(tgeogpoint, tgeogpoint, connect)</varname>, <varname>insert(tgeography, tgeography, connect)</varname></entry>
 					</row>
+					<row>
+						<entry><varname>trgeometry::geometry</varname></entry>
+						<entry><varname>referenceGeometry(trgeometry)</varname>, or <varname>trgeometry::tgeometry</varname></entry>
+					</row>
 				</tbody>
 			</tgroup>
 		</informaltable>
@@ -246,11 +261,20 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 		</para>
 	</sect1>
 
+	<sect1 xml:id="migrating_1.4_time_bins">
+		<title>Bins of Time</title>
+		<para>
+			The functions that bin, tile, split, sample or reduce the precision of time accept durations of months and years, which version 1.3 refuses, and take a time zone as their last argument, <literal>'UTC'</literal> by default (see <xref linkend="time_bins"/>). The default origin is midnight in that time zone, where version 1.3 takes midnight in the time zone of the session. A query of version 1.3 with a duration of days or weeks and no origin keeps its bins by naming the time zone of the session, as in <literal>getBin(t, '1 day', zone := 'Europe/Brussels')</literal>; its bins then start at local midnight also in summer, where those of version 1.3 start at one o'clock. A duration of hours keeps its bins when the offset of the time zone on January 3, 2000 is a multiple of the duration.
+		</para>
+	</sect1>
+
 	<sect1 xml:id="migrating_1.4_operators">
 		<title>Functions of the Operators</title>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2 3"?>
 			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="5*"/>
+				<colspec colnum="2" colname="col2" colwidth="6*"/>
+				<colspec colnum="3" colname="col3" colwidth="6*"/>
 				<thead>
 					<row>
 						<entry>Operators</entry>
@@ -296,8 +320,9 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			The position functions, among which <varname>left</varname> and <varname>right</varname> coincide with functions of Apache Spark and Apache Flink, take as a prefix the class whose values or bounding boxes they compare: <varname>set</varname>, <varname>span</varname>, or <varname>spanset</varname> for sets, spans, and span sets, and for a box or a temporal value the type of its bounding box, <varname>tbox</varname>, <varname>stbox</varname>, or <varname>tpcbox</varname>. A temporal Boolean, text, or JSONB value is bounded by its time span and takes <varname>span</varname>. The positions in time and along the three spatial axes take the prefix alike. The following table gives the functions in both versions.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="2*"/>
 				<thead>
 					<row>
 						<entry>Version 1.3</entry>
@@ -352,8 +377,9 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			The topological functions, among which <varname>contains</varname> and <varname>overlaps</varname> coincide with a function or a reserved word of Apache Spark and Apache Flink, take as a prefix the class whose values or bounding boxes they compare, as the position functions do. The function <varname>same</varname> of a circular buffer, a network point, a pose, and a pose chain is removed, see <xref linkend="migrating_1.4_removed"/>. The functions comparing the route identifiers of temporal network points are written without an underscore. The following table gives the functions in both versions.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="4*"/>
 				<thead>
 					<row>
 						<entry>Version 1.3</entry>

@@ -94,3 +94,11 @@ SELECT setIntersection(npoint 'Npoint(1,0.5)', npointset '{"Npoint(1,0.5)", "Npo
 SELECT setIntersection(npointset '{"Npoint(1,0.5)", "Npoint(2,0.5)"}', npoint 'Npoint(1,0.5)');
 
 -------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+
+SELECT COUNT(*) > 0 FROM tbl_npointset WHERE n IS NOT NULL;
+SELECT COUNT(*) FROM tbl_npointset WHERE n IS NOT NULL AND NOT ST_OrderingEquals(n::geometry,
+  (SELECT ST_Collect(v::geometry ORDER BY i) FROM unnest(getValues(n)) WITH ORDINALITY u(v, i)));
+
+-------------------------------------------------------------------------------

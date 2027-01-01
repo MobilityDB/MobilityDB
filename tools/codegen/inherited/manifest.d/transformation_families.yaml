@@ -103,7 +103,7 @@ transformation_families:
     - occurrenceOrigins
   - ops:
     - occurrences
-  - gen: {sig: "tprecision({TEMP}, duration interval,\n  torigin timestamptz DEFAULT '2000-01-03')", ret: tfloat, sym: Temporal_tprecision, presence: numeric}
+  - gen: {sig: "tprecision({TEMP}, duration interval,\n  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')", ret: tfloat, sym: Temporal_tprecision, presence: numeric}
   - ops:
     - tsample
   - lit: /******************************************************************************/
@@ -685,7 +685,7 @@ transformation_families:
     - tprecision
   - lit: '-- CREATE FUNCTION tsample(trgeometry, duration interval,
 
-      --   torigin timestamptz DEFAULT ''2000-01-03'')
+      --   torigin timestamptz DEFAULT ''-infinity'', zone text DEFAULT ''UTC'')
 
       --   RETURNS trgeometry
 

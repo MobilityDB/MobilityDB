@@ -12,9 +12,10 @@
 
 | | |
 |---|---|
-| Version | v1.4.0 |
+| Version | v1.3.1 |
 | Scope | The numbers, timestamps and dates a MEOS or MobilityDB value holds, the answer to an operation whose result exceeds them, and the class of the error it raises |
-| Reference | `meos/include/temporal/temporal.h` (`ensure_finite`, `ensure_finite_result`, `ensure_finite_timestamptz`, `ensure_finite_date`), `meos/src/geo/geo_funcs.c` (`ensure_finite_geo`), `meos/src/temporal/meos_error.c` (`meos_errcode_sqlstate`) |
+| Reference | `meos/include/base/meos_ensure.h` (`ensure_finite`, `ensure_finite_result`), `meos/include/temporal/temporal.h` (`ensure_finite_timestamptz`, `ensure_finite_date`), `meos/src/geo/geo_funcs.c` (`ensure_finite_geo`), `mobilitydb/src/temporal/meos_handlers.c` (`meos_errcode_sqlstate`) |
+| Reference, intervals | `meos/src/temporal/temporal.c` (`ensure_finite_interval`) |
 | Reference, point clouds | `meos/src/pointcloud/pcpoint.c` (`ensure_finite_pcpoint`, `meos_pc_point_ensure_finite`), `meos/src/pointcloud/pcpatch.c` (`ensure_finite_pcpatch`) |
 
 ## 1. Scope and intent
@@ -78,6 +79,14 @@ bare `timestamptz` or `date` keeps its infinities, as in PostgreSQL, and a
 predicate over one answers, since it builds no value:
 `tstzspan '[2001-01-01, 2001-01-02]' @> timestamptz 'infinity'` is false.
 
+An interval given to a function is finite as well, since an infinite one moves
+every timestamp out of the time line and states no duration. The functions
+that shift, scale or expand a value, those that bin, tile, split, sample or
+reduce the precision of its time, the window aggregates, the functions taking
+the longest gap or the shortest duration of a value, and the origins of a
+dateset refuse `infinity` and `-infinity`. The addition of an interval to a bare
+`timestamptz` is that of PostgreSQL, and keeps them.
+
 ### 3.2 The error
 
 In MEOS the error is raised through the error handler with the code
@@ -91,6 +100,7 @@ error value (`NULL` for a pointer). The messages are:
 | a point cloud point or patch | `The coordinates of a point cloud value must be finite` |
 | a timestamp | `The timestamp must be finite` |
 | a date | `The date must be finite` |
+| an interval | `The interval must be finite` |
 
 In PostgreSQL the same messages are raised as an `ERROR`.
 
@@ -107,6 +117,8 @@ SELECT datespan '[2001-01-01, infinity)';
 -- ERROR:  The date must be finite
 SELECT tfloat '1@infinity';
 -- ERROR:  The timestamp must be finite
+SELECT shiftTime(tfloat '1@2001-01-01', interval 'infinity');
+-- ERROR:  The interval must be finite
 ```
 
 `1e400` is read as `+Infinity`, since it exceeds `DBL_MAX`.
@@ -120,6 +132,15 @@ crosses such a pixel, and the statistics of a band (`summaryStats` and
 `summaryStatsAgg`) are those of its other pixels: a band holding NaN, 2, 4,
 8, 16 and -0 counts five pixels summing to 30, and a band whose every pixel
 is NaN has no statistics.
+
+### 3.4 Statistics of a column
+
+`ANALYZE` stores the bounds and the lengths of the spans of a column of float
+spans or of temporal floats. A span whose bounds are farther apart than
+`DBL_MAX` is a value without a length: `width` raises the error of section 4,
+and the statistics are those of the other spans, as those of a raster band are
+those of its other pixels. Its row counts as one holding a value.
+
 ## 4. Results
 
 ### 4.1 The rule
@@ -264,6 +285,7 @@ the values instead, or a finite bound:
 |---|---|
 | the instants where a temporal float is at least 0 | `atSpan(temp, floatspan '[0, 1.7976931348623157e+308]')`, or the comparison `temp #>= 0.0` |
 | a distance with no limit | the distance function itself, with no threshold |
+| a gap with no limit | the constructor or the aggregate with no longest gap, `NULL` in C |
 | a missing measurement | the absence of an instant, or SQL `NULL`, never a NaN |
 
 ## 6. The error value of a failed call
@@ -483,14 +505,21 @@ the binding through its error handler.
 ## 11. References to the implementation
 
 The tests of a number are `ensure_finite` and `ensure_finite_result`
-(`meos/include/temporal/temporal.h`), the tests of a timestamp and a date are
-`ensure_finite_timestamptz` and `ensure_finite_date` (the same header), the
-test of a geometry is `ensure_finite_geo` (`meos/src/geo/geo_funcs.c`), and
+(`meos/include/base/meos_ensure.h`), the tests of a timestamp and a date are
+`ensure_finite_timestamptz` and `ensure_finite_date`
+(`meos/include/temporal/temporal.h`), the test of a geometry is
+`ensure_finite_geo` (`meos/src/geo/geo_funcs.c`), and
 `tools/scripts/check_nan_guards.py` lists any public function that does not
 test each of its double arguments. `meos/test/nan_input_test.c` and
 `meos/test/nan_refusal_test.c` exercise each input class of a number, and
 `meos/test/infinite_time_refusal_test.c` each one of a timestamp and a date. Corrections are
 filed as issues of the MobilityDB repository.
+
+The test of an interval is `ensure_finite_interval`
+(`meos/include/temporal/temporal.h`). `tools/scripts/check_nan_guards.py` lists
+any public function that does not test each of its interval arguments, and
+`meos/test/infinite_time_refusal_test.c` exercises each input class of an
+interval.
 
 The tests of a point cloud point and patch are `ensure_finite_pcpoint` and
 `ensure_finite_pcpatch` (`meos/src/pointcloud/pcpoint.c` and `pcpatch.c`),

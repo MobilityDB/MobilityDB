@@ -52,6 +52,8 @@
 #include "temporal/tsequence.h"
 #include "temporal/tsequenceset.h"
 #include "temporal/type_inout.h"
+#include "temporal/type_util.h"
+#include "geo/geo_funcs.h"
 #include "geo/tgeo_spatialfuncs.h"
 #if CBUFFER
   #include "cbuffer/cbuffer.h"
@@ -84,10 +86,12 @@
 #endif
 #if QUADBIN
   #include <meos_quadbin.h>
+  #include "quadbin/quadbin.h"
   #include "quadbin/tquadbin_boxops.h"
 #endif
 #if S2CELL
   #include <meos_s2cell.h>
+  #include "s2cell/s2cell.h"
   #include "s2cell/ts2cell_boxops.h"
 #endif
 
@@ -489,74 +493,7 @@ tspatial_as_hexewkb(const Temporal *temp, uint8 variant, size_t *size_out)
 
 /*****************************************************************************/
 
-/**
- * @ingroup meos_internal_geo_inout
- * @brief Return the (Extended) Well-Known Text (WKT or EWKT) representation
- * of an array of spatial values
- * @param[in] spatialarr Array of spatial values
- * @param[in] elemtype Type of the elements in the input array
- * @param[in] count Number of elements in the input array
- * @param[in] maxdd Maximum number of decimal digits to output
- * @param[in] extended True if the output is in EWKT
- * @csqlfn #Spatialarr_as_text(), #Spatialarr_as_ewkt()
- */
-char **
-spatialarr_wkt_out(const Datum *spatialarr, MeosType elemtype, int count,
-  int maxdd, bool extended)
-{
-  size_t size_out;
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(spatialarr, NULL);
-  if (! ensure_positive(count) || ! ensure_not_negative(maxdd))
-    return NULL;
-
-  char **result = palloc(sizeof(char *) * count);
-  for (int i = 0; i < count; i++)
-  {
-    if (temporal_type(elemtype))
-      result[i] = extended ?
-        tspatial_as_ewkt(DatumGetTemporalP(spatialarr[i]), maxdd, &size_out) :
-        tspatial_as_text(DatumGetTemporalP(spatialarr[i]), maxdd, &size_out);
-    else
-      result[i] = extended ?
-        spatialbase_as_ewkt(spatialarr[i], elemtype, maxdd, NULL) :
-        spatialbase_as_text(spatialarr[i], elemtype, maxdd);
-  }
-  return result;
-}
-
 #if MEOS
-/**
- * @ingroup meos_internal_geo_inout
- * @brief Return the Well-Known Text (WKT) representation of an array of
- * spatial values
- * @param[in] spatialarr Array of spatial values
- * @param[in] elemtype Type of the elements in the input array
- * @param[in] count Number of elements in the input array
- * @param[in] maxdd Maximum number of decimal digits to output
- */
-inline char **
-spatialarr_as_text(const Datum *spatialarr, MeosType elemtype, int count, 
-  int maxdd)
-{
-  return spatialarr_wkt_out(spatialarr, elemtype, count, maxdd, false);
-}
-
-/**
- * @ingroup meos_internal_geo_inout
- * @brief Return the Extended Well-Known Text (EWKT) representation of an array
- * of spatial values
- * @param[in] spatialarr Array of spatial values
- * @param[in] elemtype Type of the elements in the input array
- * @param[in] count Number of elements in the input array
- * @param[in] maxdd Maximum number of decimal digits to output
- */
-inline char **
-spatialarr_as_ewkt(const Datum *spatialarr, MeosType elemtype, int count, 
-  int maxdd)
-{
-  return spatialarr_wkt_out(spatialarr, elemtype, count, maxdd, true);
-}
 #endif /* MEOS */
 
 /**
@@ -803,6 +740,112 @@ spatialset_to_stbox(const Set *s)
 }
 
 /**
+ * @brief Return a geometry or geography as the one of the two asked for,
+ * freeing the input when it is converted
+ */
+static GSERIALIZED *
+geo_convert_free(GSERIALIZED *gs, bool geodetic)
+{
+  if (! gs || (bool) FLAGS_GET_GEODETIC(gs->gflags) == geodetic)
+    return gs;
+  GSERIALIZED *result = geodetic ? geom_to_geog(gs) : geog_to_geom(gs);
+  pfree(gs);
+  return result;
+}
+
+/**
+ * @brief Return the geometry or the geography a value of a spatial set
+ * converts to, as the conversion of its base type answers it
+ * @param[in] value Value
+ * @param[in] basetype Base type of the set
+ * @param[in] geodetic True for a geography, false for a geometry
+ */
+static GSERIALIZED *
+spatialbase_to_geo(Datum value, MeosType basetype, bool geodetic)
+{
+  switch (basetype)
+  {
+    case T_GEOMETRY:
+      return geodetic ? geom_to_geog(DatumGetGserializedP(value)) :
+        geo_copy(DatumGetGserializedP(value));
+    case T_GEOGRAPHY:
+      return geodetic ? geo_copy(DatumGetGserializedP(value)) :
+        geog_to_geom(DatumGetGserializedP(value));
+#if CBUFFER
+    case T_CBUFFER:
+      return geodetic ? cbuffer_to_geog(DatumGetCbufferP(value)) :
+        cbuffer_to_geom(DatumGetCbufferP(value));
+#endif
+#if NPOINT
+    case T_NPOINT:
+      return geodetic ? npoint_to_geog(DatumGetNpointP(value)) :
+        npoint_to_geompoint(DatumGetNpointP(value));
+#endif
+#if POINTCLOUD
+    case T_PCPOINT:
+      return geo_convert_free(
+        pcpoint_to_geompoint((const Pcpoint *) DatumGetPointer(value)),
+        geodetic);
+    case T_PCPATCH:
+      return geodetic ?
+        pcpatch_to_geog((const Pcpatch *) DatumGetPointer(value)) :
+        pcpatch_to_geom((const Pcpatch *) DatumGetPointer(value));
+#endif
+#if POSE
+    case T_POSE:
+      return geodetic ? pose_to_geog(DatumGetPoseP(value)) :
+        pose_to_point(DatumGetPoseP(value));
+    case T_POSECHAIN:
+      return geodetic ? posechain_to_geog(DatumGetPoseChainP(value)) :
+        posechain_to_point(DatumGetPoseChainP(value));
+#endif
+#if H3
+    case T_H3INDEX:
+      return geo_convert_free(h3index_cell_to_boundary(DatumGetH3Index(value)),
+        geodetic);
+#endif
+#if QUADBIN
+    case T_QUADBIN:
+      return geo_convert_free(quadbin_cell_to_geom(DatumGetQuadbin(value)),
+        geodetic);
+#endif
+#if S2CELL
+    case T_S2CELL:
+      return geo_convert_free(s2cell_cell_to_geog(DatumGetS2Cell(value)),
+        geodetic);
+#endif
+    default: /* Error! */
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+        "The values of a set of type %s do not convert to a geometry",
+        meostype_name(basetype_settype(basetype)));
+      return NULL;
+  }
+}
+
+/**
+ * @brief Return the collection of the geometries or geographies the values of
+ * a spatial set convert to
+ */
+static GSERIALIZED *
+spatialset_collect(const Set *s, bool geodetic)
+{
+  GSERIALIZED **gsarr = palloc(sizeof(GSERIALIZED *) * s->count);
+  for (int i = 0; i < s->count; i++)
+  {
+    gsarr[i] = spatialbase_to_geo(SET_VAL_N(s, i), s->basetype, geodetic);
+    /* A value that is not converted fails the conversion */
+    if (! gsarr[i])
+    {
+      pfree_array((void **) gsarr, i);
+      return NULL;
+    }
+  }
+  GSERIALIZED *result = geo_collect_garray(gsarr, s->count);
+  pfree_array((void **) gsarr, s->count);
+  return result;
+}
+
+/**
  * @ingroup meos_geo_set_conversion
  * @brief Convert a geo set into the collection of its values
  * @details The collection is the one #geo_collect_garray builds, whose type
@@ -816,11 +859,83 @@ geoset_to_geo(const Set *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_GEOSET(s, NULL);
-  GSERIALIZED **gsarr = palloc(sizeof(GSERIALIZED *) * s->count);
-  for (int i = 0; i < s->count; i++)
-    gsarr[i] = DatumGetGserializedP(SET_VAL_N(s, i));
-  GSERIALIZED *result = geo_collect_garray(gsarr, s->count);
-  pfree(gsarr);
+  return spatialset_collect(s, s->basetype == T_GEOGRAPHY);
+}
+
+/**
+ * @ingroup meos_geo_set_conversion
+ * @brief Convert a spatial set into the geometry collecting its values
+ * @details Each value converts as its base type does and the collection is the
+ * one #geoset_to_geo builds, so a set of poses answers a multipoint and a set
+ * of circular buffers the collection of their circles. A cell converts to its
+ * polygon
+ * @param[in] s Set
+ * @errval NULL
+ * @csqlfn #Spatialset_to_geom()
+ */
+GSERIALIZED *
+spatialset_to_geom(const Set *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_SPATIALSET(s, NULL);
+  return spatialset_collect(s, false);
+}
+
+/**
+ * @ingroup meos_geo_set_conversion
+ * @brief Convert a spatial set into the geography collecting its values
+ * @details Each value converts as its base type does, as #spatialset_to_geom
+ * states for a geometry
+ * @param[in] s Set
+ * @errval NULL
+ * @csqlfn #Spatialset_to_geog()
+ */
+GSERIALIZED *
+spatialset_to_geog(const Set *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_SPATIALSET(s, NULL);
+  return spatialset_collect(s, true);
+}
+
+/**
+ * @ingroup meos_internal_geo_conversion
+ * @brief Return the geometry or the geography collecting the shape of a
+ * temporal spatial value at each of its instants, whose M coordinate is the
+ * time of the instant as #timestamptz_to_measure states it
+ * @details The value at each instant converts as its base type does
+ * (#spatialbase_to_geo). The result has one shape per instant, in their order.
+ * A value of a single instant answers its shape alone
+ * @param[in] temp Temporal spatial value
+ * @errval NULL
+ */
+GSERIALIZED *
+tspatial_to_geomeas_intl(const Temporal *temp)
+{
+  assert(temp); assert(tspatial_type(temp->temptype));
+  MeosType basetype = temptype_basetype(temp->temptype);
+  bool geodetic = MEOS_FLAGS_GET_GEODETIC(temp->flags);
+  int count;
+  const TInstant **insts = temporal_insts_p(temp, &count);
+  GSERIALIZED **gsarr = palloc(sizeof(GSERIALIZED *) * count);
+  for (int i = 0; i < count; i++)
+  {
+    GSERIALIZED *gs = spatialbase_to_geo(tinstant_value_p(insts[i]), basetype,
+      geodetic);
+    /* A value that is not converted fails the conversion */
+    if (! gs)
+    {
+      pfree_array((void **) gsarr, i);
+      pfree(insts);
+      return NULL;
+    }
+    gsarr[i] = geo_force_measure_intl(gs,
+      timestamptz_to_measure(insts[i]->t));
+    pfree(gs);
+  }
+  pfree(insts);
+  GSERIALIZED *result = geoarr_collect(gsarr, count);
+  pfree_array((void **) gsarr, count);
   return result;
 }
 

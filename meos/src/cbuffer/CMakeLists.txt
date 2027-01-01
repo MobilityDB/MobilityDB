@@ -29,7 +29,6 @@ set(CBUFFER_SOURCES
   cbuffer.c
   cbufferset.c
   tcbuffer.c
-  # tcbuffer_aggfuncs.c
   tcbuffer_boxops.c
   tcbuffer_compops.c
   tcbuffer_distance.c
@@ -39,3 +38,4 @@ set(CBUFFER_SOURCES
 )
 
 add_library(cbuffer OBJECT ${CBUFFER_SOURCES})
+target_link_libraries(cbuffer PRIVATE meos_headers)

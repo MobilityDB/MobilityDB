@@ -26,16 +26,22 @@ SELECT asText(tgeography '  Point(2 2) @ 2012-01-01 08:00:00  ');
  POINT(2 2)@Sun Jan 01 08:00:00 2012 PST
 (1 row)
 
-SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
-                                           tgeography                                            
--------------------------------------------------------------------------------------------------
- 0101000060E6100000000000000000F03F000000000000F03F000000000000F03F@Sun Dec 31 15:00:00 2000 PST
-(1 row)
-
 /* Errors */
+SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
+ERROR:  The geometry cannot have M dimension
+LINE 2: SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
+                          ^
+SELECT tgeometry 'Linestring M(0 0 5,1 1 6)@2001-01-01';
+ERROR:  The geometry cannot have M dimension
+LINE 1: SELECT tgeometry 'Linestring M(0 0 5,1 1 6)@2001-01-01';
+                         ^
+SELECT tgeometry '{Point(0 0)@2001-01-01, Point M(0 0 5)@2001-01-02}';
+ERROR:  The geometry cannot have M dimension
+LINE 1: SELECT tgeometry '{Point(0 0)@2001-01-01, Point M(0 0 5)@200...
+                         ^
 SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
 ERROR:  parse error - invalid geometry
-LINE 2: SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
+LINE 1: SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
                          ^
 HINT:  "TR" <-- parse error at position 2 within geometry
 SELECT tgeography 'ABC@2012-01-01 08:00:00';
@@ -405,6 +411,42 @@ FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
           format_type           
 --------------------------------
  tgeometry(Instant,PointZ,5676)
+(1 row)
+
+-- Each modifier is written, whichever others the column leaves open
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'SequenceSet','Geometry','4326']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+         format_type         
+-----------------------------
+ tgeometry(SequenceSet,4326)
+(1 row)
+
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'Sequence','5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+       format_type        
+--------------------------
+ tgeometry(Sequence,5676)
+(1 row)
+
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring '5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+   format_type   
+-----------------
+ tgeometry(5676)
+(1 row)
+
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'Sequence']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+     format_type     
+---------------------
+ tgeometry(Sequence)
+(1 row)
+
+SELECT format_type(oid, tgeography_typmod_in(ARRAY[cstring 'Instant']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeography') t;
+       format_type        
+--------------------------
+ tgeography(Instant,4326)
 (1 row)
 
 /* Errors */
@@ -1140,6 +1182,28 @@ SELECT asEWKT(tgeometry(NULL, tstzspanset '{[2012-01-01, 2012-01-03]}'));
  asewkt 
 --------
  
+(1 row)
+
+/* Errors: the M coordinate states the time in the conversion to a geometry */
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', timestamptz '2001-01-01');
+ERROR:  The geometry cannot have M dimension
+SELECT tgeometry(geometry 'Linestring ZM(0 0 1 5,1 1 1 6)', tstzset '{2001-01-01, 2001-01-02}');
+ERROR:  The geometry cannot have M dimension
+SELECT tgeography(geography 'Linestring M(0 0 5,1 1 6)', tstzspan '[2001-01-01, 2001-01-02]');
+ERROR:  The geometry cannot have M dimension
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', tstzspanset '{[2001-01-01, 2001-01-02]}');
+ERROR:  The geometry cannot have M dimension
+-- The M of the geometry an operation is given is not read
+SELECT asEWKT(atGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-02]', geometry 'Linestring M(2 0 5,6 0 9)'));
+                                                 asewkt                                                 
+--------------------------------------------------------------------------------------------------------
+ {[LINESTRING(2 0,6 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(2 0,6 0)@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asEWKT(minusGeometry(tgeometry 'Linestring(0 0,10 0)@2001-01-01', geometry 'Polygon M((2 -1 5,20 -1 6,20 1 7,2 1 8,2 -1 5))'));
+                      asewkt                      
+--------------------------------------------------
+ LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -4727,9 +4791,9 @@ SELECT asText(deleteTime(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-0
 (1 row)
 
 SELECT asText(deleteTime(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', tstzspan '[2001-01-01,2001-01-02]'));
-                                                                                  astext                                                                                  
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+                                                             astext                                                              
+---------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeography 'Point(1.5 1.5)@2001-01-01', tstzspan '[2001-01-01,2001-01-02]'));
@@ -4751,9 +4815,9 @@ SELECT asText(deleteTime(tgeography '[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@
 (1 row)
 
 SELECT asText(deleteTime(tgeography '{[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}', tstzspan '[2001-01-01,2001-01-02]'));
-                                                                                          astext                                                                                          
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2.5 2.5)@Tue Jan 02 00:00:00 2001 PST, POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                   astext                                                                    
+---------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeometry 'Point(1 1)@2001-01-01', tstzspanset '{[2001-01-01,2001-01-02]}'));
@@ -4775,9 +4839,9 @@ SELECT asText(deleteTime(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-0
 (1 row)
 
 SELECT asText(deleteTime(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', tstzspanset '{[2001-01-01,2001-01-02]}'));
-                                                                                  astext                                                                                  
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+                                                             astext                                                              
+---------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeography 'Point(1.5 1.5)@2001-01-01', tstzspanset '{[2001-01-01,2001-01-02]}'));
@@ -4799,9 +4863,9 @@ SELECT asText(deleteTime(tgeography '[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@
 (1 row)
 
 SELECT asText(deleteTime(tgeography '{[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}', tstzspanset '{[2001-01-01,2001-01-02]}'));
-                                                                                          astext                                                                                          
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2.5 2.5)@Tue Jan 02 00:00:00 2001 PST, POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                   astext                                                                    
+---------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 -------------------------------------------------------------------------------

@@ -163,7 +163,7 @@ main(void)
           }
         }
       }
-      free(cells);
+      meos_free(cells);
     }
   meos_finalize();
   printf("%d rows, %ld cells, %d failures\n", nrows, ncells, failures);

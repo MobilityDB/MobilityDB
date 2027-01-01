@@ -282,6 +282,7 @@ extern bool stbox_contained(const STBox *box1, const STBox *box2);
 extern bool stbox_overlaps(const STBox *box1, const STBox *box2);
 extern bool stbox_same(const STBox *box1, const STBox *box2);
 extern bool stbox_adjacent(const STBox *box1, const STBox *box2);
+extern bool stbox_contiguous(const STBox *box1, const STBox *box2);
 extern bool stbox_left(const STBox *box1, const STBox *box2);
 extern bool stbox_right(const STBox *box1, const STBox *box2);
 extern bool stbox_overleft(const STBox *box1, const STBox *box2);
@@ -349,6 +350,7 @@ extern TSequenceSet *tgeometryseqset_in(const char *str);
 
 /* Conversion functions */
 
+extern GSERIALIZED *tspatial_to_geomeas_intl(const Temporal *temp);
 extern bool tpoint_tfloat_to_geomeas_intl(const Temporal *tpoint, const Temporal *meas, bool segmentize, GSERIALIZED **result);
 
 /*****************************************************************************/
@@ -403,8 +405,8 @@ extern GSERIALIZED *geo_points_covered(const GSERIALIZED *pts,
 extern GSERIALIZED *geo_clip_linear_geom(const GSERIALIZED *line,
   const GSERIALIZED *gs, bool inside);
 extern void geo_edge_ctx_free(void *ctx);
-extern bool geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern Temporal *tpoint_linear_inter_geom(const Temporal *temp, const GSERIALIZED *gs, bool clip);
+extern Temporal *tpoint_linear_union_boundary(const Temporal *temp, const GSERIALIZED *gs, const GSERIALIZED *flat);
 extern Temporal *tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctx, bool clip);
 extern Temporal *tpoint_linear_dwithin_geom(const Temporal *temp, const GSERIALIZED *gs, double dist);
 extern Temporal *tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctx, double dist);

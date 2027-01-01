@@ -366,3 +366,12 @@ SELECT getTime(atGeometry(
 SELECT getTime(minusGeometry(
   trgeometry 'Polygon((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0));[Pose(Point(0 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-01, Pose(Point(5 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-02]',
   geometry 'Point(3 0)'));
+
+-- A bound that a sequence excludes holds nothing at the instant at which
+-- another sequence starts at another pose
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((0 0,0.1 0,0.1 0.1,0 0.1,0 0));{[Pose(Point(2.5 1),0)@2001-01-01, Pose(Point(2.5 1),0)@2001-01-03), [Pose(Point(9 9),0)@2001-01-03]}',
+  geometry 'Polygon((1 0,3 0,3 2,2 1.9,1 2,1 0))'));
+SELECT getTime(atGeometry(
+  trgeometry 'Interp=Step;Polygon((0 0,0.1 0,0.1 0.1,0 0.1,0 0));{[Pose(Point(9 9),0)@2001-01-01, Pose(Point(9 9),0)@2001-01-03], (Pose(Point(2.5 1),0)@2001-01-03, Pose(Point(2.5 1),0)@2001-01-05]}',
+  geometry 'Polygon((1 0,3 0,3 2,2 1.9,1 2,1 0))'));

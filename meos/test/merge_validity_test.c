@@ -86,7 +86,7 @@ int main(void)
     result ? "a value" : "NULL", meos_errno());
   assert(result != NULL);
   assert(meos_errno() == 0);
-  free(result);
+  meos_free(result);
 
   /* Two geometry polygons at one timestamp: the union answers */
   Temporal *poly1 = tgeometry_in("Polygon((0 0,1 0,1 1,0 1,0 0))@2001-01-01");
@@ -96,10 +96,10 @@ int main(void)
     result ? "a value" : "NULL", meos_errno());
   assert(result != NULL);
   assert(meos_errno() == 0);
-  free(result);
+  meos_free(result);
 
-  free(line1); free(line2); free(point1); free(point2);
-  free(poly1); free(poly2);
+  meos_free(line1); meos_free(line2); meos_free(point1); meos_free(point2);
+  meos_free(poly1); meos_free(poly2);
 
   /* Finalize MEOS */
   meos_finalize();

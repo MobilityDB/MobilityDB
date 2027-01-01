@@ -26,17 +26,17 @@ The specification is **descriptive of the MEOS C API**, not prescriptive of new 
 
 | Term | Meaning |
 |---|---|
-| `meos-api.json` | An instance document describing one MEOS release. |
+| `meos-idl.json` | An instance document describing one MEOS release. |
 | `cType` | A C type spelling exactly as it appears in the header (e.g. `TInstant **`). |
 | `canonical` | A normalised form of a `cType`, used by binding-generators that prefer a uniform type vocabulary (e.g. `[TInstant *]` for an array of pointers). For v0.1, `canonical` may equal `cType` — the field is reserved for future normalisation rules. |
 | `Doxygen block` | A C comment of the form `/** … */` immediately preceding a declaration; the source-of-truth for annotations (§5). |
 | Doxygen tag | A command inside a Doxygen block that a binding derives from: the direction of a `@param` entry (`[in]`, `[out]`, `[in,out]`), and a tag ending the entry of the parameter or result it qualifies (`@nullable`, `@freed`, `@borrowed`). |
 
-JSON examples in this document follow standard JSONC conventions (comments allowed for illustrative purposes only — actual `meos-api.json` files are strict JSON).
+JSON examples in this document follow standard JSONC conventions (comments allowed for illustrative purposes only — actual `meos-idl.json` files are strict JSON).
 
 ## 3. Document shape
 
-A `meos-api.json` document is a JSON object with five top-level keys:
+A `meos-idl.json` document is a JSON object with five top-level keys:
 
 ```jsonc
 {
@@ -70,7 +70,7 @@ A function entry describes one public function. Required fields are marked `★`
 | `params` ★ | array | yes | Ordered array of parameter entries. Empty array if the function takes no parameters (the C `(void)` declaration). |
 | `ownership` | string | optional | `"caller"` for a pointer result the caller owns, `"borrowed"` for a `const` one or one whose `@return` entry ends with `@borrowed`, which is never released. Read from the C return type and the `@return` entry (§5). |
 | `releasedBy` | string | optional | The function releasing a caller-owned result when MEOS states one: the public `void` function whose only pointer argument of that type is `@freed` (§5). |
-| `release` | string | optional | What releases a caller-owned result whole, the one field a binding releases it by: `releasedBy` when that function takes the pointer alone; otherwise `"free"` when the value is one allocation, a struct none of whose members is a pointer (its body read from the MEOS sources, which may declare it opaque in the installed headers) or a type the `typedefs` resolve to a varlena or a C scalar. Absent for a result holding pointers, a struct with no body, a type MEOS states nothing of, a `void *`, an array (`**` or `shape.arrayReturn`) and a releaser taking a count: no rule releases those whole (§5). |
+| `release` | string | optional | What releases a caller-owned result whole, the one field a binding releases it by: `releasedBy` when that function takes the pointer alone; otherwise `meos_free`, the public `void` function whose `void *` argument is `@freed`, which frees with the allocator `meos_initialize_allocator` installs (`"free"` for a library that has no such function), when the value is one allocation, a struct none of whose members is a pointer (its body read from the MEOS sources, which may declare it opaque in the installed headers) or a type the `typedefs` resolve to a varlena or a C scalar. Absent for a result holding pointers, a struct with no body, a type MEOS states nothing of, a `void *`, an array (`**` or `shape.arrayReturn`) and a releaser taking a count: no rule releases those whole (§5). |
 | `nullable` | boolean | optional | `true` if the return value may legitimately be `NULL`. From the `(nullable)` annotation on the return type. |
 | `doc` | string | optional | The free-form description from the Doxygen block, with annotation tags stripped. |
 
@@ -83,7 +83,9 @@ Each parameter entry has the shape:
 | `canonical` ★ | string | yes | Canonical form (may equal `cType`). |
 | `direction` | string | optional | `"in"` (default), `"out"`, or `"inout"`. From `(out)` / `(inout)` annotations. |
 | `nullable` | boolean | optional | `true` if `NULL` is an accepted input. |
+| `nullableElements` | boolean | optional | `true` if the elements of the array may be `NULL`. From the `@nullable_elements` tag. |
 | `ownership` | string | optional | Of a pointer argument the call takes over or modifies: `"freed"` (`@freed`: the call frees it), `"replaced"` (`@param[in,out]` and a result of the same type, which replaces it) or `"mutated"` (`@param[in,out]` otherwise: the caller keeps it), or, of an argument the result reads, `"borrowed"` (`@borrowed`: the caller keeps it and releases it no sooner than the result). Absent, the caller keeps the argument unchanged (§5). |
+| `ownershipWhen` | string | optional | Beside `ownership` `"freed"` or `"replaced"`: the name of the `bool` parameter of the same function on which it depends (`@freed{expand}`). The call takes the argument over when that parameter is true and the call succeeds; otherwise the caller keeps the argument and releases it beside the result. Absent, the ownership holds at every call. |
 | `array` | object | optional | Present if the parameter is an array. `{ "lengthFrom": "<param-name>" }` (length carried in another parameter) or `{ "zeroTerminated": true }`. From `(array length=…)` / `(array zero-terminated=1)`. |
 | `closure` | object | optional | Present if the parameter is a callback. `{ "userData": "<param-name>", "destroy": "<param-name>" }`. From `(scope …)` / `(closure …)` / `(destroy …)`. |
 | `doc` | string | optional | Per-parameter description. |
@@ -112,7 +114,7 @@ Example:
 
 ## 5. Annotations and source-of-truth
 
-Annotations on functions, parameters, and return types live **in the C header as part of the Doxygen block**, never in a sidecar file. The reference generator parses the headers + annotations and emits `meos-api.json` as a derived artefact.
+Annotations on functions, parameters, and return types live **in the C header as part of the Doxygen block**, never in a sidecar file. The reference generator parses the headers + annotations and emits `meos-idl.json` as a derived artefact.
 
 ```c
 /**
@@ -139,10 +141,11 @@ guessing from function names:
 
 | Situation | Example | What the binding does | Stated by |
 |---|---|---|---|
-| The result is a new value the caller owns | `tfloat_in` | releases it once its object is gone, with `free` or the function named by `release` | a pointer result without `const` (no tag) |
+| The result is a new value the caller owns | `tfloat_in` | releases it once its object is gone, with the function named by `release`: `meos_free`, or the releaser of its type | a pointer result without `const` (no tag) |
 | MEOS keeps the result itself | `meos_proj_get_context` | never releases it | `const`, or `@borrowed` on the `@return` entry |
 | The call frees an argument | `spanset_union_finalfn` frees its state | stops owning the argument after the call | `@freed` on the `@param` entry |
-| The result replaces an argument | `temporal_append_tinstant` | moves ownership from the argument to the result | `@param[in,out]` with a result of the same type |
+| The result replaces an argument | `temporal_app_tinst_transfn` | moves ownership from the argument to the result | `@param[in,out]` with a result of the same type |
+| The result replaces an argument where a `bool` argument is true | `temporal_append_tinstant` with `expand` | moves ownership from the argument to the result when `expand` is true, and keeps owning the argument otherwise | `@param[in,out]` with `@freed{expand}` |
 | The result keeps reading an argument | the cursor `rtree_nn_cursor_open` answers reads its tree | keeps the argument alive as long as the result | `@borrowed` on the `@param` entry |
 
 The last row shows why a stated fact matters. The cursor does not copy the tree; it reads it at
@@ -160,11 +163,13 @@ The Doxygen tags MEOS-API consumes in v0.1:
 | Doxygen tag | States | Notes |
 |---|---|---|
 | `@freed` at the end of a `@param` entry | the call frees that argument | A public `void` function whose only pointer argument is `@freed` releases values of that type (`rtree_free`, `geomval_arr_free`); after a call freeing an argument, the caller holds that value no more. `tools/scripts/check_freed_params.py` holds the tag to the code: an argument a public function frees carries `@freed` or is `[in,out]`, and a `@freed` argument is freed. A pointer result without `const` is a new value the caller owns, and a `const` one is not; neither carries a tag. |
-| `@borrowed` at the end of the `@return` entry | MEOS owns the result | A pointer result MEOS keeps and destroys itself, which C cannot state `const` because the library it is handed to takes a mutable pointer: the PROJ context `meos_proj_get_context` answers, which `meos_finalize` destroys. The caller never releases it. |
+| `@freed{name}` at the end of a `@param` entry | the call frees that argument where the `bool` argument `name` is true | With `@param[in,out]`, the result replaces the argument then, whatever subtype of the argument's type it is (`tsequence_append_tinstant` answers a `Temporal *`). When `name` is false, or when the call reports an error, the caller keeps the argument. `check_freed_params.py` holds the name to the code: an argument freed only where a `bool` argument is true names it, and a name the code does not test is refused. |
+| `@borrowed` at the end of the `@return` entry | MEOS owns the result | A pointer result MEOS keeps and destroys itself, which C cannot state `const` because the library it is handed to takes a mutable pointer: the PROJ context `meos_proj_get_context` answers, which `meos_finalize` destroys, and the schema `meos_pc_schema` answers, which the cache of the schemas keeps. An element an array holds, which `meos_array_get` answers where it stands, is stated so too. The caller never releases it. |
 | `@borrowed` at the end of a `@param` entry | the result reads that argument | The value the call makes stores the argument itself and reads it until it is released: the cursor `rtree_nn_cursor_open` answers reads its `rtree` until `rtree_nn_cursor_close`. The caller keeps the argument and releases it no sooner than the result. `tools/scripts/check_freed_params.py` holds the tag to the code: an argument a public function stores in a member of a value (`cursor->rtree = rtree;`) carries `@borrowed`, and a `@borrowed` argument is so stored. |
 | `@nullable` at the end of a `@param` entry | the argument accepts `NULL` | `tools/scripts/check_nullable_params.py` holds the tag to the code: an argument without it is validated not `NULL`. |
+| `@nullable_elements` at the end of a `@param` entry | the elements of the array may be `NULL` | The function reads a `NULL` element: the path of a JSON value that has none, a key that is skipped, no creation option. Without the tag an element is never `NULL`, and a binding refuses one (section 3.1 of `meos-bindings-algebra.md`). It is stated beside `@nullable`, which qualifies the array itself. |
 | `@sqlname name` at the end of a field's `/**< */` comment | the field's name in SQL | A struct whose values cross into SQL as rows states the name each field has there, so a binding builds the keys of its structured value from the catalog: the fields of `PCDimensionSpec` are the columns of MobilityDB's `pointcloud_dimensions` table (`position` is `dim_no`, `scale` is `dim_scale`). |
-| `@param[in,out]` | the call modifies the argument | When the function returns a value of the argument's type, the result replaces the argument, which the call may free (`temporal_append_tinstant` with `expand`) or return itself (the transition functions of the aggregates). A function returning an argument documents it so, as `check_freed_params.py` requires. |
+| `@param[in,out]` | the call modifies the argument | When the function returns a value of the argument's type, the result replaces the argument, which the call may free or return itself (the transition functions of the aggregates). A function returning an argument documents it so, as `check_freed_params.py` requires. |
 | `(array length=name)` | `array.lengthFrom: name` | Length comes from another parameter of the same function. |
 | `(array zero-terminated=1)` | `array.zeroTerminated: true` | NULL-terminated array. |
 | `(out)`, `(inout)` | `direction` | Defaults to `"in"` if absent. |
@@ -246,7 +251,7 @@ Example:
 
 ## 8. Opaque types
 
-C structs declared in the public header without a field list (`typedef struct Foo Foo;`) are exposed in `meos-api.json` with `opaque: true` and an empty `fields` array. Bindings are expected to wrap them as opaque handles; clients of the binding manipulate them only by passing them back to MEOS functions.
+C structs declared in the public header without a field list (`typedef struct Foo Foo;`) are exposed in `meos-idl.json` with `opaque: true` and an empty `fields` array. Bindings are expected to wrap them as opaque handles; clients of the binding manipulate them only by passing them back to MEOS functions.
 
 ```jsonc
 {
@@ -265,7 +270,7 @@ MEOS exposes two header tiers:
 - **Public** — `meos.h` and the headers it transitively includes, intended for external bindings and end-user C consumers.
 - **Internal** — `meos_internal.h` and similar, intended for MobilityDB's own use of MEOS.
 
-A `meos-api.json` document records **public symbols only**. The `file` field on each entry records the originating header so consumers can verify the public-only invariant. Internal symbols (§9) are not part of the schema.
+A `meos-idl.json` document records **public symbols only**. The `file` field on each entry records the originating header so consumers can verify the public-only invariant. Internal symbols (§9) are not part of the schema.
 
 ## 10. Versioning and stability
 
@@ -287,7 +292,7 @@ The schema expresses the full public surface, including function-pointer typedef
 
 Two artefacts ship alongside this document:
 
-- `schemas/meos-api-0.1-draft.json` — a JSON Schema document describing the shape of a `meos-api.json` instance. Consumers can validate received documents with any standard JSON-Schema tool (`ajv`, `python-jsonschema`, etc.).
+- `schemas/meos-api-0.1-draft.json` — a JSON Schema document describing the shape of a `meos-idl.json` instance. Consumers can validate received documents with any standard JSON-Schema tool (`ajv`, `python-jsonschema`, etc.).
 - A round-trip CI lane in [`MobilityDB/MEOS-API`](https://github.com/MobilityDB/MEOS-API): generate from a snapshot of MEOS, validate against the JSON Schema, and assert that a real-binding consumer (PyMEOS-CFFI) regenerates successfully.
 
 The reference generator additionally enforces an **annotation-coverage gate**: any public function in `meos.h` that lacks a return-type ownership annotation is reported as a CI failure. This is the primary mechanism by which annotations stay in sync with header changes.
@@ -295,7 +300,7 @@ The reference generator additionally enforces an **annotation-coverage gate**: a
 ## 12. Out of scope
 
 - **Internal symbols** (`meos_internal.h`) — see §9.
-- **Optional subsystems** behind `#ifdef` (cbuffer, npoint, pose, rgeo) — the schema expresses conditional availability so that a binding consuming a `meos-api.json` generated with `-DCBUFFER=ON` declares conditional compatibility.
+- **Optional subsystems** behind `#ifdef` (cbuffer, npoint, pose, rgeo) — the schema expresses conditional availability so that a binding consuming a `meos-idl.json` generated with `-DCBUFFER=ON` declares conditional compatibility.
 - **Function-pointer typedefs** as standalone catalog entries — they appear inline in `cType` fields; lifting them to top-level entries depends on binding-generator needs.
 - **Variadic functions** and `va_list` parameters — MEOS uses these sparingly.
 - **C macros** that bindings mirror as constants (boundary values, default flags) — bindings re-derive these from the headers.
@@ -313,7 +318,7 @@ The reference generator additionally enforces an **annotation-coverage gate**: a
 
 ## 14. Consumers
 
-The primary consumers of `meos-api.json` are language bindings that produce wrapper code over MEOS:
+The primary consumers of `meos-idl.json` are language bindings that produce wrapper code over MEOS:
 
 | Binding | Binding mechanism |
 |---|---|
@@ -329,9 +334,9 @@ The primary consumers of `meos-api.json` are language bindings that produce wrap
 Beyond the bindings ecosystem, a stable machine-readable API description suits several classes of system:
 
 - **Documentation generators** that need richer type information than what a Doxygen build extracts (e.g. ownership-aware cross-references between functions and the structs they return).
-- **Static analysis / migration tooling** for users upgrading across MEOS major releases — diff two `meos-api.json` snapshots to enumerate breaking changes.
+- **Static analysis / migration tooling** for users upgrading across MEOS major releases — diff two `meos-idl.json` snapshots to enumerate breaking changes.
 - **Composition frameworks** (e.g. WebAssembly Component Model bindings, GraalVM native-image, Roc) that need a normalised description of foreign-language interfaces.
-- **API-stability badges** and CI gates: a project depending on MEOS can pin to a specific `meos-api.json` snapshot and fail the build if a new MEOS release breaks against it.
+- **API-stability badges** and CI gates: a project depending on MEOS can pin to a specific `meos-idl.json` snapshot and fail the build if a new MEOS release breaks against it.
 
 These integrations are framed by class, not by named project, deliberately — the spec is intended to outlive any one consumer.
 

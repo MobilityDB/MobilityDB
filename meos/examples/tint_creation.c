@@ -83,7 +83,7 @@ int main(void)
   double time_taken = ((double) time) / CLOCKS_PER_SEC;
   printf("The generation using 'temporal_in()' took %f seconds\n", time_taken);
   for (int i = 0; i < MAX_NUM_INSTS; i++)
-    free(instants[i]);
+    meos_free(instants[i]);
 
   /* Create temporal instants using the constructor */
   time = clock();
@@ -97,7 +97,7 @@ int main(void)
   time_taken = ((double) time) / CLOCKS_PER_SEC;
   printf("The generation using 'tinstant_make()' took %f seconds\n", time_taken);
   for (int i = 0; i < MAX_NUM_INSTS; i++)
-    free(instants[i]);
+    meos_free(instants[i]);
 
   /* Finalize MEOS */
   meos_finalize();

@@ -44,7 +44,9 @@
  *
  * The program verifies that a null operand, a temporal value of another type
  * and two values of different SRID are reported by setting #meos_errno, and
- * that a valid call still answers with no error left behind. It also verifies
+ * that a valid call still answers with no error left behind, and that a
+ * geodetic value is refused by the operators comparing longitudes and answered
+ * by those comparing latitudes. It also verifies
  * that #tpcbox_make reads its time dimension from its period, as #stbox_make
  * reads it from its span, refusing a box with neither dimension and a period
  * that is not a timestamptz span.
@@ -112,6 +114,24 @@ int main(void)
     overlaps_tspatial_tspatial(tpt, tpt3857), false,
     MEOS_ERR_INVALID_ARG_VALUE);
 
+  /* Longitudes wrap at the antimeridian, so a geodetic value is never left or
+   * right of another, while latitudes are ordered: a value east of the
+   * antimeridian is reported rather than placed left of one west of it, and
+   * one is still above the other */
+  Temporal *east = tgeogpoint_in("[Point(-179.5 2)@2001-01-01, "
+    "Point(-179 3)@2001-01-02]");
+  Temporal *west = tgeogpoint_in("[Point(179 0)@2001-01-01, "
+    "Point(179.5 1)@2001-01-02]");
+  assert(east && west);
+  check("left_tspatial_tspatial(east, west)",
+    left_tspatial_tspatial(east, west), false, MEOS_ERR_INVALID_ARG_VALUE);
+  check("overright_tspatial_tspatial(east, west)",
+    overright_tspatial_tspatial(east, west), false,
+    MEOS_ERR_INVALID_ARG_VALUE);
+  check("above_tspatial_tspatial(east, west)",
+    above_tspatial_tspatial(east, west), true, 0);
+  meos_free(east); meos_free(west);
+
   /* A null temporal point cloud is reported rather than read */
   check("overlaps_tpcbox_tpointcloud(box, NULL)",
     overlaps_tpcbox_tpointcloud(box, NULL), false, MEOS_ERR_INVALID_ARG);
@@ -125,7 +145,7 @@ int main(void)
   check("overlaps_tspatial_tspatial(tpt, tpt)",
     overlaps_tspatial_tspatial(tpt, tpt), true, 0);
 
-  free(tpt); free(tpt3857); free(tint); free(box);
+  meos_free(tpt); meos_free(tpt3857); meos_free(tint); meos_free(box);
 
   /* A point cloud box states its time dimension by its period, as the span of
    * stbox_make does */
@@ -141,7 +161,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG_TYPE);
   pcbox = tpcbox_make(false, false, false, 0, 0, 0, 0, 0, 0, 0, period);
   check("tpcbox_make(period)", pcbox != NULL && tpcbox_hast(pcbox), true, 0);
-  free(pcbox); free(period); free(ints);
+  meos_free(pcbox); meos_free(period); meos_free(ints);
 
   /* Finalize MEOS */
   meos_finalize();

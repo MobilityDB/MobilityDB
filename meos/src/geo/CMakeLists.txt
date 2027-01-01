@@ -37,6 +37,8 @@ set(GEO_SOURCES
   geo_round.c
   geo_trig.c
   geoset.c
+  nd_sel.c
+  nd_stats.c
   postgis_funcs.c
   stbox.c
   stbox_index.c
@@ -55,16 +57,17 @@ set(GEO_SOURCES
   tspatial.c
   tspatial_parser.c
   tspatial_posops.c
+  tspatial_sel.c
   tspatial_spgist.c
   tspatial_tempspatialrels.c
   tspatial_srid.c
+  tspatial_stats.c
   tspatial_transform_cache.c
 )
 
 if(MEOS)
   list(APPEND GEO_SOURCES
   tspatial_transform_meos.c
-  # tspatial_rtree.c
 )
 else()
   list(APPEND GEO_SOURCES
@@ -73,4 +76,11 @@ else()
 endif()
 
 add_library(geo OBJECT ${GEO_SOURCES})
+target_link_libraries(geo PRIVATE meos_headers)
+# In MobilityDB, some files read the headers of the part of PostGIS that runs in
+# the server
+if(NOT MEOS)
+  target_include_directories(geo SYSTEM PRIVATE
+    "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
+endif()
 

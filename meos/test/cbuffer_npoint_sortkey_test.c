@@ -235,7 +235,7 @@ set_check(const char *name, Set **sets, int n)
         mixed++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %ld set pairs, %ld without a key, %ld of different SRIDs, "
@@ -273,7 +273,7 @@ temporal_check(const char *name, Temporal **temps, int n)
         mixed++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %ld temporal pairs, %ld without a key, %ld of different "
@@ -356,7 +356,7 @@ main(void)
   }
   set_check("cbufferset", sets, nsets);
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
   nsets = 0;
   for (int i = 0; i < nnpoints && nsets < MAXV - 1; i++)
   {
@@ -371,7 +371,7 @@ main(void)
   }
   set_check("npointset", sets, nsets);
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
 
   /* Temporal values of one and of two instants, step interpolation */
   Temporal *temps[MAXV];
@@ -391,11 +391,11 @@ main(void)
     if (t)
       temps[ntemps++] = t;
     meos_errno_reset();
-    free(v1); free(v2);
+    meos_free(v1); meos_free(v2);
   }
   temporal_check("tcbuffer", temps, ntemps);
   for (int i = 0; i < ntemps; i++)
-    free(temps[i]);
+    meos_free(temps[i]);
   ntemps = 0;
   for (int i = 0; i < nnpoints && ntemps < MAXV - 1; i++)
   {
@@ -412,16 +412,16 @@ main(void)
     if (t)
       temps[ntemps++] = t;
     meos_errno_reset();
-    free(v1); free(v2);
+    meos_free(v1); meos_free(v2);
   }
   temporal_check("tnpoint", temps, ntemps);
   for (int i = 0; i < ntemps; i++)
-    free(temps[i]);
+    meos_free(temps[i]);
 
   for (int i = 0; i < ncbufs; i++)
-    free(cbufs[i]);
+    meos_free(cbufs[i]);
   for (int i = 0; i < nnpoints; i++)
-    free(npoints[i]);
+    meos_free(npoints[i]);
   printf("%ld check(s) failed\n", failures);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

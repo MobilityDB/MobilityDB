@@ -37,7 +37,8 @@
 #include "utils/varlena.h" /* For DatumGetTextP */
 
 #include <pgtypes.h>
-#include "../../meos/include/meos_error.h"
+#include "meos_error.h"
+#include "base/meos_ensure.h"
 
 // #include "postgres.h"
 // #include "catalog/pg_proc.h"
@@ -162,11 +163,8 @@ pg_json_in(const char *str)
 char *
 json_out(const text *js, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = pg_text_to_cstring(js);
   if (result)
     *size_out = VARSIZE_ANY_EXHDR(js) + 1;
@@ -377,7 +375,8 @@ json_unique_check_key(JsonUniqueCheckState *cxt, const char *key,
  * @ingroup meos_json_base_constructor
  * @brief Construct a JSON value from a text array of alternating keys and
  * values
- * @param[in] keys_vals Array of alternating keys and vals 
+ * @param[in] keys_vals Array of alternating keys and values, a `NULL`
+ * value written as the JSON null @nullable_elements
  * @param[in] count Number of elements in the input array 
  * @note Derived from PostgreSQL function @p json_object()
  */
@@ -423,7 +422,8 @@ pg_json_make(text **keys_vals, int count)
  * @ingroup meos_json_base_constructor
  * @brief Construct a JSON value from separate key and value text arrays
  * @param[in] keys Keys
- * @param[in] values Keys
+ * @param[in] values Values, a `NULL` one written as the JSON
+ * null @nullable_elements
  * @param[in] count Number of elements in the input arrays
  * @note Derived from PostgreSQL function @p json_object_two_arg()
  */

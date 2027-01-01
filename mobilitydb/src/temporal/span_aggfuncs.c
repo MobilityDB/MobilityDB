@@ -284,7 +284,7 @@ PG_FUNCTION_INFO_V1(Spansetstate_serialize);
 /**
  * @ingroup mobilitydb_setspan_agg
  * @brief Serialize the state of a span or span set union aggregate
- * @sqlfn spansetstate_serialize()
+ * @sqlfn spansetUnionSerialize()
  * @sqlaggfn spanUnion(), spansetUnion()
  */
 Datum
@@ -305,7 +305,7 @@ PG_FUNCTION_INFO_V1(Spansetstate_deserialize);
 /**
  * @ingroup mobilitydb_setspan_agg
  * @brief Deserialize the state of a span or span set union aggregate
- * @sqlfn spansetstate_deserialize()
+ * @sqlfn spansetUnionDeserialize()
  * @sqlaggfn spanUnion(), spansetUnion()
  */
 Datum

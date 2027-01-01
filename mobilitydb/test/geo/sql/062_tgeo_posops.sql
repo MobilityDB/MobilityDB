@@ -875,3 +875,13 @@ SELECT stbox 'STBOX X((1.0,1.0),(2.0,2.0))' #&> tgeometry 'Point(1 1 1)@2001-01-
 SELECT tgeometry 'Point(1 1 1)@2001-01-01' #&> stbox 'STBOX X((1.0,1.0),(2.0,2.0))';
 
 -------------------------------------------------------------------------------
+
+-- The latitudes of a geodetic value are ordered. A temporal geography holds
+-- each value until the next, so a sequence from Point(0 60) to Point(90 60)
+-- stays at latitude 60 and Point(45 65) lies above it
+SELECT tgeography 'Point(45 65)@2001-01-01' |>> tgeography '[Point(0 60)@2001-01-01, Point(90 60)@2001-01-02]';
+SELECT tgeography 'Point(45 70)@2001-01-01' |>> tgeography '[Point(0 60)@2001-01-01, Point(90 60)@2001-01-02]';
+SELECT tgeography '[Point(0 60)@2001-01-01, Point(90 60)@2001-01-02]' &<| tgeography 'Point(45 65)@2001-01-01';
+SELECT tgeography '[Point(-179.5 2)@2001-01-01, Point(-179 3)@2001-01-02]' |>> tgeography '[Point(179 0)@2001-01-01, Point(179.5 1)@2001-01-02]';
+SELECT stbox 'GEODSTBOX X((179,0),(179.5,1))' <<| tgeography '[Point(-179.5 2)@2001-01-01, Point(-179 3)@2001-01-02]';
+SELECT tgeography '[Point(-179.5 2)@2001-01-01, Point(-179 3)@2001-01-02]' |&> stbox 'GEODSTBOX X((179,0),(179.5,1))';

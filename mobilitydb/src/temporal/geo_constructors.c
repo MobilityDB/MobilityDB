@@ -48,13 +48,13 @@
 
 /*****************************************************************************/
 
-PGDLLEXPORT Datum point_constructor(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(point_constructor);
+PGDLLEXPORT Datum Point_constructor(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Point_constructor);
 /**
  * @brief Point constructor
  */
 Datum
-point_constructor(PG_FUNCTION_ARGS)
+Point_constructor(PG_FUNCTION_ARGS)
 {
   double x = PG_GETARG_FLOAT8(0);
   double y = PG_GETARG_FLOAT8(1);
@@ -64,13 +64,13 @@ point_constructor(PG_FUNCTION_ARGS)
   PG_RETURN_POINT_P(point);
 }
 
-PGDLLEXPORT Datum line_constructor(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(line_constructor);
+PGDLLEXPORT Datum Line_constructor(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Line_constructor);
 /**
  * @brief LINE constructor
  */
 Datum
-line_constructor(PG_FUNCTION_ARGS)
+Line_constructor(PG_FUNCTION_ARGS)
 {
   double A = PG_GETARG_FLOAT8(0);
   double B = PG_GETARG_FLOAT8(1);
@@ -82,13 +82,13 @@ line_constructor(PG_FUNCTION_ARGS)
   PG_RETURN_LINE_P(line);
 }
 
-PGDLLEXPORT Datum lseg_constructor(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(lseg_constructor);
+PGDLLEXPORT Datum Lseg_constructor(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Lseg_constructor);
 /**
  * @brief LSEG constructor
  */
 Datum
-lseg_constructor(PG_FUNCTION_ARGS)
+Lseg_constructor(PG_FUNCTION_ARGS)
 {
   Point *point1 = PG_GETARG_POINT_P(0);
   Point *point2 = PG_GETARG_POINT_P(1);
@@ -100,13 +100,13 @@ lseg_constructor(PG_FUNCTION_ARGS)
   PG_RETURN_LSEG_P(lseg);
 }
 
-PGDLLEXPORT Datum box_constructor(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(box_constructor);
+PGDLLEXPORT Datum Box_constructor(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Box_constructor);
 /**
  * @brief BOX constructor
  */
 Datum
-box_constructor(PG_FUNCTION_ARGS)
+Box_constructor(PG_FUNCTION_ARGS)
 {
   Point *high = PG_GETARG_POINT_P(0);
   Point *low = PG_GETARG_POINT_P(1);
@@ -118,13 +118,13 @@ box_constructor(PG_FUNCTION_ARGS)
   PG_RETURN_BOX_P(box);
 }
 
-PGDLLEXPORT Datum circle_constructor(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(circle_constructor);
+PGDLLEXPORT Datum Circle_constructor(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Circle_constructor);
 /**
  * @brief CIRCLE constructor
  */
 Datum
-circle_constructor(PG_FUNCTION_ARGS)
+Circle_constructor(PG_FUNCTION_ARGS)
 {
   Point *center = PG_GETARG_POINT_P(0);
   double radius = PG_GETARG_FLOAT8(1);
@@ -135,13 +135,13 @@ circle_constructor(PG_FUNCTION_ARGS)
   PG_RETURN_CIRCLE_P(circle);
 }
 
-PGDLLEXPORT Datum path_constructor(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(path_constructor);
+PGDLLEXPORT Datum Path_constructor(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Path_constructor);
 /**
  * @brief PATH constructor
  */
 Datum
-path_constructor(PG_FUNCTION_ARGS)
+Path_constructor(PG_FUNCTION_ARGS)
 {
   ArrayType *array = PG_GETARG_ARRAYTYPE_P(0);
   if (ArrayGetNItems(ARR_NDIM(array), ARR_DIMS(array)) == 0)
@@ -218,13 +218,13 @@ make_bound_box(POLYGON *poly)
   return;
 }
 
-PGDLLEXPORT Datum poly_constructor(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(poly_constructor);
+PGDLLEXPORT Datum Poly_constructor(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Poly_constructor);
 /**
  * @brief POLYGON constructor
  */
 Datum
-poly_constructor(PG_FUNCTION_ARGS)
+Poly_constructor(PG_FUNCTION_ARGS)
 {
   ArrayType *array = PG_GETARG_ARRAYTYPE_P(0);
   if (ArrayGetNItems(ARR_NDIM(array), ARR_DIMS(array)) == 0)

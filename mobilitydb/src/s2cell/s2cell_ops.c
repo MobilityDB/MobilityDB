@@ -364,7 +364,7 @@ PG_FUNCTION_INFO_V1(Geo_to_s2cellset);
 /**
  * @ingroup mobilitydb_s2cell_base_conversion
  * @brief Return the set of the S2 cells a geography meets at the given level
- * @sqlfn geoToS2CellSet()
+ * @sqlfn geoToS2Set()
  */
 Datum
 Geo_to_s2cellset(PG_FUNCTION_ARGS)

@@ -41,6 +41,9 @@
  *   that of its outline;
  * - a hole wound the same way as its shell is subtracted, being the second
  *   ring, never added for its winding: (16 * 2 - 1 * 1.5) / 15;
+ * - a circle written as one arc closing on itself encloses its disc, so a
+ *   disc with a disc hole holds an area:
+ *   (4 pi * 2 - pi / 4 * 1.5) / (4 pi - pi / 4) = 61 / 30;
  * - a square, whose centroid is its centre.
  *
  * To compile and run:
@@ -76,7 +79,7 @@ centroid_at(const char *wkt, double x, double y, double tol)
   if (! result)
     printf("centroid of %s is %s, expected POINT(%.17g %.17g)\n", wkt, text,
       x, y);
-  free(text); free(c); free(gs);
+  meos_free(text); meos_free(c); meos_free(gs);
   return result;
 }
 
@@ -102,6 +105,11 @@ main(void)
   /* A hole wound the same way as its shell is subtracted */
   assert(centroid_at("POLYGON((0 0,0 4,4 4,4 0,0 0),(1 1,1 2,2 2,2 1,1 1))",
     (16.0 * 2 - 1.0 * 1.5) / 15, (16.0 * 2 - 1.0 * 1.5) / 15, 1e-12));
+
+  /* Two circles, each one arc closing on itself, enclose a disc with a disc
+   * hole: the centroid of the area, never of the two circles */
+  assert(centroid_at("CURVEPOLYGON(CIRCULARSTRING(0 0,4 0,0 0),"
+    "CIRCULARSTRING(1 0,2 0,1 0))", 61.0 / 30, 0.0, 1e-12));
 
   /* A square: its centre */
   assert(centroid_at("POLYGON((0 0,4 0,4 4,0 4,0 0))", 2.0, 2.0, 1e-15));

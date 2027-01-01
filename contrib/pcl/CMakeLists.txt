@@ -59,22 +59,8 @@ execute_process(
   OUTPUT_VARIABLE PostgreSQL_LIBDIR OUTPUT_STRIP_TRAILING_WHITESPACE)
 find_library(PostgreSQL_LIBRARIES pq HINTS ${PostgreSQL_LIBDIR} REQUIRED)
 
-set(POINTCLOUD_LIB_DIR ${CMAKE_SOURCE_DIR}/../../pointcloud-pg/lib)
-set(POINTCLOUD_PGSQL_DIR ${CMAKE_SOURCE_DIR}/../../pointcloud-pg/pgsql)
-
-# The bridge links against pgPointCloud's vendored libpc.a, which is
-# built as part of the surrounding MobilityDB build only when
-# -DPOINTCLOUD=ON was passed. Surface a clear error if the user is
-# building this contrib first or against a POINTCLOUD=OFF MobilityDB.
-if(NOT EXISTS "${POINTCLOUD_LIB_DIR}/libpc.a")
-  message(FATAL_ERROR
-    "mobilitydb_pcl requires the vendored pointcloud-pg subtree to "
-    "have been built. Expected file not found:\n  "
-    "${POINTCLOUD_LIB_DIR}/libpc.a\n"
-    "Build the surrounding MobilityDB tree first with -DPOINTCLOUD=ON, "
-    "then re-run cmake here."
-  )
-endif()
+# libpc, the core library of pgPointCloud vendored in MobilityDB
+add_subdirectory(${CMAKE_SOURCE_DIR}/../../pointcloud-pg pointcloud-pg)
 
 execute_process(
   COMMAND ${PostgreSQL_PG_CONFIG} --pkglibdir
@@ -95,16 +81,12 @@ target_include_directories(${MODULE_BIG}
   PRIVATE
     ${PCL_INCLUDE_DIRS}
     ${PostgreSQL_INCLUDE_DIRS}
-    ${POINTCLOUD_LIB_DIR}
 )
 
 target_link_libraries(${MODULE_BIG}
   PRIVATE
     ${PCL_LIBRARIES}
-    ${POINTCLOUD_LIB_DIR}/libpc.a
-    ${POINTCLOUD_LIB_DIR}/liblazperf.a
-    z
-    stdc++
+    pointcloud_libpc
 )
 
 set_target_properties(${MODULE_BIG} PROPERTIES PREFIX "")

@@ -1332,7 +1332,8 @@ datum_exp(Datum d)
  * @brief Return 1 if the chord-error maximum of exp lies strictly inside a
  * linear segment, 0 otherwise
  * @details The maximum is sought strictly inside (@p lower, @p upper) on the
- * linear segment [start@lower, end@upper]. The function solves the
+ * linear segment from @p start at @p lower to @p end at @p upper. The
+ * function solves the
  * slope-matching equation
  * @p e^(x*) = (e^@p end - e^@p start) / (@p end - @p start)
  * for @p x*, the unique point where the slope of @p exp equals the chord
@@ -1410,7 +1411,8 @@ datum_ln(Datum d)
 /**
  * @brief Return 1 if the chord-error maximum of ln lies strictly inside
  * (@p lower, @p upper) on a linear segment, 0 otherwise
- * @details The linear segment is [start@lower, end@upper]. The slope-matching
+ * @details The linear segment goes from @p start at @p lower to @p end at
+ * @p upper. The slope-matching
  * point is the logarithmic mean
  * @p x* = (@p end - @p start) / ln(@p end / @p start), which always lies
  * strictly between @p start and @p end for unequal positive values; the

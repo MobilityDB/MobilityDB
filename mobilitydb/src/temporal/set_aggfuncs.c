@@ -186,7 +186,7 @@ PG_FUNCTION_INFO_V1(Setstate_serialize);
 /**
  * @ingroup mobilitydb_setspan_agg
  * @brief Serialize the state of a set union aggregate
- * @sqlfn setstate_serialize()
+ * @sqlfn setUnionSerialize()
  * @sqlaggfn setUnion()
  */
 Datum
@@ -207,7 +207,7 @@ PG_FUNCTION_INFO_V1(Setstate_deserialize);
 /**
  * @ingroup mobilitydb_setspan_agg
  * @brief Deserialize the state of a set union aggregate
- * @sqlfn setstate_deserialize()
+ * @sqlfn setUnionDeserialize()
  * @sqlaggfn setUnion()
  */
 Datum

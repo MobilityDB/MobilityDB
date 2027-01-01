@@ -147,6 +147,18 @@ CREATE FUNCTION stbox(npointset)
 CREATE CAST (npoint AS npointset) WITH FUNCTION set(npoint);
 CREATE CAST (npointset AS stbox) WITH FUNCTION stbox(npointset);
 
+CREATE FUNCTION geometry(npointset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(npointset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (npointset AS geometry) WITH FUNCTION geometry(npointset);
+CREATE CAST (npointset AS geography) WITH FUNCTION geography(npointset);
+
 /*****************************************************************************
  * Transformation functions
  *****************************************************************************/
@@ -231,8 +243,8 @@ CREATE AGGREGATE setUnion(npoint) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE setUnion(npointset) (
@@ -242,8 +254,8 @@ CREATE AGGREGATE setUnion(npointset) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 

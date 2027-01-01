@@ -225,7 +225,7 @@ int main(void)
       double lat = atof(fields[4]);
       GSERIALIZED *gs = geompoint_make2d(4326, lon, lat);
       geom[count] = geo_transform(gs, 5070);
-      free(gs);
+      meos_free(gs);
       int no = get_admin1_no(admin1[count], admin1_list);
       if (no == noadmin1)
         /* Advance count of distinct admin1 values */
@@ -259,7 +259,7 @@ int main(void)
       admin1_count[i], 2000.0, 5, &count);
     for (j = 0; j < admin1_count[i]; j++)
       cluster[ids[j]] = clust[j];
-    free(clust);
+    meos_free(clust);
   }
 
   /* Open the output file */
@@ -281,7 +281,7 @@ int main(void)
     char *point_str = geo_out(geom[j], &size_out);
     fprintf(output_file,"%d,%s,%s,%s,%d\n",
       geonameid[j], name[j], admin1[j], point_str, cluster[j]);
-    free(point_str);
+    meos_free(point_str);
   }
 
   /* Close the output files */
@@ -305,7 +305,7 @@ cleanup:
  /* Free memory */
   for (i = 0; i < count; i++)
   {
-    free(geom[i]);
+    meos_free(geom[i]);
     free(name[i]);
   }
 

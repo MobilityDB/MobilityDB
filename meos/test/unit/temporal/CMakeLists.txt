@@ -25,7 +25,8 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
-# Unit tests of the exact crossings of meos/include/temporal/tsequence.h
+# Unit tests of the exact crossings of meos/include/temporal/tsequence.h and of
+# the functions that read the text of a given subtype
 #
 # These programs test internal functions of the temporal types, as the
 # programs of ../geo do for the geometry engine: they need the internal
@@ -38,3 +39,7 @@
 add_executable(crossing_unit crossing_unit.c)
 target_link_libraries(crossing_unit ${MEOS_LIB_NAME} postgis pgtypes m)
 add_test(NAME crossing_unit COMMAND crossing_unit)
+
+add_executable(subtype_input_unit subtype_input_unit.c)
+target_link_libraries(subtype_input_unit ${MEOS_LIB_NAME} postgis pgtypes m)
+add_test(NAME subtype_input_unit COMMAND subtype_input_unit)

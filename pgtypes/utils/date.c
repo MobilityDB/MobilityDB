@@ -35,7 +35,8 @@
 
 #include <pgtypes.h>
 #include <pg_int.h>
-#include "../../meos/include/meos_error.h"
+#include "meos_error.h"
+#include "base/meos_ensure.h"
 
 extern Numeric int64_div_fast_to_numeric(int64 val1, int log10val2);
 
@@ -197,11 +198,8 @@ pg_date_in(const char *str)
 char *
 date_out(DateADT date, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = pg_date_out(date);
   if (result)
     *size_out = strlen(result) + 1;
@@ -1230,13 +1228,13 @@ date_extract(DateADT date, const text *units)
 
 /**
  * @ingroup meos_base_date
- * @brief Add an interval to a date, giving a new date
+ * @brief Add an interval to a date, giving a timestamp
  * @details Must handle both positive and negative intervals.
  * We implement this by promoting the date to timestamp (without time zone)
  * and then using the timestamp plus interval function.
  * @note Derived from PostgreSQL function @p date_pl_interval()
  */
-DateADT
+Timestamp
 add_date_interval(DateADT date, Interval *interv)
 {
   Timestamp dateStamp = date2timestamp(date);
@@ -1245,13 +1243,13 @@ add_date_interval(DateADT date, Interval *interv)
 
 /**
  * @ingroup meos_base_date
- * @brief Subtract an interval from a date, giving a new date
+ * @brief Subtract an interval from a date, giving a timestamp
  * @details Must handle both positive and negative intervals.
  * We implement this by promoting the date to timestamp (without time zone)
  * and then using the timestamp minus interval function.
  * @note Derived from PostgreSQL function @p date_mi_interval()
  */
-DateADT
+Timestamp
 minus_date_interval(DateADT date, Interval *interv)
 {
   Timestamp dateStamp = date2timestamp(date);
@@ -1477,11 +1475,8 @@ time2tm(TimeADT time, struct pg_tm *tm, fsec_t *fsec)
 char *
 time_out(TimeADT time, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = pg_time_out(time);
   if (result)
     *size_out = strlen(result) + 1;
@@ -2247,11 +2242,8 @@ pg_timetz_in(const char *str, int32 typmod)
 char *
 timetz_out(const TimeTzADT *timetz, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = pg_timetz_out(timetz);
   if (result)
     *size_out = strlen(result) + 1;

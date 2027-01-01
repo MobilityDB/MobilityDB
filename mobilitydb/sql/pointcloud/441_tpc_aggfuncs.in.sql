@@ -95,8 +95,8 @@ CREATE AGGREGATE tCount(tpcpoint) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -110,8 +110,8 @@ CREATE AGGREGATE tCount(tpcpatch) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -134,8 +134,8 @@ CREATE AGGREGATE tNumPoints(tpcpatch) (
   COMBINEFUNC = tNumPointsCombine,
   FINALFUNC = tNumPointsFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -157,8 +157,8 @@ CREATE AGGREGATE tDensity(tpcpatch) (
   COMBINEFUNC = tDensityCombine,
   FINALFUNC = tDensityFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -181,8 +181,8 @@ CREATE AGGREGATE wCount(tpcpoint, interval) (
   COMBINEFUNC = wCountCombine,
   FINALFUNC = wCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -196,8 +196,8 @@ CREATE AGGREGATE wCount(tpcpatch, interval) (
   COMBINEFUNC = wCountCombine,
   FINALFUNC = wCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -226,8 +226,8 @@ CREATE AGGREGATE merge(tpcpoint) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 
@@ -242,8 +242,8 @@ CREATE AGGREGATE merge(tpcpatch) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 

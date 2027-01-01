@@ -2302,10 +2302,17 @@ ea_dwithin_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * every distance but itself */
   if (gserialized_get_type(gs) == POINTTYPE)
   {
-    Cbuffer *cb = cbuffer_make(gs, 0.0);
+    /* A circular buffer has no M, so that of the point is not read */
+    GSERIALIZED *read = FLAGS_GET_M(gs->gflags) ?
+      geo_drop_measure_intl(gs) : (GSERIALIZED *) gs;
+    if (! read)
+      return -1;
+    Cbuffer *cb = cbuffer_make(read, 0.0);
     Temporal *ctemp = tcbuffer_from_base_temp(cb, temp);
     int result = ea_dwithin_tcbuffer_tcbuffer(temp, ctemp, dist, ever);
     pfree(ctemp); pfree(cb);
+    if (read != gs)
+      pfree(read);
     return result;
   }
 
@@ -2353,7 +2360,7 @@ ea_dwithin_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * disjoint from it. Reuse the ever-disjoint coverage kernel on the expanded
    * buffer; a geometry that has no edge decomposition returns -1 and keeps
    * the traversed-area path below. */
-  Temporal *temp_exp = tcbuffer_expand(temp, dist);
+  Temporal *temp_exp = tcbuffer_expand_intl(temp, dist);
   int native = edisjoint_tcbuffer_geo_native(temp_exp, gs);
   pfree(temp_exp);
   if (native >= 0)

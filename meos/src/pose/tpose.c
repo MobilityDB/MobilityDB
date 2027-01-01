@@ -48,6 +48,7 @@
 #include "temporal/span.h"
 #include "temporal/spanset.h"
 #include "temporal/tsequence.h"
+#include "temporal/type_parser.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tspatial_parser.h"
@@ -186,14 +187,12 @@ tpose_in(const char *str)
  * @brief Return a temporal pose instant from its Well-Known Text (WKT)
  * representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tposeinst_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tpose_in(str);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tpose_in(str), TINSTANT);
 }
 
 /**
@@ -202,14 +201,12 @@ tposeinst_in(const char *str)
  * representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tposeseq_in(const char *str, interpType interp UNUSED)
 {
-  /* Call the superclass function */
-  Temporal *temp = tpose_in(str);
-  assert (temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tpose_in(str), TSEQUENCE);
 }
 
 /**
@@ -217,14 +214,12 @@ tposeseq_in(const char *str, interpType interp UNUSED)
  * @brief Return a temporal pose sequence set from its Well-Known
  * Text (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tposeseqset_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tpose_in(str);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tpose_in(str), TSEQUENCESET);
 }
 
 /**
@@ -251,6 +246,7 @@ tpose_from_mfjson(const char *mfjson)
  * float instants
  * @param[in] inst1 Temporal point
  * @param[in] inst2 Temporal float
+ * @errval NULL
  * @pre The temporal point and the temporal float are synchronized
  */
 static TInstant *
@@ -263,9 +259,9 @@ tgeompoint_tfloat_to_tposeinst(const TInstant *inst1, const TInstant *inst2)
   double radius = DatumGetFloat8(tinstant_value_p(inst2));
   Pose *pose = pose_make_2d(p->x, p->y, radius,
     FLAGS_GET_GEODETIC(gs->gflags), gserialized_get_srid(gs));
-  TInstant *result = tinstant_make(PointerGetDatum(pose), T_TPOSE, inst1->t);
-  pfree(pose);
-  return result;
+  if (! pose)
+    return NULL;
+  return tinstant_make_free(PointerGetDatum(pose), T_TPOSE, inst1->t);
 }
 
 /**
@@ -289,6 +285,8 @@ tposeseq_make(const TSequence *seq1, const TSequence *seq2)
   if (seq1->count == 1)
   {
     TInstant *inst = tgeompoint_tfloat_to_tposeinst(inst1, inst2);
+    if (! inst)
+      return NULL;
     TSequence *result = tinstant_as_tsequence(inst, interp);
     pfree(inst);
     return result;
@@ -301,11 +299,14 @@ tposeseq_make(const TSequence *seq1, const TSequence *seq2)
     inst1 = TSEQUENCE_INST_N(seq1, i);
     inst2 = TSEQUENCE_INST_N(seq2, i);
     instants[i] = tgeompoint_tfloat_to_tposeinst(inst1, inst2);
+    if (! instants[i])
+    {
+      pfree_array((void **) instants, i);
+      return NULL;
+    }
   }
-  TSequence *result = tsequence_make(instants, seq1->count,
-    seq1->period.lower_inc, seq1->period.upper_inc, interp, NORMALIZE);
-  pfree_array((void **) instants, seq1->count);
-  return result;
+  return tsequence_make_free(instants, seq1->count, seq1->period.lower_inc,
+    seq1->period.upper_inc, interp, NORMALIZE);
 }
 
 /**
@@ -328,6 +329,8 @@ tposeseqset_make(const TSequenceSet *ss1, const TSequenceSet *ss2)
   if (ss1->count == 1)
   {
     TSequence *seq = tposeseq_make(seq1, seq2);
+    if (! seq)
+      return NULL;
     TSequenceSet *result = tsequence_as_tsequenceset(seq);
     pfree(seq);
     return result;
@@ -340,9 +343,13 @@ tposeseqset_make(const TSequenceSet *ss1, const TSequenceSet *ss2)
     seq1 = TSEQUENCESET_SEQ_N(ss1, i);
     seq2 = TSEQUENCESET_SEQ_N(ss2, i);
     sequences[i] = tposeseq_make(seq1, seq2);
+    if (! sequences[i])
+    {
+      pfree_array((void **) sequences, i);
+      return NULL;
+    }
   }
-  TSequenceSet *result = tsequenceset_make(sequences, ss1->count, NORMALIZE);
-  return result;
+  return tsequenceset_make_free(sequences, ss1->count, NORMALIZE);
 }
 
 /*****************************************************************************/
@@ -350,6 +357,9 @@ tposeseqset_make(const TSequenceSet *ss1, const TSequenceSet *ss2)
 /**
  * @ingroup meos_pose_conversion
  * @brief Return a temporal pose from a temporal point and a temporal float
+ * @details A rotation with step interpolation over a point with linear
+ * interpolation holds its value while the point moves: the result is linear
+ * and starts a new sequence where the rotation changes
  * @param[in] tpoint Temporal point
  * @param[in] ttheta Temporal float
  * @csqlfn #Tpose_make()
@@ -364,10 +374,8 @@ tpose_make(const Temporal *tpoint, const Temporal *ttheta)
     return NULL;
 
   Temporal *sync1, *sync2;
-  /* Return false if the temporal values do not intersect in time
-   * The operation is synchronization without adding crossings */
-  if (! intersection_temporal_temporal(tpoint, ttheta, SYNCHRONIZE_NOCROSS,
-      &sync1, &sync2))
+  /* Return NULL if the temporal values do not intersect in time */
+  if (! synchronize_tpoint_tfloat(tpoint, ttheta, &sync1, &sync2))
     return NULL;
 
   Temporal *result;
@@ -1127,8 +1135,10 @@ tpose_apply_geo(const Temporal *temp, const GSERIALIZED *body)
       const Pose *pose = DatumGetPoseP(tinstant_value_p(inst));
       GSERIALIZED *world = pose_apply_geo(pose, body);
       if (world == NULL) return NULL;
-      return (Temporal *) tinstant_make(GserializedPGetDatum(world),
+      TInstant *result = tinstant_make(GserializedPGetDatum(world),
         T_TGEOMPOINT, inst->t);
+      pfree(world);
+      return (Temporal *) result;
     }
     case TSEQUENCE:
       return (Temporal *) tposeseq_apply_geo((const TSequence *) temp, body);

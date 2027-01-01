@@ -48,13 +48,13 @@ SELECT COUNT(*) FROM tbl_tgeompoint t1, tbl_tgeompoint t2 WHERE eDisjoint(t1.tem
 SELECT COUNT(*) FROM tbl_geom3d, tbl_tgeompoint3d WHERE eDisjoint(g, temp);
  count 
 -------
-  9795
+ 10000
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeompoint3d, tbl_geom3d WHERE eDisjoint(temp, g);
  count 
 -------
-  9795
+ 10000
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeompoint3d t1, tbl_tgeompoint3d t2 WHERE eDisjoint(t1.temp, t2.temp);
@@ -141,13 +141,13 @@ SELECT COUNT(*) FROM tbl_tgeogpoint t1, tbl_tgeogpoint t2 WHERE aDisjoint(t1.tem
 SELECT COUNT(*) FROM tbl_geog3d t1, tbl_tgeogpoint3d t2 WHERE t1.k % 3 = 0 AND t2.k % 3 = 0 AND aDisjoint(g, temp);
  count 
 -------
-   817
+   928
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeogpoint3d t1, tbl_geog3d t2 WHERE t1.k % 3 = 0 AND t2.k % 3 = 0 AND aDisjoint(temp, g);
  count 
 -------
-   817
+   928
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeogpoint3d t1, tbl_tgeogpoint3d t2 WHERE aDisjoint(t1.temp, t2.temp);
@@ -213,13 +213,13 @@ SELECT COUNT(*) FROM tbl_tgeogpoint t1, tbl_tgeogpoint t2 WHERE eIntersects(t1.t
 SELECT COUNT(*) FROM tbl_geog3d t1, tbl_tgeogpoint3d t2 WHERE t1.k % 3 = 0 AND t2.k % 3 = 0 AND eIntersects(g, temp);
  count 
 -------
-   272
+   161
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeogpoint3d t1, tbl_geog3d t2 WHERE t1.k % 3 = 0 AND t2.k % 3 = 0 AND eIntersects(temp, g);
  count 
 -------
-   272
+   161
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeogpoint3d t1, tbl_tgeogpoint3d t2 WHERE eIntersects(t1.temp, t2.temp);
@@ -251,13 +251,13 @@ SELECT COUNT(*) FROM tbl_tgeompoint t1, tbl_tgeompoint t2 WHERE aIntersects(t1.t
 SELECT COUNT(*) FROM tbl_geom3d, tbl_tgeompoint3d WHERE aIntersects(g, temp);
  count 
 -------
-   205
+     0
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeompoint3d, tbl_geom3d WHERE aIntersects(temp, g);
  count 
 -------
-   205
+     0
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeompoint3d t1, tbl_tgeompoint3d t2 WHERE aIntersects(t1.temp, t2.temp);
@@ -392,13 +392,13 @@ SELECT COUNT(*) FROM tbl_tgeogpoint t1, tbl_tgeogpoint t2 WHERE eDwithin(t1.temp
 SELECT COUNT(*) FROM tbl_geog_point3d, tbl_tgeogpoint3d WHERE eDwithin(g, temp, 10);
  count 
 -------
-     2
+     0
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeogpoint3d, tbl_geog_point3d WHERE eDwithin(temp, g, 10);
  count 
 -------
-     2
+     0
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeogpoint3d t1, tbl_tgeogpoint3d t2 WHERE eDwithin(t1.temp, t2.temp, 10);

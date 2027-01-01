@@ -298,6 +298,7 @@ extern Set *quadbin_to_set(Quadbin cell);
 extern Temporal *tbigint_to_tquadbin(const Temporal *temp);
 extern Temporal *tquadbin_to_tbigint(const Temporal *temp);
 extern Temporal *tquadbin_to_tgeogpoint(const Temporal *temp);
+extern Temporal *tquadbin_to_tgeography(const Temporal *temp);
 
 /* Restriction functions */
 
@@ -324,12 +325,8 @@ extern int always_ne_tquadbin_tquadbin(const Temporal *temp1,
   const Temporal *temp2);
 extern Temporal *teq_quadbin_tquadbin(Quadbin cell, const Temporal *temp);
 extern Temporal *teq_tquadbin_quadbin(const Temporal *temp, Quadbin cell);
-extern Temporal *teq_tquadbin_tquadbin(const Temporal *temp1,
-  const Temporal *temp2);
 extern Temporal *tne_quadbin_tquadbin(Quadbin cell, const Temporal *temp);
 extern Temporal *tne_tquadbin_quadbin(const Temporal *temp, Quadbin cell);
-extern Temporal *tne_tquadbin_tquadbin(const Temporal *temp1,
-  const Temporal *temp2);
 
 /* Inspection (square subset: resolution + validity only) */
 // extern Temporal *tquadbin_get_resolution(const Temporal *temp);

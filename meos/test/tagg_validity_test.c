@@ -112,10 +112,10 @@ int main(void)
     printf("%s final: %s, errno %d\n", names[i], out ? out : "NULL",
       meos_errno());
     assert(out && strcmp(out, expected[i]) == 0); assert(meos_errno() == 0);
-    free(out); free(res);
+    meos_free(out); meos_free(res);
   }
 
-  free(linear); free(step); free(tint); free(inst); free(seq);
+  meos_free(linear); meos_free(step); meos_free(tint); meos_free(inst); meos_free(seq);
 
   /* Finalize MEOS */
   meos_finalize();

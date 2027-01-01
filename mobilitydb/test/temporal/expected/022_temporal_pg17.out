@@ -1,0 +1,15 @@
+-------------------------------------------------------------------------------
+-- An interval is infinite from PostgreSQL 17 on
+-------------------------------------------------------------------------------
+/* Errors */
+SELECT shiftTime(tint '1@2001-01-01', 'infinity');
+ERROR:  The interval must be finite
+SELECT shiftTime(tint '{[1@2001-01-01, 2@2001-01-02], [1@2001-01-03, 2@2001-01-04]}', '-infinity');
+ERROR:  The interval must be finite
+SELECT scaleTime(tint '[1@2001-01-01, 2@2001-01-02]', 'infinity');
+ERROR:  The interval must be finite
+SELECT shiftScaleTime(tint '[1@2001-01-01, 2@2001-01-02]', 'infinity', '1 day');
+ERROR:  The interval must be finite
+SELECT tfloatSeqSetGaps(ARRAY[tfloat '1@2001-01-01', '3@2001-01-02'], 'infinity');
+ERROR:  The interval must be finite
+-------------------------------------------------------------------------------

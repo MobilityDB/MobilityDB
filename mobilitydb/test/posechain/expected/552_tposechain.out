@@ -88,6 +88,27 @@ SELECT tposechain '{PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Po
 ERROR:  Operation on pose chains of 1 and 2 links
 LINE 1: SELECT tposechain '{PoseChain(Pose(Point(0 0), 0))@2001-01-0...
                           ^
+-- The sequences of a set hold the same number of links, and so do two values that are put together
+SELECT tposechain '{[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02], [PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-04]}';
+ERROR:  Operation on pose chains of 1 and 2 links
+LINE 1: SELECT tposechain '{[PoseChain(Pose(Point(0 0), 0))@2001-01-...
+                          ^
+SELECT tposechainSeqSet(ARRAY[tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]']);
+ERROR:  Operation on pose chains of 1 and 2 links
+SELECT tposechainSeqSetGaps(ARRAY[tposechain 'PoseChain(Pose(Point(0 0), 0))@2001-01-01', 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02']);
+ERROR:  Operation on pose chains of 1 and 2 links
+SELECT merge(tposechain 'PoseChain(Pose(Point(0 0), 0))@2001-01-01', tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02');
+ERROR:  Operation on pose chains of 1 and 2 links
+SELECT merge(ARRAY[tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]']);
+ERROR:  Operation on pose chains of 1 and 2 links
+SELECT insert(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02]', tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-04]');
+ERROR:  Operation on pose chains of 1 and 2 links
+SELECT update(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02]', tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03]');
+ERROR:  Operation on pose chains of 1 and 2 links
+SELECT appendInstant(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02');
+ERROR:  Operation on pose chains of 1 and 2 links
+SELECT appendSequence(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]');
+ERROR:  Operation on pose chains of 1 and 2 links
 -------------------------------------------------------------------------------
 -- Comparison against a chain of another length
 -- A chain that holds another number of links is a different value, so a
@@ -366,5 +387,18 @@ SELECT eContains(geometry 'SRID=4326;Polygon((0 0,5 0,5 5,0 5,0 0))', tposechain
  econtains 
 -----------
  t
+(1 row)
+
+-- The box of a chain whose outer frame is geographic is geodetic
+SELECT stbox(tposechain 'PoseChain(GeodPose(Point(8 47),0.5))@2001-01-01');
+                                                stbox                                                 
+------------------------------------------------------------------------------------------------------
+ SRID=4326;GEODSTBOX XT(((8,47),(8,47)),[Mon Jan 01 00:00:00 2001 PST, Mon Jan 01 00:00:00 2001 PST])
+(1 row)
+
+SELECT stbox(tposechain '[PoseChain(GeodPose(Point(8 47),0.5))@2001-01-01, PoseChain(GeodPose(Point(9 48),0.5))@2001-01-02]');
+                                                stbox                                                 
+------------------------------------------------------------------------------------------------------
+ SRID=4326;GEODSTBOX XT(((8,47),(9,48)),[Mon Jan 01 00:00:00 2001 PST, Tue Jan 02 00:00:00 2001 PST])
 (1 row)
 

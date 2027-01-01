@@ -70,7 +70,7 @@ brute(const Temporal *temp, TimestampTz ref, const Set *origins,
     Span *p = temporal_to_tstzspan(occ);
     if (overlaps_span_span(p, period))
       values[count++] = o;
-    free(occ); free(p);
+    meos_free(occ); meos_free(p);
   }
   Set *result = count ? tstzset_make(values, count) : NULL;
   free(values);
@@ -92,7 +92,7 @@ check_origins(const char *what, const Temporal *temp, TimestampTz ref,
       expected ? expected : "NULL");
     failures++;
   }
-  free(res); free(out);
+  meos_free(res); meos_free(out);
 }
 
 int
@@ -124,10 +124,10 @@ main(void)
     size_t size;
     char *out = temporal_out(occ, 15, &size);
     printf("  temporal_occurrence: %s\n", out);
-    free(out);
+    meos_free(out);
     failures++;
   }
-  free(occ); free(expected);
+  meos_free(occ); meos_free(expected);
 
   /* Cases whose bounds touch */
   Span *p;
@@ -135,36 +135,36 @@ main(void)
     ts("2026-01-15 00:10:00+00"), true, true);
   check_origins("inside the first occurrence", trip, ref, origins, p,
     "{\"2026-01-14 23:00:00+00\"}");
-  free(p);
+  meos_free(p);
   p = tstzspan_make(ts("2026-01-15 23:00:00+00"),
     ts("2026-01-15 23:30:00+00"), true, true);
   check_origins("ending at the start of the second", trip, ref, origins, p,
     "{\"2026-01-15 23:00:00+00\"}");
   check_origins("ending at the open start of the second", trip_open, ref,
     origins, p, NULL);
-  free(p);
+  meos_free(p);
   p = tstzspan_make(ts("2026-01-15 23:00:00+00"),
     ts("2026-01-15 23:30:00+00"), true, false);
   check_origins("ending before the start of the second", trip, ref, origins,
     p, NULL);
-  free(p);
+  meos_free(p);
   p = tstzspan_make(ts("2026-01-15 00:30:00+00"),
     ts("2026-01-15 01:00:00+00"), true, true);
   check_origins("starting at the end of the first", trip, ref, origins, p,
     "{\"2026-01-14 23:00:00+00\"}");
   check_origins("starting at the open end of the first", trip_open, ref,
     origins, p, NULL);
-  free(p);
+  meos_free(p);
   p = tstzspan_make(ts("2026-01-01 00:00:00+00"),
     ts("2026-02-01 00:00:00+00"), true, true);
   check_origins("covering every occurrence", trip, ref, origins, p,
     "{\"2026-01-14 23:00:00+00\", \"2026-01-15 23:00:00+00\", "
     "\"2026-01-16 23:00:00+00\"}");
-  free(p);
+  meos_free(p);
   p = tstzspan_make(ts("2025-12-01 00:00:00+00"),
     ts("2025-12-02 00:00:00+00"), true, true);
   check_origins("before every occurrence", trip, ref, origins, p, NULL);
-  free(p);
+  meos_free(p);
 
   /* The definition over a grid of periods, starting every 15 minutes over
    * 52 hours from one hour before the reference origin, lasting from 0 to 26
@@ -196,7 +196,7 @@ main(void)
             if ((res == NULL) != (def == NULL) ||
                 (res && ! set_eq(res, def)))
               wrong++;
-            free(p); free(res); free(def);
+            meos_free(p); meos_free(res); meos_free(def);
           }
         upper = add_timestamptz_interval(upper, quarter);
       }
@@ -212,8 +212,8 @@ main(void)
 
   printf("%d of %d case(s) failed, %d periods against the definition\n",
     failures, cases, grid);
-  free(trip); free(trip_open); free(templates[2]); free(origins);
-  free(quarter);
+  meos_free(trip); meos_free(trip_open); meos_free(templates[2]); meos_free(origins);
+  meos_free(quarter);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

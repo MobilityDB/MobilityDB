@@ -100,9 +100,9 @@ simple_case(const SimpleCase *c, double s)
       c->name, s, count, c->parts);
   }
   for (int i = 0; i < count; i++)
-    free(pieces[i]);
-  free(pieces);
-  free(temp);
+    meos_free(pieces[i]);
+  meos_free(pieces);
+  meos_free(temp);
   return;
 }
 

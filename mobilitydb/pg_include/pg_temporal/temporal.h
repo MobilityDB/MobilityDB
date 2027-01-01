@@ -51,7 +51,6 @@
 /* To avoid including fmgrprotos.h */
 extern Datum numeric_float8(PG_FUNCTION_ARGS);
 extern Datum numeric_round(PG_FUNCTION_ARGS);
-extern Datum float8_numeric(PG_FUNCTION_ARGS);
 
 #define PG_GETARG_ANYDATUM(X) (get_typlen(get_fn_expr_argtype(fcinfo->flinfo, X)) == -1 ? \
   PointerGetDatum(PG_GETARG_VARLENA_P(X)) : PG_GETARG_DATUM(X))
@@ -156,10 +155,10 @@ typedef enum
 /* Initialization function */
 
 extern void _PG_init(void);
+extern void mobilitydb_init_handlers(void);
 
 /* Header size in bytes for time types to read from toast */
 
-extern uint32_t time_max_header_size(void);
 
 /* PostgreSQL cache functions */
 

@@ -128,14 +128,26 @@ tcbufferseg_solver_scale(double cx1, double cy1, double cx2, double cy2,
  * itself where @p k is 0 (#tcbufferseg_solver_scale)
  */
 static const Edge *
-tcbuffer_solver_edge(const Edge *e, int k, Edge *out)
+tcbuffer_solver_edge(const Edge *e, int k, Edge *out, EdgeExt *outext)
 {
   if (k == 0)
     return e;
   *out = *e;
-  double *v[] = {&out->x1, &out->y1, &out->x2, &out->y2, &out->cx, &out->cy,
-    &out->radius, &out->sx, &out->sy, &out->mx, &out->my, &out->ex, &out->ey};
-  for (size_t i = 0; i < sizeof(v) / sizeof(v[0]); i++)
+  /* A plain segment keeps the shared record of a segment (#EDGE_EXT_NONE),
+   * whose coordinates are zero, which scaling leaves zero: only an edge
+   * holding its own record scales its own copy of it */
+  edge_ext_copy_into(out, outext);
+  size_t n = 4;
+  if (out->ext != EDGE_NO_EXT)
+  {
+    /* The box held is of the coordinates before they are scaled */
+    out->ext->hulled = false;
+    n = 13;
+  }
+  double *v[] = {&out->x1, &out->y1, &out->x2, &out->y2, &out->ext->cx,
+    &out->ext->cy, &out->ext->radius, &out->ext->sx, &out->ext->sy,
+    &out->ext->mx, &out->ext->my, &out->ext->ex, &out->ext->ey};
+  for (size_t i = 0; i < n; i++)
     *v[i] = ldexp(*v[i], k);
   return out;
 }
@@ -335,7 +347,7 @@ tcbuffersegm_arc_dist_turnpts(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e, double *cand, int *nc)
 {
   const double dcx = cx2 - cx1, dcy = cy2 - cy1;
-  const double px = e->cx, py = e->cy;
+  const double px = e->ext->cx, py = e->ext->cy;
 
   /* Circle crossings, the roots of the power of the moving centre: kinks of
    * the absolute value defining the distance to the arc's supporting circle */
@@ -372,17 +384,6 @@ tcbuffersegm_arc_dist_turnpts(double cx1, double cy1, double cx2, double cy2,
     tcbuffer_add_dist_turnpts(cx1 - ex, cy1 - ey, dcx, dcy, r1, r2, true,
       cand, nc);
   }
-}
-
-/**
- * @brief Comparator for sorting the per-segment distance turning-point
- * candidates
- */
-static int
-tcbufferdist_cand_cmp(const void *a, const void *b)
-{
-  double d = *(const double *) a - *(const double *) b;
-  return (d < 0.0) ? -1 : (d > 0.0 ? 1 : 0);
 }
 
 /**
@@ -500,7 +501,8 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
     for (int j = 0; j < g->n; j++)
     {
       Edge se;
-      const Edge *e = tcbuffer_solver_edge(&g->segs[j], sk, &se);
+      EdgeExt sext;
+      const Edge *e = tcbuffer_solver_edge(&g->segs[j], sk, &se, &sext);
       if ((e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC))
         tcbuffersegm_arc_dist_turnpts(sx1, sy1, sx2, sy2, sr1, sr2, e, cand,
           &nc);
@@ -508,7 +510,7 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
         tcbuffersegm_edge_dist_turnpts(sx1, sy1, sx2, sy2, sr1, sr2, e, cand,
           &nc);
     }
-    qsort(cand, nc, sizeof(double), tcbufferdist_cand_cmp);
+    qsort(cand, nc, sizeof(double), float8_qsort_cmp);
 
     /* This segment appends at most one instant per surviving candidate plus its
      * end instant */
@@ -714,6 +716,16 @@ nai_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
 /*****************************************************************************/
 
 /**
+ * @brief Return the distance between a circular buffer and a geometry
+ */
+static Datum
+nai_cbuffer_geo_distance(Datum value, Datum geom)
+{
+  return Float8GetDatum(distance_cbuffer_geo(DatumGetCbufferP(value),
+    DatumGetGserializedP(geom)));
+}
+
+/**
  * @ingroup meos_cbuffer_dist
  * @brief Return the nearest approach instant of the temporal circular buffer
  * and a geometry
@@ -746,7 +758,7 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
    * exclusive bound. */
   TimestampTz t;
   if (nai_tcbuffer_geo_analytic(temp, gs, &t))
-    return nai_value_at(temp, t);
+    return nai_value_geo(temp, gs, t, &nai_cbuffer_geo_distance);
 
   /* A geometry that has no edge decomposition: take the instant from the exact
    * temporal distance, which honours the radius through the traversed area, as
@@ -758,10 +770,9 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   Temporal *dist = tdistance_tcbuffer_geo(temp, gs);
   if (! dist)
     return NULL;
-  const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
-  TimestampTz tmin = min->t;
+  TInstant *result = nai_value_at(temp, dist, temporal_min_inst_p(dist));
   pfree(dist);
-  return nai_value_at(temp, tmin);
+  return result;
 }
 
 /**
@@ -795,22 +806,52 @@ static double tcbufferseg_distance_lb(Datum start1, Datum end1,
   Datum start2, Datum end2);
 
 /**
+ * @brief Set the distance function of two circular buffers
+ */
+static void
+tcbuffer_distance_lfinfo(LiftedFunctionInfo *lfinfo)
+{
+  memset(lfinfo, 0, sizeof(LiftedFunctionInfo));
+  lfinfo->func = (varfunc) &datum_cbuffer_distance;
+  return;
+}
+
+/**
  * @brief Return the nearest approach distance of two temporal circular
  * buffers by the time-synchronous running minimum, as #nad_tcont_tcont_sync
  * does for the temporal geometries
  * @param[in] temp1,temp2 Temporal circular buffers
  * @param[out] t Instant attaining the minimum
- * @return The infinity sentinel when the overlap is empty or degenerate
+ * @return The infinity sentinel when the overlap is empty
  */
 static double
 nad_tcbuffer_tcbuffer_sync(const Temporal *temp1, const Temporal *temp2,
   TimestampTz *t)
 {
   LiftedFunctionInfo lfinfo;
-  memset(&lfinfo, 0, sizeof(LiftedFunctionInfo));
-  lfinfo.func = (varfunc) &datum_cbuffer_distance;
+  tcbuffer_distance_lfinfo(&lfinfo);
   return nad_tcont_tcont_sync(temp1, temp2, &lfinfo,
     &tcbuffersegm_distance_turnpt, &tcbufferseg_distance_lb, t);
+}
+
+/**
+ * @brief Return the values of two temporal circular buffers at their nearest
+ * approach by the time-synchronous running minimum
+ * @param[in] temp1,temp2 Temporal circular buffers
+ * @param[out] t Instant attaining the minimum
+ * @param[out] value1,value2 Values, which the caller frees
+ * @return False when the overlap is empty
+ */
+static bool
+nai_tcbuffer_tcbuffer_sync(const Temporal *temp1, const Temporal *temp2,
+  TimestampTz *t, Datum *value1, Datum *value2)
+{
+  if (! nad_tcont_tcont_sync_applies(temp1, temp2) ||
+      nad_tcbuffer_tcbuffer_sync(temp1, temp2, t) == DBL_MAX)
+    return false;
+  LiftedFunctionInfo lfinfo;
+  tcbuffer_distance_lfinfo(&lfinfo);
+  return nai_values(temp1, temp2, *t, &lfinfo, value1, value2);
 }
 
 /**
@@ -829,28 +870,22 @@ nai_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
   /* Fast path: the time-synchronous running minimum reports the instant that
    * attains it, so the nearest approach instant reads off the same walk the
    * nearest approach distance takes, without materialising the temporal
-   * distance. A finite result is exact; the infinity sentinel (empty or
-   * degenerate overlap) defers to the temporal distance path */
-  if (nad_tcont_tcont_sync_applies(temp1, temp2))
+   * distance. A finite result is exact; the infinity sentinel (empty
+   * overlap) defers to the temporal distance path */
+  TimestampTz t;
+  Datum value1, value2;
+  if (nai_tcbuffer_tcbuffer_sync(temp1, temp2, &t, &value1, &value2))
   {
-    TimestampTz t;
-    double d = nad_tcbuffer_tcbuffer_sync(temp1, temp2, &t);
-    if (d != DBL_MAX)
-    {
-      /* The closest point may be at an exclusive bound. */
-      TInstant *result = nai_value_at(temp1, t);
-      if (result)
-        return result;
-    }
+    pfree(DatumGetPointer(value2));
+    return tinstant_make_free(value1, temp1->temptype, t);
   }
 
   Temporal *dist = tdistance_tcbuffer_tcbuffer(temp1, temp2);
   if (dist == NULL)
     return NULL;
 
-  const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
   /* The closest point may be at an exclusive bound. */
-  TInstant *result = nai_value_at(temp1, min->t);
+  TInstant *result = nai_value_at(temp1, dist, temporal_min_inst_p(dist));
   pfree(dist);
   return result;
 }
@@ -1045,36 +1080,40 @@ tcbuffer_geo_ctx_make(const GSERIALIZED *gs, bool boundary)
    * its shared edges. For those kernels a geometry of several faces is read
    * as the union of its faces, whose edges are its boundary, and one whose
    * union the overlay does not answer is left to the traversed-area path.
+   * Areas meeting nowhere but at vertices they share are their own union
+   * (#relate_members_apart), and the members of a union share no point inside
+   * both, so either is one face (#dist_geom_one_face).
    * The within kernels read the distance to the geometry, which is zero inside
    * some face and otherwise the distance to the nearest edge, since an edge
    * inside the geometry is never nearer than the geometry itself; they read
    * every geometry the decomposition covers */
   if (boundary && g.face)
   {
-    dist_geom_free(&g);
     LWGEOM *lw = lwgeom_from_gserialized(gs);
-    LWGEOM *un = meos_areal_union(lw);
-    lwgeom_free(lw);
-    if (! un)
-      return NULL;
-    GSERIALIZED *ugs = geo_serialize(un);
-    lwgeom_free(un);
-    bool found = dist_geom_decompose(ugs, &g);
-    pfree(ugs);
-    if (! found)
-      return NULL;
-    if (g.face)
+    if (! geom_every_part_bounds_area(lw) || ! relate_members_apart(lw))
     {
       dist_geom_free(&g);
-      return NULL;
+      LWGEOM *un = meos_areal_union(lw);
+      lwgeom_free(lw);
+      if (! un)
+        return NULL;
+      GSERIALIZED *ugs = geo_serialize(un);
+      lwgeom_free(un);
+      bool found = dist_geom_decompose(ugs, &g);
+      pfree(ugs);
+      if (! found)
+        return NULL;
     }
+    else
+      lwgeom_free(lw);
+    dist_geom_one_face(&g);
   }
   TcbufferGeoCtx *ctx = palloc(sizeof(TcbufferGeoCtx));
   ctx->kind = TCBUF_CTX_GEO;
   ctx->gs = gs;
   g.rtree = dist_geom_build_rtree(g.segs, g.n);
   ctx->g = g;
-  ctx->hasbox = (gserialized_get_gbox_p(gs, &ctx->box) == LW_SUCCESS);
+  ctx->hasbox = gserialized_hold_gbox(gs, &ctx->box);
   ctx->eptrs = NULL;
   ctx->cand = NULL;
   /* Scratch buffer for the R-tree candidate ids, created with the R-tree and
@@ -1282,7 +1321,7 @@ tcbuffersegm_arc_within_roots(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e, double dist, double *cand, int *nc)
 {
   const double dcx = cx2 - cx1, dcy = cy2 - cy1, dr = r2 - r1;
-  const double px = e->cx, py = e->cy, R = e->radius;
+  const double px = e->ext->cx, py = e->ext->cy, R = e->ext->radius;
   const double A = dcx * dcx + dcy * dcy;
   double B, C;
   dist_point_quad_coefs(cx1, cy1, dcx, dcy, px, py, &B, &C);
@@ -1298,16 +1337,6 @@ tcbuffersegm_arc_within_roots(double cx1, double cy1, double cx2, double cy2,
     dist_point_quad_coefs(cx1, cy1, dcx, dcy, ex, ey, &Be, &Ce);
     tcbuffer_region_within_roots(A, Be, Ce, r1 + dist, dr, 0.0, 1.0, cand, nc);
   }
-}
-
-/**
- * @brief Comparator for sorting the candidate crossing times
- */
-static int
-tcbuffer_double_cmp(const void *a, const void *b)
-{
-  double d = *(const double *) a - *(const double *) b;
-  return (d < 0.0) ? -1 : (d > 0.0 ? 1 : 0);
 }
 
 /**
@@ -1391,7 +1420,8 @@ tcbufferseg_contacts_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
   double c0[2], c1[2];
   int ncand = tcbufferseg_edges_ctx(cb1, cb2, 0.0, ctx, c0, c1);
   return motion_edges_contacts(c0, c1, cb1->radius, cb2->radius, &ctx->me,
-    (const Edge *const *) ctx->cand, ncand, D, lower, first, out);
+    (const Edge *const *) ctx->cand, ncand, D, lower, first, false,
+    out);
 }
 
 /*****************************************************************************
@@ -1641,7 +1671,8 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
         cymin, cxmax, cymax) > rmax2)
       continue;
     Edge se;
-    ed = tcbuffer_solver_edge(ed, sk, &se);
+    EdgeExt sext;
+    ed = tcbuffer_solver_edge(ed, sk, &se, &sext);
     if ((ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC))
       tcbuffersegm_arc_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, 0.0,
         cand, &nc);
@@ -1649,7 +1680,7 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
       tcbuffersegm_edge_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, 0.0,
         cand, &nc);
   }
-  qsort(cand, nc, sizeof(double), tcbuffer_double_cmp);
+  qsort(cand, nc, sizeof(double), float8_qsort_cmp);
   int nout = 0;
   double last = -1.0;
   for (int i = 0; i < nc && nout < maxout; i++)
@@ -1750,31 +1781,6 @@ tcbuffer_disc_seg_inside(const Cbuffer *cb1, const Cbuffer *cb2,
 /*****************************************************************************
  * Nearest approach distance (NAD)
  *****************************************************************************/
-
-/**
- * @ingroup meos_cbuffer_base_dist
- * @brief Return the nearest approach distance between a circular buffer
- * and a spatiotemporal box
- * @param[in] cb Circular buffer
- * @param[in] bbox Spatiotemporal box
- * @csqlfn #NAD_cbuffer_stbox() #NAD_stbox_cbuffer()
- * @errval -1.0
- */
-double
-nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox)
-{
-  /* Ensure the validity of the arguments */
-  if (! ensure_valid_cbuffer_stbox(cb, bbox))
-    return -1.0;
-
-  Datum geocbuf = PointerGetDatum(cbuffer_to_geom(cb));
-  Datum geobox = PointerGetDatum(stbox_geo(bbox));
-  double result = DatumGetFloat8(datum_geom_distance2d(geocbuf, geobox));
-  pfree(DatumGetPointer(geocbuf)); pfree(DatumGetPointer(geobox)); 
-  return result;
-}
-
-/*****************************************************************************/
 
 /**
  * @ingroup meos_cbuffer_dist
@@ -1939,7 +1945,7 @@ nad_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
 
   /* Fast path: linear temporal circular buffers via the time-synchronous
    * running minimum, avoiding the temporal distance materialization. A finite
-   * result is exact; the infinity sentinel (empty or degenerate overlap)
+   * result is exact; the infinity sentinel (empty overlap)
    * defers to the temporal distance path */
   if (nad_tcont_tcont_sync_applies(temp1, temp2))
   {
@@ -2586,24 +2592,19 @@ shortestline_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
    * question, one whose line is longer than the distance it is supposed to
    * realise by exactly the two radii. */
   TimestampTz t;
-  bool found = false;
-  if (nad_tcont_tcont_sync_applies(temp1, temp2))
-    found = (nad_tcbuffer_tcbuffer_sync(temp1, temp2, &t) != DBL_MAX);
-  if (! found)
+  Datum value1, value2;
+  if (! nai_tcbuffer_tcbuffer_sync(temp1, temp2, &t, &value1, &value2))
   {
     Temporal *dist = tdistance_tcbuffer_tcbuffer(temp1, temp2);
     if (! dist)
       return NULL;
-    const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
-    t = min->t;
+    /* The closest point may be at an exclusive bound */
+    const TInstant *min = temporal_min_inst_p(dist);
+    TimeSide side = temporal_inst_side(dist, min);
+    temporal_value_at_side(temp1, min->t, side, &value1);
+    temporal_value_at_side(temp2, min->t, side, &value2);
     pfree(dist);
   }
-
-  /* The closest point may be at an exclusive bound */
-  Datum value1, value2;
-  if (! temporal_value_at_timestamptz(temp1, t, false, &value1) ||
-      ! temporal_value_at_timestamptz(temp2, t, false, &value2))
-    return NULL;
   const Cbuffer *cb1 = DatumGetCbufferP(value1);
   const Cbuffer *cb2 = DatumGetCbufferP(value2);
   const POINT2D *c1 = cbuffer_point2d_p(cb1);

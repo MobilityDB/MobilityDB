@@ -90,12 +90,12 @@ CREATE AGGREGATE extent(tfloat) (
 
 /*****************************************************************************/
 
-CREATE FUNCTION taggstate_serialize(internal)
+CREATE FUNCTION temporalAggSerialize(internal)
   RETURNS bytea
   AS 'MODULE_PATHNAME', 'Taggstate_serialize'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE FUNCTION taggstate_deserialize(bytea, internal)
+CREATE FUNCTION temporalAggDeserialize(bytea, internal)
   RETURNS internal
   AS 'MODULE_PATHNAME', 'Taggstate_deserialize'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -143,8 +143,8 @@ CREATE AGGREGATE tCount(timestamptz) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -158,8 +158,8 @@ CREATE AGGREGATE tCount(tstzset) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -173,8 +173,8 @@ CREATE AGGREGATE tCount(tstzspan) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -188,8 +188,8 @@ CREATE AGGREGATE tCount(tstzspanset) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -228,8 +228,8 @@ CREATE AGGREGATE tCount(tbool) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -243,8 +243,8 @@ CREATE AGGREGATE tAnd(tbool) (
   COMBINEFUNC = tAndCombine,
   FINALFUNC = tAndFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tOrFinal(internal, tbool)
@@ -257,8 +257,8 @@ CREATE AGGREGATE tOr(tbool) (
   COMBINEFUNC = tOrCombine,
   FINALFUNC = tOrFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -355,8 +355,8 @@ CREATE AGGREGATE tCount(tint) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -370,8 +370,8 @@ CREATE AGGREGATE tCount(tbigint) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -386,8 +386,8 @@ CREATE AGGREGATE tMin(tint) (
   FINALFUNC = tMinFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tMaxFinal(internal, tint)
@@ -401,8 +401,8 @@ CREATE AGGREGATE tMax(tint) (
   FINALFUNC = tMaxFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tSumFinal(internal, tint)
@@ -415,8 +415,8 @@ CREATE AGGREGATE tSum(tint) (
   COMBINEFUNC = tSumCombine,
   FINALFUNC = tSumFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tAvgFinal(internal, tint)
@@ -429,8 +429,8 @@ CREATE AGGREGATE tAvg(tint) (
   COMBINEFUNC = tAvgCombine,
   FINALFUNC = tAvgFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -445,8 +445,8 @@ CREATE AGGREGATE tMin(tbigint) (
   FINALFUNC = tMinFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tMaxFinal(internal, tbigint)
@@ -460,8 +460,8 @@ CREATE AGGREGATE tMax(tbigint) (
   FINALFUNC = tMaxFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tSumFinal(internal, tbigint)
@@ -474,8 +474,8 @@ CREATE AGGREGATE tSum(tbigint) (
   COMBINEFUNC = tSumCombine,
   FINALFUNC = tSumFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tAvgFinal(internal, tbigint)
@@ -488,8 +488,8 @@ CREATE AGGREGATE tAvg(tbigint) (
   COMBINEFUNC = tAvgCombine,
   FINALFUNC = tAvgFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -527,8 +527,8 @@ CREATE AGGREGATE tCount(tfloat) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -543,8 +543,8 @@ CREATE AGGREGATE tMin(tfloat) (
   FINALFUNC = tMinFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tMaxFinal(internal, tfloat)
@@ -558,8 +558,8 @@ CREATE AGGREGATE tMax(tfloat) (
   FINALFUNC = tMaxFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tSumFinal(internal, tfloat)
@@ -572,8 +572,8 @@ CREATE AGGREGATE tSum(tfloat) (
   COMBINEFUNC = tSumCombine,
   FINALFUNC = tSumFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tAvgFinal(internal, tfloat)
@@ -586,8 +586,8 @@ CREATE AGGREGATE tAvg(tfloat) (
   COMBINEFUNC = tAvgCombine,
   FINALFUNC = tAvgFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -618,8 +618,8 @@ CREATE AGGREGATE tCount(ttext) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -634,8 +634,8 @@ CREATE AGGREGATE tMin(ttext) (
   FINALFUNC = tMinFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION tMaxFinal(internal, ttext)
@@ -649,8 +649,8 @@ CREATE AGGREGATE tMax(ttext) (
   FINALFUNC = tMaxFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -694,8 +694,8 @@ CREATE AGGREGATE merge(tbool) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 CREATE FUNCTION mergeFinal(internal, tint)
@@ -709,8 +709,8 @@ CREATE AGGREGATE merge(tint) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 CREATE FUNCTION mergeFinal(internal, tbigint)
@@ -724,8 +724,8 @@ CREATE AGGREGATE merge(tbigint) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 CREATE FUNCTION mergeFinal(internal, tfloat)
@@ -739,8 +739,8 @@ CREATE AGGREGATE merge(tfloat) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 CREATE FUNCTION mergeFinal(internal, ttext)
@@ -754,8 +754,8 @@ CREATE AGGREGATE merge(ttext) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 

@@ -213,7 +213,7 @@ main(int argc, char **argv)
     NUM_INSTS_BATCH);
 
   /* Continue reading the file */
-  int len;
+  int len = 0;
   do
   {
     int read = fscanf(file, "%32[^,],%ld,%lf,%lf,%lf\n",
@@ -250,7 +250,7 @@ main(int argc, char **argv)
     len += snprintf(insert_buffer + len, MAX_LEN_SQL - 1 - len,
       "(%ld, 'SRID=4326;Point(%lf %lf)@%s+00', '%lf@%s+00'),",
       rec.MMSI, rec.Longitude, rec.Latitude, t_out, rec.SOG, t_out);
-    free(t_out);
+    meos_free(t_out);
 
     if ((num_records - 1) % NUM_BULK_INSERT == NUM_BULK_INSERT - 1)
     {
@@ -281,7 +281,7 @@ main(int argc, char **argv)
   printf("\n%d records read.\n%d incomplete records ignored.\n",
     num_records, num_nulls);
 
-  snprintf(text_buffer, MAX_LEN_SQL - 1, 
+  snprintf(text_buffer, MAX_LEN_HEADER - 1,
     "SELECT COUNT(*) FROM public.AISInstants;");
   PGresult *res = PQexec(conn, text_buffer);
   if (PQresultStatus(res) != PGRES_TUPLES_OK)

@@ -10,20 +10,43 @@
 # the tree's `details`. A box lists its MeosType, the plural noun of its brief,
 # and optionally its doxygen group (meos_misc otherwise), the build flag guarding
 # it and its note per tree.
+# The typed entry points of a tree -- insert, load, search and the opening of a
+# nearest-neighbour scan -- read a box of one C type, so each tree renders them
+# once per entry of `ctypes` from `typed_template` into the region between its
+# GENERATED-INDEXTYPED markers in `file`. A C type serves every box type of that
+# C type, which the entry points tell apart at run time: a span by the span type
+# it carries (`boxtype: spantype`), a box by its C type alone. A tree
+# states its C type, its cursor and its noun, alone and with its article; a C
+# type states its box name, its MeosType or the field naming it, its nouns, its
+# doxygen group and the build flag guarding it.
 indextrees:
   trees:
     - tree:     rtree
       file:     meos/src/temporal/temporal_rtree.c
       template: rtree_create.c.tmpl
+      typed_template: indextree_typed.c.tmpl
+      treetype: RTree
+      cursor:   RTreeNNCursor
+      noun:     R-tree index
+      a_noun:   an R-tree index
       details: >-
-        Pair with @ref rtree_insert / @ref rtree_insert_temporal to populate,
-        @ref rtree_search / @ref rtree_search_temporal to query.
+        Pair with @ref rtree_insert_stbox and the inserts of the other box
+        types, or @ref rtree_insert_temporal, to populate, and with
+        @ref rtree_search_stbox and the searches of the other box types, or
+        @ref rtree_search_temporal, to query.
     - tree:     sptree
       file:     meos/src/temporal/temporal_sptree.c
       template: sptree_create.c.tmpl
+      typed_template: indextree_typed.c.tmpl
+      treetype: SPTree
+      cursor:   SPNNCursor
+      noun:     space-partitioning index
+      a_noun:   a space-partitioning index
       details: >-
-        Pair with @ref sptree_insert / @ref sptree_insert_temporal to populate,
-        @ref sptree_search / @ref sptree_search_temporal to query.
+        Pair with @ref sptree_insert_stbox and the inserts of the other box
+        types, or @ref sptree_insert_temporal, to populate, and with
+        @ref sptree_search_stbox and the searches of the other box types, or
+        @ref sptree_search_temporal, to query.
   boxes:
     - {box: intspan,    meostype: T_INTSPAN,    noun: integer spans}
     - {box: bigintspan, meostype: T_BIGINTSPAN, noun: big integer spans}
@@ -41,3 +64,21 @@ indextrees:
         sptree: >-
           The boxes are projected to spatiotemporal boxes on entry, so the tree
           reuses the spatiotemporal box partitioning unchanged.
+  ctypes:
+    - {cbox: span,   ctype: Span,   boxtype: spantype, noun: span,
+       a_noun: a span,
+       nouns: spans, ingroup: meos_temporal_box_index}
+    - {cbox: tbox,   ctype: TBox,   boxtype: T_TBOX,   noun: temporal box,
+       a_noun: a temporal box,
+       nouns: temporal boxes, ingroup: meos_temporal_box_index}
+    - {cbox: stbox,  ctype: STBox,  boxtype: T_STBOX,  noun: spatiotemporal box,
+       a_noun: a spatiotemporal box,
+       nouns: spatiotemporal boxes, ingroup: meos_temporal_box_index}
+    - cbox:    tpcbox
+      ctype:   TPCBox
+      boxtype: T_TPCBOX
+      noun:    point cloud box
+      a_noun:  a point cloud box
+      nouns:   point cloud boxes
+      ingroup: meos_pointcloud_box
+      guard:   POINTCLOUD

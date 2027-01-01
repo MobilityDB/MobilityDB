@@ -12,7 +12,7 @@
 #include "postgres.h"
 #include "utils/pg_locale.h"
 
-#include "../../meos/include/meos_error.h"
+#include "meos_error.h"
 
 #ifdef USE_ICU
 #include <unicode/ucnv.h>
@@ -173,7 +173,8 @@ meos_create_pg_locale_icu(Oid collid UNUSED)
 
   collator = make_icu_collator(iculocstr, coll.icurules);
   pg_locale_t result = palloc0(sizeof(struct pg_locale_struct));
-  result->info.icu.locale = strdup(iculocstr);
+  /* MEOS: meos_finalize_collation frees it with pfree */
+  result->info.icu.locale = pstrdup(iculocstr);
   result->info.icu.ucol = collator;
   result->provider = COLLPROVIDER_ICU;
   result->deterministic = deterministic;

@@ -63,7 +63,7 @@ int main()
   printf("Result of the set union aggregation: %s\n", result_out);
 
   /* Clean up allocated objects */
-  free(agg_out); free(result_out);
+  meos_free(agg_out); meos_free(result_out);
 
   /* Finalize MEOS */
   meos_finalize();

@@ -13,7 +13,9 @@
    Do not edit by hand: a row's names and description belong to the chapter
    entry it points at, and the generator's check mode restores them.
 -->
-<appendix xml:id="reference">
+<appendix xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="reference">
 	<title>MobilityDB Reference</title>
 
 <sect1>
@@ -238,7 +240,7 @@
 					<para><link linkend="set_convert"><varname>::</varname>, <varname>spanset</varname></link>: Convert a set value to a span set value</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="geoset_convert"><varname>::</varname>, <varname>geometry</varname>, <varname>geography</varname></link>: Convert a geo set into the collection of its values</para>
+					<para><link linkend="geoset_convert"><varname>::</varname>, <varname>geometry</varname>, <varname>geography</varname></link>: Convert a spatial set into the collection of its values</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="geo_geog_convert"><varname>::</varname>, <varname>geomset</varname>, <varname>geogset</varname></link>: Convert between a geometry and a geography</para>
@@ -983,6 +985,17 @@
 			</itemizedlist>
 		</sect2>
 		<sect2>
+			<title>Distance Operations</title>
+			<itemizedlist>
+				<listitem>
+					<para><link linkend="tnumber_tDistance"><varname>&lt;-&gt;</varname>, <varname>tDistance</varname></link>: Return the temporal distance</para>
+				</listitem>
+				<listitem>
+					<para><link linkend="tnumber_nearestApproachDistance"><varname>|=|</varname>, <varname>nearestApproachDistance</varname></link>: Return the smallest distance ever</para>
+				</listitem>
+			</itemizedlist>
+		</sect2>
+		<sect2>
 			<title>Text Operations</title>
 			<itemizedlist>
 				<listitem>
@@ -1139,6 +1152,9 @@
 				<listitem>
 					<para><link linkend="tgeompoint_geometry"><varname>::</varname></link>: Convert between a temporal point and a PostGIS trajectory</para>
 				</listitem>
+				<listitem>
+					<para><link linkend="tgeo_geometry"><varname>::</varname>, <varname>geometry</varname>, <varname>geography</varname></link>: Convert a temporal shape into its shapes at each instant, with the time in the M coordinate &Z_support;</para>
+				</listitem>
 			</itemizedlist>
 		</sect2>
 		<sect2>
@@ -1169,7 +1185,7 @@
 					<para><link linkend="tgeo_speed"><varname>speed</varname></link>: Return the speed of the temporal point in units per second &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_twCentroid"><varname>twCentroid</varname></link>: Return the time-weighted centroid &Z_support;</para>
+					<para><link linkend="tgeo_twCentroid"><varname>twCentroid</varname></link>: Return the time-weighted centroid &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tgeo_direction"><varname>direction</varname></link>: Return the direction, that is, the azimuth between the start and end locations &Z_support; &geography_support;</para>
@@ -1342,7 +1358,7 @@
 					<para><link linkend="ttype_minDistSimplify"><varname>minDistSimplify</varname>, <varname>minTimeDeltaSimplify</varname></link>: Return a temporal float or a temporal geometry/geography simplified ensuring that consecutive values are at least a certain distance or time interval apart &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="ttype_douglasPeuckerSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Return a temporal float or a temporal point simplified using the <ulink url="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">Douglas-Peucker algorithm</ulink> &Z_support;</para>
+					<para><link linkend="ttype_douglasPeuckerSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Return a temporal float or a temporal point simplified using the <link xl:href="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">Douglas-Peucker algorithm</link> &Z_support;</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -1361,7 +1377,7 @@
 			<title>Similarity</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="ttype_similarityDistance"><varname>hausdorffDistance</varname>, <varname>frechetDistance</varname>, <varname>dynTimeWarpDistance</varname>, <varname>averageHausdorffDistance</varname>, <varname>lcssDistance</varname></link>: Return the discrete <ulink url="https://en.wikipedia.org/wiki/Hausdorff_distance">Hausdorff distance</ulink>, the discrete <ulink url="https://en.wikipedia.org/wiki/Fr%C3%A9chet_distance">Fréchet distance</ulink>, the <ulink url="https://en.wikipedia.org/wiki/Dynamic_time_warping">Dynamic Time Warp</ulink> (DTW) distance, the average Hausdorff distance, or the <ulink url="https://en.wikipedia.org/wiki/Longest_common_subsequence">Longest Common SubSequence</ulink> (LCSS) distance between two temporal values &Z_support; &geography_support;</para>
+					<para><link linkend="ttype_similarityDistance"><varname>hausdorffDistance</varname>, <varname>frechetDistance</varname>, <varname>dynTimeWarpDistance</varname>, <varname>averageHausdorffDistance</varname>, <varname>lcssDistance</varname></link>: Return the discrete <link xl:href="https://en.wikipedia.org/wiki/Hausdorff_distance">Hausdorff distance</link>, the discrete <link xl:href="https://en.wikipedia.org/wiki/Fr%C3%A9chet_distance">Fréchet distance</link>, the <link xl:href="https://en.wikipedia.org/wiki/Dynamic_time_warping">Dynamic Time Warp</link> (DTW) distance, the average Hausdorff distance, or the <link xl:href="https://en.wikipedia.org/wiki/Longest_common_subsequence">Longest Common SubSequence</link> (LCSS) distance between two temporal values &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="ttype_similarityPath"><varname>frechetDistancePath</varname>, <varname>dynTimeWarpPath</varname></link>: Return the correspondence pairs between two temporal values with respect to the discrete Fréchet distance or the Dynamic Time Warp Distance &Z_support; &geography_support; &SRF;</para>
@@ -1372,7 +1388,7 @@
 			<title>Extended Kalman Filter</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="ttype_extendedKalmanFilter"><varname>extendedKalmanFilter</varname></link>: Return a smoothed temporal float or temporal point obtained by filtering a noisy trajectory with an <ulink url="https://en.wikipedia.org/wiki/Kalman_filter">Extended Kalman Filter</ulink> &Z_support;</para>
+					<para><link linkend="ttype_extendedKalmanFilter"><varname>extendedKalmanFilter</varname></link>: Return a smoothed temporal float or temporal point obtained by filtering a noisy trajectory with an <link xl:href="https://en.wikipedia.org/wiki/Kalman_filter">Extended Kalman Filter</link> &Z_support;</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -1907,7 +1923,7 @@
 						<para><link linkend="tpose_minDistSimplify"><varname>minDistSimplify</varname>, <varname>minTimeDeltaSimplify</varname></link>: Return a temporal pose simplified ensuring that consecutive points are at least a certain distance or time interval apart</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="tpose_maxDistSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Return a temporal pose simplified using the <ulink url="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">Douglas-Peucker algorithm</ulink></para>
+						<para><link linkend="tpose_maxDistSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Return a temporal pose simplified using the <link xl:href="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">Douglas-Peucker algorithm</link></para>
 					</listitem>
 				</itemizedlist>
 			</sect3>
@@ -2595,7 +2611,7 @@
 						<para><link linkend="tcbuffer_minDistSimplify"><varname>minDistSimplify</varname>, <varname>minTimeDeltaSimplify</varname></link>: Return a temporal circular buffer simplified ensuring that consecutive centers are at least a certain distance or time interval apart</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="tcbuffer_maxDistSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Return a temporal circular buffer simplified using the <ulink url="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">Douglas-Peucker algorithm</ulink></para>
+						<para><link linkend="tcbuffer_maxDistSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Return a temporal circular buffer simplified using the <link xl:href="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">Douglas-Peucker algorithm</link></para>
 					</listitem>
 				</itemizedlist>
 			</sect3>
@@ -2641,6 +2657,9 @@
 				<listitem>
 					<para><link linkend="trgeometry_to_tgeompoint"><varname>tgeompoint</varname></link>: Return the trajectory of the position of the pose as a temporal point</para>
 				</listitem>
+				<listitem>
+					<para><link linkend="trgeometry_to_tgeometry"><varname>tgeometry</varname>, <varname>tgeography</varname></link>: Return the body where it is at each instant, as a temporal geometry or geography</para>
+				</listitem>
 			</itemizedlist>
 		</sect2>
 		<sect2>
@@ -2662,7 +2681,7 @@
 					<para><link linkend="trgeometry_yaw_pitch_roll"><varname>yaw</varname>, <varname>pitch</varname>, <varname>roll</varname></link>: Return the yaw, pitch, or roll angle as a temporal float, in radians, under the ZYX intrinsic Tait-Bryan convention required by the OGC GeoPose Basic-YPR conformance class</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="trgeometry_geom"><varname>geometry</varname></link>: Return the static reference geometry</para>
+					<para><link linkend="trgeometry_geom"><varname>referenceGeometry</varname></link>: Return the static reference geometry</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -3247,6 +3266,9 @@
 					<para><link linkend="tcell_tgeogpoint"><varname>::</varname></link>: Cast a temporal cell to a temporal geodetic or planar point of cell centroids</para>
 				</listitem>
 				<listitem>
+					<para><link linkend="tcell_tgeometry"><varname>::</varname>, <varname>tgeometry</varname>, <varname>tgeography</varname></link>: Cast a temporal cell to the temporal geography or geometry of the cell polygons</para>
+				</listitem>
+				<listitem>
 					<para><link linkend="raquet_to_stbox"><varname>stbox</varname></link>: Convert a Raquet tile into a spatiotemporal box</para>
 				</listitem>
 				<listitem>
@@ -3353,10 +3375,10 @@
 			<title>Static Geometry Coverage</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="tcell_latLngToCell"><varname>latLngToCell</varname>, <varname>geoToQuadbinCell</varname>, <varname>geoToS2Cell</varname></link>: Return the cell of a grid that contains a point geometry at the given resolution</para>
+					<para><link linkend="tcell_geoToH3Cell"><varname>geoToH3Cell</varname>, <varname>geoToQuadbinCell</varname>, <varname>geoToS2Cell</varname></link>: Return the cell of a grid that contains a point geometry at the given resolution</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_geoToH3IndexSet"><varname>cellset</varname>, <varname>geoToH3IndexSet</varname>, <varname>geoToQuadbinSet</varname>, <varname>geoToS2CellSet</varname></link>: Return the set of cells of a grid covering a geometry at the given resolution</para>
+					<para><link linkend="tcell_geoToH3Set"><varname>cellset</varname>, <varname>geoToH3Set</varname>, <varname>geoToQuadbinSet</varname>, <varname>geoToS2Set</varname></link>: Return the set of cells of a grid covering a geometry at the given resolution</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_ever_always_set"><varname>eEqual</varname>, <varname>aEqual</varname></link>: Return whether a temporal cell trajectory ever (always) takes one of the cells in a cell set</para>
@@ -3567,7 +3589,7 @@
 					<para><link linkend="tcell_h3_is_valid_vertex"><varname>isValidVertex</varname></link>: Return a temporal boolean stating at each instant whether the value is a valid H3 vertex</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_h3_grid_distance"><varname>&lt;-&gt;</varname></link>: Return the temporal grid-hop distance (number of single-cell steps) between two temporal cells</para>
+					<para><link linkend="tcell_h3_grid_distance"><varname>tGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid-hop distance (number of single-cell steps) between two temporal cells</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_h3_cell_to_local_ij"><varname>th3CellToLocalIj</varname>, <varname>th3LocalIjToCell</varname></link>: Convert between a temporal cell and a temporal local (I, J) coordinate pair relative to an origin temporal cell</para>
@@ -3587,7 +3609,7 @@
 					<para><link linkend="tcell_quadbin_cell_to_quadkey"><varname>quadbinCellToQuadkey</varname>, <varname>tquadbinCellToQuadkey</varname></link>: Emit the base-4 slippy-tile quadkey string of a cell</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_quadbin_grid_distance"><varname>tquadbinGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid distance between two temporal QUADBIN cells</para>
+					<para><link linkend="tcell_quadbin_grid_distance"><varname>tGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid distance between two temporal QUADBIN cells</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_quadbin_cell_to_tile"><varname>quadbinCellToTile</varname></link>: Decompose a cell back into its tile coordinate triple, returned as an integer array holding x, then y, then z</para>
@@ -3607,7 +3629,7 @@
 					<para><link linkend="tcell_s2_token"><varname>s2CellToToken</varname>, <varname>s2TokenToCell</varname>, <varname>ts2CellToToken</varname></link>: Convert between an S2 cell and its token, the form the S2 libraries publish</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_s2_grid_distance"><varname>ts2GridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid distance between two temporal S2 cells</para>
+					<para><link linkend="tcell_s2_grid_distance"><varname>tGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid distance between two temporal S2 cells</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_s2_common_ancestor"><varname>s2CommonAncestorLevel</varname></link>: Return the level of the deepest cell containing two S2 cells</para>

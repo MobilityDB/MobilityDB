@@ -58,6 +58,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
 
   if (! spacesplit && ! timesplit)
   {
@@ -79,10 +80,14 @@ int main(void)
   if (spacesplit)
     boxes = timesplit ?
       stbox_space_time_tiles(box, 5.0, 5.0, 0.0, interv, sorigin, torigin,
-        true, &count) :
+        true, utc, &count) :
       stbox_space_tiles(box, 5.0, 5.0, 0.0, sorigin, true, &count);
   else
-    spans = tstzspan_bins(&box->period, interv, torigin, true, &count);
+  {
+    text *zone = cstring_to_text("UTC");
+    spans = tstzspan_bins(&box->period, interv, torigin, true, zone, &count);
+    meos_free(zone);
+  }
 
   /* Print the input value to split */
   char *box_str = stbox_out(box, 3, &size_out);
@@ -90,7 +95,7 @@ int main(void)
   printf("| Value to split |\n");
   printf("------------------\n\n");
   printf("%s\n\n", box_str);
-  free(box_str);
+  meos_free(box_str);
 
   /* Output the resulting tiles */
   printf("--------\n");
@@ -102,20 +107,21 @@ int main(void)
       stbox_out(&boxes[i], 3, &size_out) : span_out(&spans[i], 0, &size_out);
     snprintf(output_buffer, MAX_LEN_LINE - 1, "%d: %s\n", i + 1, tile_str);
     printf("%s", output_buffer);
-    free(tile_str);
+    meos_free(tile_str);
   }
 
   /* Print information about the result */
   printf("\nNumber of tiles: %d\n", count);
 
   /* Clean up allocated objects */
-  free(box); free(interv); free(sorigin);
+  meos_free(box); meos_free(interv); meos_free(sorigin);
   if (spacesplit)
-    free(boxes);
+    meos_free(boxes);
   else
-    free(spans);
+    meos_free(spans);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   return EXIT_SUCCESS;

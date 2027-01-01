@@ -15,14 +15,10 @@
 # is what says so.
 doc/box_types.xml 2
 doc/es/box_types.xml 2
-doc/es/set_span_types.xml 3
-doc/es/temporal_pointcloud.xml 2
-doc/es/temporal_rigid_geometries.xml 2
-doc/es/temporal_types_analytics.xml 27
-doc/set_span_types.xml 3
-doc/temporal_pointcloud.xml 2
-doc/temporal_rigid_geometries.xml 2
-doc/temporal_types_analytics.xml 27
+doc/es/set_span_types.xml 2
+doc/es/temporal_types_analytics.xml 3
+doc/set_span_types.xml 2
+doc/temporal_types_analytics.xml 3
 meos/test/tbl_temporal.c 1
 meos/test/tbl_temporal_value.c 1
 meos/test/tbl_value_value.c 1

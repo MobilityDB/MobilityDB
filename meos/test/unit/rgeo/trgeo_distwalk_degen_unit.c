@@ -281,7 +281,7 @@ main(int argc, char **argv)
     }
     DistRefPoly ra, rb;
     bool ok = tu_refpoly(&ra, v, nv);
-    free(v);
+    meos_free(v);
     distrefpoly_set_point(&rb);
     DistMotion ma, mb;
     distmotion_set(&ma, 0, 0, 0, 0, 0, 3.1);

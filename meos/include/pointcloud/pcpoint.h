@@ -113,6 +113,7 @@ pg_nodiscard extern bool ensure_finite_pcpoint(const Pcpoint *pt);
  * Accessors and conversion reading a point in a given schema
  *****************************************************************************/
 
+extern GSERIALIZED *pcpoint_to_geompoint(const Pcpoint *pt);
 extern bool pcpoint_schema_get_x(const Pcpoint *pt, PCSCHEMA *schema,
   double *out);
 extern bool pcpoint_schema_get_y(const Pcpoint *pt, PCSCHEMA *schema,
@@ -133,6 +134,9 @@ extern bool pcpoint_collinear(const Pcpoint *pt1, const Pcpoint *pt2,
   const Pcpoint *pt3, TimestampTz t1, TimestampTz t2, TimestampTz t3);
 extern Pcpoint *pcpointsegm_interpolate(const Pcpoint *start,
   const Pcpoint *end, long double ratio);
+extern int tpcpointsegms_meet(const Datum values[4],
+  const TimestampTz t[4], TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at);
 extern bool tpcpointsegm_crossing(Datum start1, Datum end1, Datum start2,
   Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t);
 

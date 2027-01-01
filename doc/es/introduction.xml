@@ -8,12 +8,14 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="introduction">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="introduction">
 	<title>Introducción</title>
 
-	<para>MobilityDB es una extensión de <ulink url="http://postgresql.org"> PostgreSQL</ulink> y <ulink url="http://postgis.net"> PostGIS</ulink> que proporciona <emphasis>tipos temporales</emphasis>. Dichos tipos de datos representan la evolución en el tiempo de los valores de algún tipo de elemento, llamado tipo base del tipo temporal. Por ejemplo, se pueden usar enteros temporales para representar la evolución en el tiempo de la marchar utilizada por un automóvil en movimiento. En este caso, el tipo de datos es <emphasis>entero temporal</emphasis> y el tipo base es <emphasis>entero</emphasis>. Del mismo modo, se puede utilizar un número flotante temporal para representar la evolución en el tiempo de la velocidad de un automóvil. Como otro ejemplo, se puede usar un punto temporal para representar la evolución en el tiempo de la ubicación de un automóvil, como lo reportan los dispositivos GPS. Los tipos temporales son útiles porque representar valores que evolucionan en el tiempo es esencial en muchas aplicaciones, por ejemplo, en aplicaciones de movilidad. Además, los operadores de los tipos base (como los operadores aritméticos y la agregación para números enteros y flotantes, las relaciones topológicas y la distancia para las geometrías) se pueden generalizar intuitivamente cuando los valores evolucionan en el tiempo.</para>
+	<para>MobilityDB es una extensión de <link xl:href="http://postgresql.org"> PostgreSQL</link> y <link xl:href="http://postgis.net"> PostGIS</link> que proporciona <emphasis>tipos temporales</emphasis>. Dichos tipos de datos representan la evolución en el tiempo de los valores de algún tipo de elemento, llamado tipo base del tipo temporal. Por ejemplo, se pueden usar enteros temporales para representar la evolución en el tiempo de la marchar utilizada por un automóvil en movimiento. En este caso, el tipo de datos es <emphasis>entero temporal</emphasis> y el tipo base es <emphasis>entero</emphasis>. Del mismo modo, se puede utilizar un número flotante temporal para representar la evolución en el tiempo de la velocidad de un automóvil. Como otro ejemplo, se puede usar un punto temporal para representar la evolución en el tiempo de la ubicación de un automóvil, como lo reportan los dispositivos GPS. Los tipos temporales son útiles porque representar valores que evolucionan en el tiempo es esencial en muchas aplicaciones, por ejemplo, en aplicaciones de movilidad. Además, los operadores de los tipos base (como los operadores aritméticos y la agregación para números enteros y flotantes, las relaciones topológicas y la distancia para las geometrías) se pueden generalizar intuitivamente cuando los valores evolucionan en el tiempo.</para>
 
-	<para>MobilityDB proporciona los siguientes tipos temporales: <varname>tbool</varname>, <varname>tint</varname>, <varname>tfloat</varname>, <varname>ttext</varname>, <varname>tgeometry</varname>, <varname>tgeography</varname>, <varname>tgeompoint</varname> y <varname>tgeogpoint</varname>. Estos tipos temporales se basan, respectivamente, en los tipos de base <varname>boolean</varname>, <varname>integer</varname>, <varname>float</varname> y <varname>text</varname> proporcionados por PostgreSQL, y en los tipos base de <varname>geometry</varname> y <varname>geography</varname> proporcionados por PostGIS, donde <varname>tgeometry</varname> y <varname>tgeography</varname> aceptan geometrías/geografías arbitrarias, mientras que <varname>tgeompoint</varname> y <varname>tgeogpoint</varname> solo aceptan puntos 2D o 3D.<footnote><para>Aunque los puntos temporales 4D se pueden representar, la dimensión M actualmente no se tiene en cuenta.</para></footnote> Además, MobilityDB proporciona los tipos de plantilla <emphasis>set</emphasis>, <emphasis>span</emphasis> y <emphasis>span set</emphasis> para representar, respectivamente, un conjunto de valores, un rango de valores y un conjunto de rangos de valores de tipos de base o tipos de tiempo. Ejemplos de valores de tipos de conjunto son <varname>intset</varname>, <varname>floatset</varname> y <varname>tstzset</varname>, donde el último representa un conjunto de valores <varname>timestamptz</varname>. Ejemplos de valores de tipos de rango son <varname>intspan</varname>, <varname>floatspan</varname> y <varname>tstzspan</varname>. Ejemplos de valores de tipos de conjuntos de rangos son <varname>intspanset</varname>, <varname>floatspanset</varname> y <varname>tstzspanset</varname>.</para>
+	<para>MobilityDB proporciona los siguientes tipos temporales: <varname>tbool</varname>, <varname>tint</varname>, <varname>tfloat</varname>, <varname>ttext</varname>, <varname>tgeometry</varname>, <varname>tgeography</varname>, <varname>tgeompoint</varname> y <varname>tgeogpoint</varname>. Estos tipos temporales se basan, respectivamente, en los tipos de base <varname>boolean</varname>, <varname>integer</varname>, <varname>float</varname> y <varname>text</varname> proporcionados por PostgreSQL, y en los tipos base de <varname>geometry</varname> y <varname>geography</varname> proporcionados por PostGIS, donde <varname>tgeometry</varname> y <varname>tgeography</varname> aceptan geometrías/geografías arbitrarias, mientras que <varname>tgeompoint</varname> y <varname>tgeogpoint</varname> solo aceptan puntos 2D o 3D.<footnote><para>Ninguno de estos tipos acepta una geometría o una geografía con dimensión M, ya que el tiempo es el del valor temporal (véase <xref linkend="tgeo_different_dimensions" />).</para></footnote> Además, MobilityDB proporciona los tipos de plantilla <emphasis>set</emphasis>, <emphasis>span</emphasis> y <emphasis>span set</emphasis> para representar, respectivamente, un conjunto de valores, un rango de valores y un conjunto de rangos de valores de tipos de base o tipos de tiempo. Ejemplos de valores de tipos de conjunto son <varname>intset</varname>, <varname>floatset</varname> y <varname>tstzset</varname>, donde el último representa un conjunto de valores <varname>timestamptz</varname>. Ejemplos de valores de tipos de rango son <varname>intspan</varname>, <varname>floatspan</varname> y <varname>tstzspan</varname>. Ejemplos de valores de tipos de conjuntos de rangos son <varname>intspanset</varname>, <varname>floatspanset</varname> y <varname>tstzspanset</varname>.</para>
 
 	<sect1 xml:id="psc">
 		<title>Comité directivo del proyecto</title>
@@ -23,13 +25,13 @@
 		<para>
 			A continuación se detallan los miembros actuales en orden alfabético y sus principales responsabilidades:
 			<itemizedlist>
-				<listitem><para>Mohamed Bakli: <ulink url="https://github.com/MobilityDB/MobilityDB-docker">MobilityDB-docker</ulink>, versiones distribuidas y en la nube, integración con <ulink url="https://www.citusdata.com/">Citus</ulink></para></listitem>
-				<listitem><para>Krishna Chaitanya Bommakanti: <ulink url="https://www.libmeos.org">MEOS (Mobility Engine Open Source)</ulink>, <ulink url="https://pypi.org/project/pymeos/">pyMEOS</ulink></para></listitem>
-				<listitem><para>Anita Graser: integración con <ulink url="https://github.com/anitagraser/movingpandas">Moving Pandas</ulink> y el ecosistema de Python, integración con <ulink url="https://qgis.org/">QGIS</ulink></para></listitem>
-				<listitem><para>Darafei Praliaskouski: integración con <ulink url="https://postgis.net/">PostGIS</ulink></para></listitem>
-				<listitem><para>Mahmoud Sakr: cofundador del proyecto MobilityDB, <ulink url="https://github.com/MobilityDB/MobilityDB-workshop">MobilityDB workshop</ulink>, copresidente del OGC Moving Feature Standard Working Group (<ulink url="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</ulink>)</para></listitem>
-				<listitem><para>Vicky Vergara: integración con <ulink url="https://pgrouting.org/">pgRouting</ulink>, enlace con <ulink url="https://osgeo.org/">OSGeo</ulink></para></listitem>
-				<listitem><para>Esteban Zimányi (chair): cofundador del proyecto MobilityDB, coordinación general del proyecto, principal contribuidor del código de backend, <ulink url="https://github.com/MobilityDB/MobilityDB-BerlinMOD">BerlinMOD generator</ulink></para></listitem>
+				<listitem><para>Mohamed Bakli: <link xl:href="https://github.com/MobilityDB/MobilityDB-docker">MobilityDB-docker</link>, versiones distribuidas y en la nube, integración con <link xl:href="https://www.citusdata.com/">Citus</link></para></listitem>
+				<listitem><para>Krishna Chaitanya Bommakanti: <link xl:href="https://www.libmeos.org">MEOS (Mobility Engine Open Source)</link>, <link xl:href="https://pypi.org/project/pymeos/">pyMEOS</link></para></listitem>
+				<listitem><para>Anita Graser: integración con <link xl:href="https://github.com/anitagraser/movingpandas">Moving Pandas</link> y el ecosistema de Python, integración con <link xl:href="https://qgis.org/">QGIS</link></para></listitem>
+				<listitem><para>Darafei Praliaskouski: integración con <link xl:href="https://postgis.net/">PostGIS</link></para></listitem>
+				<listitem><para>Mahmoud Sakr: cofundador del proyecto MobilityDB, <link xl:href="https://github.com/MobilityDB/MobilityWorkshop">MobilityDB workshop</link>, copresidente del OGC Moving Feature Standard Working Group (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>)</para></listitem>
+				<listitem><para>Vicky Vergara: integración con <link xl:href="https://pgrouting.org/">pgRouting</link>, enlace con <link xl:href="https://osgeo.org/">OSGeo</link></para></listitem>
+				<listitem><para>Esteban Zimányi (chair): cofundador del proyecto MobilityDB, coordinación general del proyecto, principal contribuidor del código de backend, <link xl:href="https://github.com/MobilityDB/MobilityDB-BerlinMOD">BerlinMOD generator</link></para></listitem>
 			</itemizedlist>
 		</para>
 	</sect1>
@@ -48,18 +50,18 @@
 		<para>
 			Estas son organizaciones de financiación de investigación (en orden alfabético) que han contribuido con financiación monetaria al proyecto MobilityDB.
 			<itemizedlist>
-				<listitem><para><ulink url="https://ec.europa.eu/research/mariecurieactions/">European Commission</ulink></para></listitem>
-				<listitem><para><ulink url="https://www.frs-fnrs.be/en">Fonds de la Recherche Scientifique (FNRS), Belgium</ulink></para></listitem>
-				<listitem><para><ulink url="https://innoviris.brussels/">Innoviris, Belgium</ulink></para></listitem>
+				<listitem><para><link xl:href="https://ec.europa.eu/research/mariecurieactions/">European Commission</link></para></listitem>
+				<listitem><para><link xl:href="https://www.frs-fnrs.be/en">Fonds de la Recherche Scientifique (FNRS), Belgium</link></para></listitem>
+				<listitem><para><link xl:href="https://innoviris.brussels/">Innoviris, Belgium</link></para></listitem>
 			</itemizedlist>
 		</para>
 
 		<para>
 			Estas son entidades corporativas (en orden alfabético) que han contribuido con tiempo de desarrollador o financiación monetaria al proyecto MobilityDB.
 			<itemizedlist>
-				<listitem><para><ulink url="https://www.adonmo.com/">Adonmo, India</ulink></para></listitem>
-				<listitem><para><ulink url="https://georepublic.info/en/">Georepublic, Germany</ulink></para></listitem>
-				<listitem><para><ulink url="https://www.ulb.be">Université libre de Bruxelles, Belgium</ulink></para></listitem>
+				<listitem><para><link xl:href="https://www.adonmo.com/">Adonmo, India</link></para></listitem>
+				<listitem><para><link xl:href="https://georepublic.info/en/">Georepublic, Germany</link></para></listitem>
+				<listitem><para><link xl:href="https://www.ulb.be">Université libre de Bruxelles, Belgium</link></para></listitem>
 			</itemizedlist>
 		</para>
 	</sect1>
@@ -79,11 +81,11 @@
 				<tbody>
 					<row>
 						<entry>Código MobilityDB</entry>
-						<entry><ulink url="https://opensource.org/licenses/postgresql">Licencia PostgreSQL</ulink></entry>
+						<entry><link xl:href="https://opensource.org/licenses/postgresql">Licencia PostgreSQL</link></entry>
 					</row>
 					<row>
 						<entry>Documentación MobilityDB</entry>
-						<entry><ulink url="https://creativecommons.org/licenses/by-sa/3.0/">Licencia Creative Commons Attribution-Share Alike 3.0 </ulink></entry>
+						<entry><link xl:href="https://creativecommons.org/licenses/by-sa/3.0/">Licencia Creative Commons Attribution-Share Alike 3.0 </link></entry>
 					</row>
 				</tbody>
 			</tgroup>
@@ -97,7 +99,7 @@
 			<para>
 				Para compilar asumiendo que tiene todas las dependencias en su ruta de búsqueda
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 git clone https://github.com/MobilityDB/MobilityDB
 mkdir MobilityDB/build
 cd MobilityDB/build
@@ -108,14 +110,14 @@ sudo make install
 			<para>
 				Los comandos anteriores instalan la rama <varname>master</varname>. Si desea instalar otra rama, por ejemplo, <varname>develop</varname>, puede reemplazar el primer comando anterior de la siguiente manera:
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 git clone --branch develop https://github.com/MobilityDB/MobilityDB
 </programlisting>
 
 			<para>
 				También debe configurar lo siguiente en el archivo <varname>postgresql.conf</varname> según la versión de PostGIS que haya instalado (a continuación usamos PostGIS 3):
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 shared_preload_libraries = 'postgis-3'
 max_locks_per_transaction = 128
 </programlisting>
@@ -123,7 +125,7 @@ max_locks_per_transaction = 128
 			<para>
 				Si no carga previamente la biblioteca PostGIS con la configuración anterior, no podrá cargar la biblioteca MobilityDB y obtendrá un mensaje de error como el siguiente:
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 ERROR:  could not load library "/usr/local/pgsql/lib/libMobilityDB-1.1.so":
   undefined symbol: ST_Distance
 </programlisting>
@@ -131,7 +133,7 @@ ERROR:  could not load library "/usr/local/pgsql/lib/libMobilityDB-1.1.so":
 			<para>
 				Puede encontrar la ubicación del archivo <varname>postgresql.conf</varname> de la manera siguiente.
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 $ which postgres
 /usr/local/pgsql/bin/postgres
 $ ls /usr/local/pgsql/data/postgresql.conf
@@ -144,7 +146,7 @@ $ ls /usr/local/pgsql/data/postgresql.conf
 			<para>
 				Una vez que MobilityDB está instalado, debe habilitarse en cada base de datos en la que desee usarlo. En el siguiente ejemplo, usamos una base de datos llamada <varname>mobility</varname>.
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 createdb mobility
 psql mobility -c "CREATE EXTENSION PostGIS"
 psql mobility -c "CREATE EXTENSION MobilityDB"
@@ -153,7 +155,7 @@ psql mobility -c "CREATE EXTENSION MobilityDB"
 			<para>
 				Las dos extensiones PostGIS y MobilityDB también se pueden crear en un solo comando.
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 psql mobility -c "CREATE EXTENSION MobilityDB cascade"
 </programlisting>
 		</sect2>
@@ -161,7 +163,7 @@ psql mobility -c "CREATE EXTENSION MobilityDB cascade"
 		<sect2 xml:id="get_sources">
 			<title>Obtener las fuentes</title>
 			<para>
-				La última versión de MobilityDB se puede encontrar en <ulink url="https://github.com/MobilityDB/MobilityDB/releases/latest"></ulink>
+				La última versión de MobilityDB se puede encontrar en <link xl:href="https://github.com/MobilityDB/MobilityDB/releases/latest"></link>
 			</para>
 
 			<para>
@@ -171,7 +173,7 @@ psql mobility -c "CREATE EXTENSION MobilityDB cascade"
 			<para>
 				Para descargar esta versión:
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 wget -O mobilitydb-1.3.tar.gz https://github.com/MobilityDB/MobilityDB/archive/v1.3.tar.gz
 </programlisting>
 			<para>
@@ -185,7 +187,7 @@ wget -O mobilitydb-1.3.tar.gz https://github.com/MobilityDB/MobilityDB/archive/v
 			<para>
 				Para descargar el repositorio
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 git clone https://github.com/MobilityDB/MobilityDB.git
 cd MobilityDB
 git checkout v1.3
@@ -199,14 +201,14 @@ git checkout v1.3
 			<para>
 				MobilityDB es una extensión que depende de PostGIS. Habilitar PostGIS antes de habilitar MobilityDB en la base de datos se puede hacer de la siguiente manera
 			</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 CREATE EXTENSION postgis;
 CREATE EXTENSION mobilitydb;
 </programlisting>
 			<para>
 				Alternativamente, esto se puede hacer con un solo comando usando <varname>CASCADE</varname>, que instala la extensión PostGIS requerida antes de instalar la extensión MobilityDB
 			</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 CREATE EXTENSION mobilitydb CASCADE;
 </programlisting>
 		</sect2>
@@ -224,11 +226,11 @@ CREATE EXTENSION mobilitydb CASCADE;
 				<listitem><para>Sistema de compilación multiplataforma <filename>CMake</filename>.</para></listitem>
 				<listitem><para>Compilador C <filename>gcc</filename> o <filename>clang</filename> en una plataforma de 64 bits, que proporcionan los enteros de 128 bits con los que calcula MEOS. Un compilador sin ellos, <filename>gcc</filename> en una plataforma de 32 bits o el <filename>cl.exe</filename> de Microsoft Visual C++, detiene la configuración con un error explícito; en Windows, <filename>gcc</filename> de MinGW-w64 o <filename>clang-cl</filename> compilan MobilityDB.</para></listitem>
 				<listitem><para>GNU Make (<filename>gmake</filename> o <filename>make</filename>) versión 3.1 o superior. Para muchos sistemas, GNU make es la versión predeterminada de make. Verifique la versión invocando <filename>make -v</filename>.</para></listitem>
-				<listitem><para>PostgreSQL versión 16 a 19. Fuera de ese rango, la configuración se detiene con un error explícito. PostgreSQL está disponible en <ulink url="http://www.postgresql.org">http://www.postgresql.org</ulink>.</para></listitem>
-				<listitem><para>PostGIS versión 3 o superior. PostGIS está disponible en <ulink url="https://postgis.net/">https://postgis.net/</ulink>.</para></listitem>
+				<listitem><para>PostgreSQL versión 16 a 19. Fuera de ese rango, la configuración se detiene con un error explícito. PostgreSQL está disponible en <link xl:href="http://www.postgresql.org">http://www.postgresql.org</link>.</para></listitem>
+				<listitem><para>PostGIS versión 3 o superior. PostGIS está disponible en <link xl:href="https://postgis.net/">https://postgis.net/</link>.</para></listitem>
 			</itemizedlist>
 			<para>
-				Nótese que PostGIS tiene sus propias dependencias, como Proj, GEOS, LibXML2 o JSON-C. MobilityDB también utiliza Proj y JSON-C, mientras que calcula por sí mismo las operaciones geométricas y no utiliza GEOS. Consulte <ulink url="http://trac.osgeo.org/postgis/wiki/UsersWikiPostgreSQLPostGIS">http://trac.osgeo.org/postgis/wiki/UsersWikiPostgreSQLPostGIS</ulink> para obtener una matriz de compatibilidad de PostGIS con PostgreSQL, GEOS y Proj.
+				Nótese que PostGIS tiene sus propias dependencias, como Proj, GEOS, LibXML2 o JSON-C. MobilityDB también utiliza Proj y JSON-C, mientras que calcula por sí mismo las operaciones geométricas y no utiliza GEOS. Consulte <link xl:href="http://trac.osgeo.org/postgis/wiki/UsersWikiPostgreSQLPostGIS">http://trac.osgeo.org/postgis/wiki/UsersWikiPostgreSQLPostGIS</link> para obtener una matriz de compatibilidad de PostGIS con PostgreSQL, GEOS y Proj.
 			</para>
 
 			<para>
@@ -254,11 +256,11 @@ CREATE EXTENSION mobilitydb CASCADE;
 			</para>
 
 			<para>Dependencias de base de datos</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 sudo apt-get install postgresql-16 postgresql-server-dev-16 postgresql-16-postgis
 </programlisting>
 			<para>Dependencias de construcción</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 sudo apt-get install cmake gcc
 </programlisting>
 
@@ -269,7 +271,7 @@ sudo apt-get install cmake gcc
 			<para>
 				En Fedora, Red Hat Enterprise Linux y sus derivados, los paquetes de la distribución incluyen una versión compatible de PostgreSQL y de PostGIS, por lo que un solo comando cubre tanto las dependencias de base de datos como las de construcción.
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 sudo dnf install gcc gcc-c++ cmake make postgresql-server-devel postgis \
   proj-devel json-c-devel
 </programlisting>
@@ -284,11 +286,11 @@ sudo dnf install gcc gcc-c++ cmake make postgresql-server-devel postgis \
 				MobilityDB usa el sistema <varname>cmake</varname> para realizar la configuración. El directorio de compilación deber ser diferente del directorio de origen.
 			</para>
 			<para>Para crear el directorio de compilación</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 mkdir build
 </programlisting>
 			<para>Para ver las variables que se pueden configurar</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 cd build
 cmake -L ..
 </programlisting>
@@ -302,7 +304,7 @@ cmake -L ..
 			<para>
 				Las siguientes instrucciones comienzan desde <varname>path/to/MobilityDB</varname> en un sistema Linux
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 mkdir build
 cd build
 cmake ..
@@ -310,13 +312,15 @@ make
 sudo make install
 </programlisting>
 			<para>
-				Cuando cambia la configuración
+				Para cambiar la configuración, ejecute de nuevo <varname>cmake</varname> en el mismo directorio con las opciones que cambian y vuelva a construir. Por ejemplo, para construir para otra instalación de PostgreSQL y con todas las familias opcionales
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
-rm -rf build
+			<programlisting language="bash" xml:space="preserve">
+cmake -DPOSTGRESQL_BIN=/usr/lib/postgresql/18/bin -DALL=ON ..
+make
+sudo make install
 </programlisting>
 			<para>
-				e inicie el proceso de construcción como se mencionó anteriormente.
+				Las demás opciones conservan sus valores. No es necesario eliminar el directorio <varname>build</varname>.
 			</para>
 		</sect2>
 
@@ -328,20 +332,27 @@ rm -rf build
 			<para>
 				Para ejecutar todas las pruebas
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 ctest
 </programlisting>
 			<para>
 				Para ejecutar un archivo de prueba dado, la variable de entorno <varname>MOBILITYDB_TESTS</varname> indica una expresión regular, que selecciona las pruebas cuyos nombres coinciden con ella
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 MOBILITYDB_TESTS='^021_tbox$' ctest -R regress
 </programlisting>
 			<para>
 				Para ejecutar un conjunto de archivos de prueba determinados, se indica la parte de sus nombres que comparten
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 MOBILITYDB_TESTS=022_ ctest -R regress
+</programlisting>
+			<para>
+				El objetivo <varname>check</varname> también ejecuta las pruebas, y toma la expresión regular en <varname>TESTS</varname>
+			</para>
+			<programlisting language="bash" xml:space="preserve">
+make check
+make check TESTS=022_
 </programlisting>
 			<para>
 				Las diferencias entre la salida de las pruebas que fallan y su salida esperada se escriben en el archivo <varname>mobilitydb/test/regress/regression.diffs</varname> del directorio de compilación.
@@ -349,7 +360,7 @@ MOBILITYDB_TESTS=022_ ctest -R regress
 			<para>
 				Las pruebas se ejecutan en un clúster temporal de PostgreSQL en el directorio <varname>tmptest</varname> del directorio de compilación, cuyo servidor escucha en un socket de dominio Unix en un directorio corto bajo <varname>/tmp</varname>, ya que PostgreSQL no arranca cuando la ruta del socket supera los 107 bytes. Otro directorio para el clúster puede indicarse en la configuración con la variable <varname>MOBILITYDB_TEST_TMPDIR</varname>. El clúster se crea con la configuración regional C y en UTF-8, salvo que la variable <varname>MOBILITYDB_TEST_ENCODING</varname> indique otra codificación, como <varname>SQL_ASCII</varname>
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 cmake -DMOBILITYDB_TEST_TMPDIR=/tmp/mobilitydb-test ..
 </programlisting>
 		</sect2>
@@ -415,7 +426,7 @@ cmake -DMOBILITYDB_TEST_TMPDIR=/tmp/mobilitydb-test ..
 			<para>
 				Generar la documentación del usuario y del desarrollador en todos los formatos y en todos los idiomas.
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 cmake -D DOC_ALL=ON -D LANG_ALL=ON -D DOC_DEV=ON ..
 make doc
 make doc_dev
@@ -423,21 +434,21 @@ make doc_dev
 			<para>
 				Generar la documentación del usuario en formato HTML y en todos los idiomas.
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 cmake -D DOC_HTML=ON -D LANG_ALL=ON ..
 make doc
 </programlisting>
 			<para>
 				Generar la documentación del usuario en inglés en todos los formatos.
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 cmake -D DOC_ALL=ON ..
 make doc
 </programlisting>
 			<para>
 				Generar la documentación del usuario en formato PDF en inglés y en español.
 			</para>
-			<programlisting language="bash" xml:space="preserve" format="linespecific">
+			<programlisting language="bash" xml:space="preserve">
 cmake -D DOC_PDF=ON -D ES=ON ..
 make doc
 </programlisting>
@@ -456,7 +467,7 @@ make doc
 		<sect2 xml:id="Windows">
 			<title>Windows</title>
 			<para>
-					Desde la versión 3.3.3 de PostGIS, MobilityDB se distribuye en el PostGIS Bundle para Windows, que está disponible en application stackbuilder y en el sitio web de OSGeo. Para más information refiérase a la <ulink url="https://postgis.net/documentation/getting_started/install_windows/">documentación PostGIS</ulink>.
+					Desde la versión 3.3.3 de PostGIS, MobilityDB se distribuye en el PostGIS Bundle para Windows, que está disponible en application stackbuilder y en el sitio web de OSGeo. Para más information refiérase a la <link xl:href="https://postgis.net/documentation/getting_started/install_windows/">documentación PostGIS</link>.
 			</para>
 		</sect2>
 	</sect1>
@@ -468,14 +479,14 @@ make doc
 		<sect2 xml:id="reporting_problems">
 			<title>Reporte de problemas</title>
 			<para>
-					Los errores son registrados y manejados en un <ulink url="https://github.com/MobilityDB/MobilityDB/issues">issue tracker</ulink>. Por favor siga los siguientes pasos:
+					Los errores son registrados y manejados en un <link xl:href="https://github.com/MobilityDB/MobilityDB/issues">issue tracker</link>. Por favor siga los siguientes pasos:
 			</para>
 			<orderedlist>
 				<listitem><para>Busque las entradas para ver si su problema ya ha sido informado. Si es así, agregue cualquier contexto adicional que haya encontrado, o al menos indique que usted también está teniendo el problema. Esto nos ayudará a priorizar los problemas comunes.</para></listitem>
-				<listitem><para>Si su problema no se ha informado, cree un <ulink url="https://github.com/MobilityDB/MobilityDB/issues/new">nuevo asunto</ulink> para ello.</para></listitem>
+				<listitem><para>Si su problema no se ha informado, cree un <link xl:href="https://github.com/MobilityDB/MobilityDB/issues/new">nuevo asunto</link> para ello.</para></listitem>
 				<listitem><para>En su informe, incluya instrucciones explícitas para replicar su problema. Las mejores etradas incluyen consultas SQL exactas que se necesitan para reproducir un problema. Reporte también el sistema operativo y las versiones de MobilityDB, PostGIS y PostgreSQL.</para></listitem>
 				<listitem><para>Se recomienda utilizar el siguiente envoltorio en su problema para determinar el paso que está causando el problema.
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SET client_min_messages TO debug;
 &lt;your code&gt;
 SET client_min_messages TO notice;
@@ -490,8 +501,8 @@ SET client_min_messages TO notice;
 				Hay dos listas de correo para MobilityDB alojadas en el servidor de listas de correo OSGeo:
 			</para>
 			<itemizedlist>
-				<listitem><para>Lista de correo de usuarios: <ulink url="http://lists.osgeo.org/mailman/listinfo/mobilitydb-users">http://lists.osgeo.org/mailman/listinfo/mobilitydb-users</ulink></para></listitem>
-				<listitem><para>Lista de distribución de desarrolladores: <ulink url="http://lists.osgeo.org/mailman/listinfo/mobilitydb-dev">http://lists.osgeo.org/mailman/listinfo/mobilitydb-dev</ulink></para></listitem>
+				<listitem><para>Lista de correo de usuarios: <link xl:href="http://lists.osgeo.org/mailman/listinfo/mobilitydb-users">http://lists.osgeo.org/mailman/listinfo/mobilitydb-users</link></para></listitem>
+				<listitem><para>Lista de distribución de desarrolladores: <link xl:href="http://lists.osgeo.org/mailman/listinfo/mobilitydb-dev">http://lists.osgeo.org/mailman/listinfo/mobilitydb-dev</link></para></listitem>
 			</itemizedlist>
 			<para>
 				Para preguntas generales y temas sobre cómo usar MobilityDB, escriba a la lista de correo de usuarios.
@@ -510,6 +521,91 @@ SET client_min_messages TO notice;
 		<para>
 			Además, la API de MobilityDB y de MEOS se amplió con nuevas funcionalidades y se simplificó para mejorar su usabilidad. Por último, la versión 1.3 también habilita las últimas versiones PostgreSQL 18 y PostGIS 3.6.0. Por todas estas razones, el formato binario de los tipos temporales cambió de la versión 1.2 a la 1.3 y, por lo tanto, es necesario hacer una copia de seguridad y restaurarla para migrar a la nueva versión 1.3 de MobilityDB.
 		</para>
+		<para>
+			Las siguientes órdenes migran una base de datos llamada <varname>mydb</varname>. Los valores de los tipos temporales, de rango, de conjunto y de cuadro delimitador se escriben en la copia de seguridad como texto, que la versión 1.3 lee tal como eran.
+		</para>
+		<programlisting language="bash" xml:space="preserve">
+# The dump of the database of version 1.2
+pg_dump -Fc -f mydb.dump mydb
+# On the server with version 1.3
+createdb mydb
+# The types, functions, tables, and views
+pg_restore -d mydb --section=pre-data mydb.dump
+# The routes, if the database has network points
+pg_restore -d mydb --data-only -t ways mydb.dump
+# The other data
+pg_restore -l --section=data mydb.dump | grep -v ' TABLE DATA public ways ' &gt; mydb.list
+pg_restore -d mydb -L mydb.list mydb.dump
+# The indexes and the constraints
+pg_restore -d mydb --section=post-data mydb.dump
+</programlisting>
+		<para>
+			La tabla <varname>ways</varname> va antes que las demás porque un punto de red se lee buscando en ella su ruta, de modo que una tabla de valores <varname>tnpoint</varname> restaurada antes falla con el error <varname>There is no route with gid value 2 in table ways</varname>. Una base de datos sin puntos de red solo necesita <varname>pg_restore -d mydb --section=data mydb.dump</varname> para sus datos.
+		</para>
+		<para>
+			La primera restauración muestra además lo que se debe reescribir, antes de mover ningún dato: indica un error para cada vista que llama a una función que la versión 1.3 no tiene y crea todo lo demás. La restauración no lee el cuerpo de una función escrita en SQL o PL/pgSQL, y un error en él aparece al llamar a la función. La siguiente tabla da las funciones de la versión 1.2 a las que llaman las consultas, las vistas y las funciones, y lo que las reemplaza.
+		</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="4*"/>
+				<colspec colnum="3" colname="col3" colwidth="5*"/>
+				<thead>
+					<row>
+						<entry>Versión 1.2</entry>
+						<entry>Versión 1.3</entry>
+						<entry>Argumentos</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry><varname>eIntersects(n, g)</varname></entry>
+						<entry><varname>eIntersects(n::tgeompoint, g)</varname></entry>
+						<entry>Las relaciones de alguna vez, siempre y temporales cuyos nombres empiezan por e, a y t, tales como eDwithin, aDisjoint o tTouches, donde n es un tnpoint. Un punto de red se da como np::geometry.</entry>
+					</row>
+					<row>
+						<entry><varname>atGeometryTime(p, g, s)</varname></entry>
+						<entry><varname>atGeometry(atTime(p, s), g)</varname></entry>
+						<entry>p es un tgeompoint, g una geometría y s un tstzspan.</entry>
+					</row>
+					<row>
+						<entry><varname>minusGeometryTime(p, g, s)</varname></entry>
+						<entry><varname>minusTime(p, getTime(atGeometry(atTime(p, s), g)))</varname></entry>
+						<entry>p, g y s son como arriba. Donde atGeometry(atTime(p, s), g) es NULL, el valor es p.</entry>
+					</row>
+					<row>
+						<entry><varname>timeSpans(v, i)</varname></entry>
+						<entry><varname>timeBins(v, i)</varname></entry>
+						<entry>v es un valor temporal. Los intervalos de la versión 1.3 son enteros, mientras que la versión 1.2 recortaba el primero y el último a la extensión del valor.</entry>
+					</row>
+					<row>
+						<entry><varname>valueSpans(v, f)</varname></entry>
+						<entry><varname>valueBins(v, f)</varname></entry>
+						<entry>v es un valor temporal. Los intervalos de la versión 1.3 son enteros, mientras que la versión 1.2 recortaba el primero y el último a la extensión del valor.</entry>
+					</row>
+					<row>
+						<entry><varname>timeSpans(d, i), valueSpans(d, f)</varname></entry>
+						<entry><varname>bins(d, i), bins(d, f)</varname></entry>
+						<entry>d es un conjunto de rangos.</entry>
+					</row>
+					<row>
+						<entry><varname>bins(d, f)</varname></entry>
+						<entry><varname>unnest(bins(d, f)) WITH ORDINALITY</varname></entry>
+						<entry>d es un rango. La versión 1.2 devolvía filas con un índice y un rango, la versión 1.3 devuelve una matriz. El origen por defecto de los intervalos de un datespan es el 1 de enero de 2000, y el 3 de enero de 2000 en la versión 1.2.</entry>
+					</row>
+					<row>
+						<entry><varname>appendInstant(v, f, i)</varname></entry>
+						<entry><varname>appendInstant(v, NULL, f, i)</varname></entry>
+						<entry>La función de agregación con una distancia máxima f y un intervalo máximo i, cuyo segundo argumento es la interpolación. Sin distancia, como para un tbool o un ttext, appendInstant(v, i) pasa a ser appendInstant(v, NULL, i).</entry>
+					</row>
+					<row>
+						<entry><varname>d1 &lt;-&gt; d2</varname></entry>
+						<entry><varname>abs(d1 - d2)</varname></entry>
+						<entry>d1 y d2 son dos números o dos fechas. Para dos marcas de tiempo, abs(extract(epoch FROM d1 - d2)).</entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
 	</sect1>
 
 	<sect1 xml:id="migrating_1.4_summary">

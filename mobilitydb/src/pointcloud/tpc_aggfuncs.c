@@ -52,6 +52,7 @@
 #include "temporal/temporal.h"
 #include "temporal/skiplist.h"          /* PG_RETURN_SKIPLIST_P macro */
 #include "pg_temporal/skiplist.h"       /* INPUT_AGG_TRANS_STATE etc. */
+#include "pg_temporal/temporal.h"
 
 /* Internal MEOS combine functions reused by the tNumPoints / tDensity
  * aggregates. */
@@ -83,7 +84,8 @@ Tpc_extent_transfn(PG_FUNCTION_ARGS)
    * expanded in a copy */
   if (state && ! AggCheckCallContext(fcinfo, NULL))
     state = tpcbox_copy(state);
-  const Temporal *temp = PG_ARGISNULL(1) ? NULL : PG_GETARG_TEMPORAL_P(1);
+  const Temporal *temp = PG_ARGISNULL(1) ? NULL :
+    temporal_slice(PG_GETARG_DATUM(1));
   TPCBox *result = tpc_extent_transfn(state, temp);
   if (! result)
     PG_RETURN_NULL();
@@ -188,9 +190,8 @@ Tpcpatch_tnum_points_transfn(PG_FUNCTION_ARGS)
  * pcpatch's inline PCBOUNDS (xmin/xmax/ymin/ymax). Composes with sum to
  * give a running per-timestamp density across multiple tpcpatch rows.
  *
- * Edge cases: a 1-point or co-linear patch has zero-area bbox; we emit
- * +Infinity for that instant (IEEE 1.0/0.0). Callers can filter with
- * isfinite() / IS NOT NAN if they want to drop those.
+ * A patch whose XY bounds have no area, a single point or points on a line,
+ * has no density: the division by zero raises an error.
  *****************************************************************************/
 
 PGDLLEXPORT Datum Tpcpatch_tdensity_transfn(PG_FUNCTION_ARGS);

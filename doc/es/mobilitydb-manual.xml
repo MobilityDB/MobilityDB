@@ -29,13 +29,14 @@
 <!ENTITY temporal_jsonb SYSTEM "temporal_jsonb.xml">
 <!ENTITY temporal_cell_index SYSTEM "temporal_cell_index.xml">
 <!ENTITY temporal_pointcloud SYSTEM "temporal_pointcloud.xml">
+<!ENTITY visualization SYSTEM "visualization.xml">
 <!ENTITY reference SYSTEM "reference.xml">
 <!ENTITY portable_sql SYSTEM "portable_sql.xml">
 <!ENTITY data_generator SYSTEM "data_generator.xml">
 <!ENTITY migration_1_4 SYSTEM "migration_1.4.xml">
 
 <!ENTITY geography_support
-"<inlinemediaobject>
+"<inlinemediaobject xmlns='http://docbook.org/ns/docbook'>
 	<imageobject><imagedata fileref='../images/world.pdf' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='../images/world.svg' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='../images/world.png' width='10pt'/></imageobject>
@@ -43,7 +44,7 @@
 ">
 
 <!ENTITY Z_support
-"<inlinemediaobject>
+"<inlinemediaobject xmlns='http://docbook.org/ns/docbook'>
 	<imageobject><imagedata fileref='../images/cube.pdf' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='../images/cube.svg' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='../images/cube.png' width='10pt'/></imageobject>
@@ -51,7 +52,7 @@
 ">
 
 <!ENTITY SRF
-"<inlinemediaobject>
+"<inlinemediaobject xmlns='http://docbook.org/ns/docbook'>
 	<imageobject><imagedata fileref='../images/srf.pdf' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='../images/srf.svg' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='../images/srf.png' width='10pt'/></imageobject>
@@ -59,7 +60,7 @@
 ">
 
 <!ENTITY python_support
-"<inlinemediaobject>
+"<inlinemediaobject xmlns='http://docbook.org/ns/docbook'>
 	<imageobject><imagedata fileref='../images/python.pdf' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='../images/python.svg' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='../images/python.png' width='10pt'/></imageobject>
@@ -69,12 +70,14 @@
 ]>
 <book xmlns="http://docbook.org/ns/docbook" 
   xmlns:xl="http://www.w3.org/1999/xlink"
-  xmlns:mml="https://www.w3.org/1998/Math/MathML" version="5.0" xml:lang="es">
-	<bookinfo>
+  xmlns:mml="http://www.w3.org/1998/Math/MathML" version="5.0" xml:lang="es">
+	<info>
 		<title>MobilityDB &last_release_version; Manual de usuario</title>
 		<author>
-			<firstname>Esteban</firstname>
-			<surname>Zimányi</surname>
+			<personname>
+				<firstname>Esteban</firstname>
+				<surname>Zimányi</surname>
+			</personname>
 			<affiliation>
 				<orgname>Université libre de Bruxelles, Belgium</orgname>
 			</affiliation>
@@ -83,7 +86,7 @@
 		<pubdate><?dbtimestamp format="Y-m-d"?></pubdate>
 		<abstract>
 			<para>
-				MobilityDB es una extensión del sistema de base de datos <ulink url="https://www.postgresql.org/">PostgreSQL</ulink> y su extensión espacial <ulink url="http://postgis.net/">PostGIS</ulink>. Permite almacenar en la base de datos objetos temporales y espacio-temporales, es decir, objetos cuyos valores de atributo y/o ubicación evolucionan en el tiempo. MobilityDB incluye funciones para el análisis y procesamiento de objetos temporales y espacio-temporales y proporciona soporte para índices GiST y SP-GiST. MobilityDB es de código abierto y su código está disponible en <ulink url="https://github.com/MobilityDB/MobilityDB"> Github</ulink>. También está disponible un adaptador para el lenguaje de programación Python en <ulink url="https://github.com/MobilityDB/PyMEOS">Github</ulink>.
+				MobilityDB es una extensión del sistema de base de datos <link xl:href="https://www.postgresql.org/">PostgreSQL</link> y su extensión espacial <link xl:href="http://postgis.net/">PostGIS</link>. Permite almacenar en la base de datos objetos temporales y espacio-temporales, es decir, objetos cuyos valores de atributo y/o ubicación evolucionan en el tiempo. MobilityDB incluye funciones para el análisis y procesamiento de objetos temporales y espacio-temporales y proporciona soporte para índices GiST y SP-GiST. MobilityDB es de código abierto y su código está disponible en <link xl:href="https://github.com/MobilityDB/MobilityDB"> Github</link>. También está disponible un adaptador para el lenguaje de programación Python en <link xl:href="https://github.com/MobilityDB/PyMEOS">Github</link>.
 			</para>
 
 			<para>
@@ -95,7 +98,7 @@
 			</para>
 
 			<para>
-				MobilityDB es desarrollado por el Departamento de Ingeniería Informática y de Decisiones de la Université libre de Bruxelles (ULB) bajo la dirección del Prof. Esteban Zimányi. ULB es un miembro asociado de OGC y miembro del Grupo de trabajo de estandardización de características móviles de OGC (<ulink url="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</ulink>).
+				MobilityDB es desarrollado por el Departamento de Ingeniería Informática y de Decisiones de la Université libre de Bruxelles (ULB) bajo la dirección del Prof. Esteban Zimányi. ULB es un miembro asociado de OGC y miembro del Grupo de trabajo de estandardización de características móviles de OGC (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>).
 			</para>
 
 			<para>
@@ -107,7 +110,7 @@
 			</para>
 
 			<para>
-				El manual de MobilityDB tiene una licencia <ulink url="https://creativecommons.org/licenses/by-sa/3.0/">Creative Commons Attribution-Share Alike 3.0 License 3</ulink>. No dude en utilizar este material como desee, pero le pedimos que atribuya crédito al proyecto MobilityDB y, siempre que sea posible, un enlace a <ulink url="https://github.com/MobilityDB/MobilityDB">MobilityDB</ulink>.
+				El manual de MobilityDB tiene una licencia <link xl:href="https://creativecommons.org/licenses/by-sa/3.0/">Creative Commons Attribution-Share Alike 3.0 License 3</link>. No dude en utilizar este material como desee, pero le pedimos que atribuya crédito al proyecto MobilityDB y, siempre que sea posible, un enlace a <link xl:href="https://github.com/MobilityDB/MobilityDB">MobilityDB</link>.
 			</para>
 
 			<para>
@@ -118,7 +121,7 @@
 				</inlinemediaobject>
 			</para>
 		</abstract>
-	</bookinfo>
+	</info>
 
 	&introduction;
 	&set_span_types;
@@ -139,6 +142,7 @@
 	&temporal_pointcloud;
 	&reference;
 	&portable_sql;
+	&visualization;
 	&data_generator;
 	&migration_1_4;
 	<index />

@@ -98,7 +98,7 @@ shortest_line(double x, double y, double r, const char *wkt, double v[4])
   size_t off = 5 + ((type & 0x20000000) ? 4 : 0) + 4;
   assert(size >= off + 4 * sizeof(double));
   memcpy(v, wkb + off, 4 * sizeof(double));
-  free(wkb); free(sl); free(gs); free(temp);
+  meos_free(wkb); meos_free(sl); meos_free(gs); meos_free(temp);
 }
 
 int

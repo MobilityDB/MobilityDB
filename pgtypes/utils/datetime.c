@@ -29,8 +29,8 @@
 #include "utils/tzparser.h"
 #include "pgtypes.h"  /* meos_strtod */
 
-#include "../../meos/include/meos_error.h"
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_error.h"
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
 // #include "access/htup_details.h"
 // #include "access/xact.h"
@@ -79,6 +79,14 @@ static bool DetermineTimeZoneAbbrevOffsetInternal(pg_time_t t,
   const char *abbr, pg_tz *tzp, int *offset, int *isdst);
 static pg_tz *FetchDynamicTimeZone(TimeZoneAbbrevTable *tbl, const datetkn *tp,
   DateTimeErrorExtra *extra);
+
+#if MEOS
+/* MEOS: the settings a server defines in globals.c, with its defaults. The
+ * functions that set them are in meos/src/temporal/meos.c */
+int DateStyle = USE_ISO_DATES;
+int DateOrder = DATEORDER_MDY;
+int IntervalStyle = INTSTYLE_POSTGRES;
+#endif /* MEOS */
 
 const int  day_tab[2][13] =
 {
@@ -3252,7 +3260,7 @@ pg_DecodeTimezoneName(const char *tzname, int *offset, pg_tz **tz)
     *tz = pg_tzset(tzname);
     if (*tz == NULL)
     {
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "time zone \"%s\" not recognized", tzname);
       return -1;
     }
@@ -4148,7 +4156,7 @@ pg_DateTimeParseError(int dterr, DateTimeErrorExtra *extra, const char *str,
       "time zone displacement out of range: \"%s\"", str);
       break;
     case DTERR_BAD_TIMEZONE:
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
         "time zone \"%s\" not recognized", extra->dtee_timezone);
       break;
     case DTERR_BAD_ZONE_ABBREV:

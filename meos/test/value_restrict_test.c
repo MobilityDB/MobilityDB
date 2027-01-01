@@ -87,7 +87,7 @@ check(const char *name, const Temporal *temp, const Set *set, Temporal *at,
   assert(meos_errno() == 0);
   assert(same(at, set_at) && same(minus, set_minus));
   assert(num_instants(at) == at_count && num_instants(minus) == minus_count);
-  free(at); free(minus); free(set_at); free(set_minus);
+  meos_free(at); meos_free(minus); meos_free(set_at); meos_free(set_minus);
 }
 
 /* A refused call answers NULL with the given error, which is then reset */
@@ -118,7 +118,7 @@ int main(void)
   Set *bis = bigint_to_set(5000000000);
   check("tbigint", tbi, bis, tbigint_at_value(tbi, 5000000000),
     tbigint_minus_value(tbi, 5000000000), 2, 1);
-  free(bis);
+  meos_free(bis);
   bis = bigint_to_set(8);
   check("tbigint absent", tbi, bis, tbigint_at_value(tbi, 8),
     tbigint_minus_value(tbi, 8), 0, 3);
@@ -126,7 +126,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG);
   refused("tbigint_minus_value(tint)", tbigint_minus_value(tint, 7),
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(bis); free(tbi);
+  meos_free(bis); meos_free(tbi);
 
   /* Temporal H3 cell */
   H3Index h3a = h3index_in("8a04c22a5b5ffff");
@@ -136,7 +136,7 @@ int main(void)
   Set *h3s = h3index_to_set(h3a);
   check("th3index", th3, h3s, th3index_at_value(th3, h3a),
     th3index_minus_value(th3, h3a), 2, 1);
-  free(h3s);
+  meos_free(h3s);
   h3s = h3index_to_set(h3b);
   check("th3index other", th3, h3s, th3index_at_value(th3, h3b),
     th3index_minus_value(th3, h3b), 1, 2);
@@ -146,7 +146,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG_TYPE);
   refused("th3index_minus_value(0)", th3index_minus_value(th3, 0),
     MEOS_ERR_INVALID_ARG_VALUE);
-  free(h3s); free(th3);
+  meos_free(h3s); meos_free(th3);
 
   /* Temporal QUADBIN cell */
   Quadbin qba = quadbin_in("4856dbffffffffff");
@@ -161,7 +161,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG_TYPE);
   refused("tquadbin_minus_value(0)", tquadbin_minus_value(tqb, 0),
     MEOS_ERR_INVALID_ARG_VALUE);
-  free(qbs); free(tqb);
+  meos_free(qbs); meos_free(tqb);
 
   /* Temporal S2 cell */
   S2CellId s2a = s2cell_in("47c3c3");
@@ -176,7 +176,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG_TYPE);
   refused("ts2cell_minus_value(0)", ts2cell_minus_value(ts2, 0),
     MEOS_ERR_INVALID_ARG_VALUE);
-  free(s2s); free(ts2);
+  meos_free(s2s); meos_free(ts2);
 
   /* Temporal pose chain */
   const char *pca_str = "POSECHAIN(POSE (0101000020E40E0000687CA91F3D902040"
@@ -197,9 +197,9 @@ int main(void)
     tposechain_minus_value(tpc, NULL), MEOS_ERR_INVALID_ARG);
   refused("tposechain_at_value(tint)", tposechain_at_value(tint, pca),
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(pcs); free(tpc); free(pca);
+  meos_free(pcs); meos_free(tpc); meos_free(pca);
 
-  free(tint);
+  meos_free(tint);
   /* Finalize MEOS */
   meos_finalize();
   return 0;

@@ -148,14 +148,14 @@ int main(void)
         Temporal *rest = tintersects_tcbuffer_geo(temp, gs);
         /* Get the number of instants of the result */
         int count = rest ? temporal_num_instants(rest): 0;
-        free(rest);
-        free(gs);
+        meos_free(rest);
+        meos_free(gs);
 
         printf("k1: %d, k2: %d: Number of instants of the result: %d\n",
           k1, k2, count);
       }
     } while (! feof(file2));
-    free(temp);
+    meos_free(temp);
   } while (! feof(file1));
 
   /* Close the files */

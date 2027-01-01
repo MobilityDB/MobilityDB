@@ -62,6 +62,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #include <meos.h>
 #include <meos_geo.h>
@@ -84,7 +85,7 @@ buffer_covers(const char *label, const char *wkt, const char *cover)
   printf("  it covers %s: %d\n", cover == wkt ? "the polygon" : "the hole",
     covers);
   assert(covers);
-  free(geo); free(cov); free(buf);
+  meos_free(geo); meos_free(cov); meos_free(buf);
 }
 
 /* The buffer of @p wkt by 1, as #buffer_covers takes it, asserted to be
@@ -105,7 +106,7 @@ buffer_box_holds(const char *label, const char *wkt)
   bool holds = contains_stbox_stbox(bbox, box);
   printf("  its box holds that of the polygon: %d\n", holds);
   assert(holds);
-  free(geo); free(buf); free(box); free(bbox);
+  meos_free(geo); meos_free(buf); meos_free(box); meos_free(bbox);
 }
 
 /* The buffer of @p wkt by 1, as #buffer_covers takes it, asserted to have
@@ -123,7 +124,38 @@ buffer_area_is(const char *label, const char *wkt, double area)
   printf("area of geom_buffer(%s): %.15g, closed form %.15g\n", label, got,
     area);
   assert(fabs(got - area) <= 1e-12 * area);
-  free(geo); free(buf);
+  meos_free(geo); meos_free(buf);
+}
+
+/* The buffer by 10^-@p e of a triangle scaled by 10^-@p e, as #buffer_covers
+ * takes it, asserted to carry a box reaching the top of the arc about its
+ * upper vertex, a tenth of the distance above the origin. The box is read off
+ * the geometry as it is stored, four floats after its size and its flags,
+ * which #geo_to_stbox does not read */
+static void
+buffer_box_reaches(int e)
+{
+  char wkt[256], num[16];
+  snprintf(wkt, sizeof(wkt),
+    "Polygon((-1e-%d -1.9e-%d,1e-%d -1.9e-%d,0.5e-%d -0.9e-%d,"
+    "-1e-%d -1.9e-%d))", e, e, e, e, e, e, e, e);
+  snprintf(num, sizeof(num), "1e-%d", e);
+  GSERIALIZED *geo = geom_in(wkt, -1);
+  assert(geo != NULL);
+  meos_errno_reset();
+  GSERIALIZED *buf = geom_buffer(geo, atof(num), "");
+  assert(buf != NULL);
+  assert(meos_errno() == 0);
+  /* The flags are the last byte before the box, their third bit set where
+   * the geometry carries one */
+  assert(((const unsigned char *) buf)[7] & 0x04);
+  float box[4];
+  memcpy(box, (const char *) buf + 8, sizeof(box));
+  bool reaches = (double) box[3] >= 0.1 * atof(num);
+  printf("box of geom_buffer(a triangle of size %s, %s) reaches the top of "
+    "its arc: %d\n", num, num, reaches);
+  assert(reaches);
+  meos_free(geo); meos_free(buf);
 }
 
 /** Seconds of processor time within which #buffer_returns asks a buffer to
@@ -155,9 +187,9 @@ buffer_returns(const char *label, const char *wkt, double dist)
   printf("geom_buffer(%s): returned in %s %g s\n", label,
     secs < return_secs ? "under" : "not under", return_secs);
   assert(secs < return_secs);
-  free(geo);
+  meos_free(geo);
   if (buf)
-    free(buf);
+    meos_free(buf);
 }
 
 /* The buffer of @p wkt by @p dist, as #buffer_box_holds takes it, asserted
@@ -178,7 +210,7 @@ buffer_holds_start(const char *label, const char *wkt, const char *start,
   bool holds = geom_contains(buf, pt);
   printf("  it contains the start of the line: %d\n", holds);
   assert(holds);
-  free(geo); free(pt); free(buf);
+  meos_free(geo); meos_free(pt); meos_free(buf);
 }
 
 int
@@ -221,6 +253,13 @@ main(void)
     "978005.5565088153 815192.5834514729,"
     "979027.7235275264 815974.5523308413)",
     "Point(979403.0128193274 814667.1888555789)", 0.054522116184764186);
+
+  /* Below about 1e-54 the squared sides of an arc multiply to no normal
+   * double, and below about 1e-77 neither do the products of the angle at its
+   * middle */
+  const int sizes[] = {0, 20, 53, 54, 58, 61, 70, 80, 82, 100, 150};
+  for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++)
+    buffer_box_reaches(sizes[i]);
 
   /* A square of side 10 by 1: its area, its perimeter by 1 and the disc */
   const double pi = 3.14159265358979323846;

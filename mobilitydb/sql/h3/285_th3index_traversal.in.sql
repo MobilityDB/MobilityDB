@@ -30,7 +30,7 @@
 /**
  * @file
  * @brief Grid-traversal functions for `th3index`
- * @details Besides declaring `th3GridDistance`, `th3CellToLocalIj` and
+ * @details Besides declaring `tGridDistance`, `th3CellToLocalIj` and
  * `th3LocalIjToCell`, this file wires up the temporal `<->`
  * operator on `(th3index, th3index)` to grid-hop distance. No
  * arithmetic `<->` exists — `th3index` is a `talpha_type`
@@ -41,10 +41,10 @@
  */
 
 /******************************************************************************
- * th3GridDistance
+ * tGridDistance
  ******************************************************************************/
 
-CREATE FUNCTION th3GridDistance(th3index, th3index)
+CREATE FUNCTION tGridDistance(th3index, th3index)
   RETURNS tbigint
   AS 'MODULE_PATHNAME', 'Th3index_grid_distance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -60,7 +60,7 @@ CREATE FUNCTION th3GridDistance(th3index, th3index)
  */
 
 CREATE OPERATOR <-> (
-  PROCEDURE = th3GridDistance,
+  PROCEDURE = tGridDistance,
   LEFTARG = th3index, RIGHTARG = th3index,
   COMMUTATOR = <->
 );

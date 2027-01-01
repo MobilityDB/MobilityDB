@@ -8,7 +8,8 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<appendix xml:id="migrating_1.4">
+<appendix xmlns="http://docbook.org/ns/docbook"
+  xml:id="migrating_1.4">
 	<title>Migración de la versión 1.3 a la versión 1.4</title>
 	<para>
 		La versión 1.4 renombra, cambia la signatura de o elimina funciones y operadores SQL de la versión 1.3. La mayoría de los cambios dan a MobilityDB un único dialecto SQL en PostgreSQL, DuckDB, Apache Spark y Apache Flink, que nombran cada función de la misma manera; los demás corrigen una función que respondía incorrectamente o eliminan una cuya pregunta responde exactamente otra función. Este apéndice enumera cada nombre de la versión 1.3 afectado y lo que lo reemplaza.
@@ -22,7 +23,7 @@
 		<para>
 			Por ello la versión 1.4 conserva, como alias obsoletos, los nombres de la versión 1.3 de los tipos temporales, espaciotemporales y de puntos de red enumerados en <xref linkend="migrating_1.4_deprecated"/> y <xref linkend="migrating_1.4_signatures"/>. Cada uno responde como su reemplazo, lleva un comentario que lo nombra, visible por ejemplo con el comando <varname>\df+</varname> de <varname>psql</varname>, y se elimina en la versión 1.5. Una consulta o una vista que llama a uno de ellos funciona en la versión 1.4 y debe reescribirse con su reemplazo antes de pasar a la versión 1.5. Las consultas siguientes enumeran las funciones obsoletas de una base de datos y las vistas que las llaman.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 -- The deprecated functions and aggregates of the database
 SELECT oid::regprocedure, obj_description(oid, 'pg_proc')
 FROM pg_proc
@@ -45,8 +46,10 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			Las siguientes funciones y agregados de la versión 1.3 se renombran en la versión 1.4. La versión 1.4 conserva el nombre de la versión 1.3 hasta la versión 1.5.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1 3"?>
 			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="3*"/>
+				<colspec colnum="3" colname="col3" colwidth="5*"/>
 				<thead>
 					<row>
 						<entry>Versión 1.3</entry>
@@ -115,6 +118,11 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 						<entry><varname>mobilitydbFullVersion</varname></entry>
 						<entry>()</entry>
 					</row>
+					<row>
+						<entry><varname>geometry</varname></entry>
+						<entry><varname>referenceGeometry</varname></entry>
+						<entry>trgeometry</entry>
+					</row>
 				</tbody>
 			</tgroup>
 		</informaltable>
@@ -126,8 +134,9 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			Las siguientes funciones pierden un argumento en la versión 1.4, cuyo efecto se obtiene componiendo dos funciones. La versión 1.4 conserva la signatura de la versión 1.3 hasta la versión 1.5. Una relación temporal llamada con un <varname>atvalue</varname> nulo, que es como un volcado de la versión 1.3 escribe cada llamada que lo omite, responde la relación misma.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="1*"/>
 				<thead>
 					<row>
 						<entry>Versión 1.3</entry>
@@ -158,8 +167,9 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			La versión 1.3 presenta los tipos búfer circular y pose como aún en desarrollo, y la versión 1.4 renombra las siguientes funciones sobre ellos sin conservar sus nombres de la versión 1.3.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="1*"/>
 				<thead>
 					<row>
 						<entry>Versión 1.3</entry>
@@ -197,13 +207,14 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 	</sect1>
 
 	<sect1 xml:id="migrating_1.4_removed">
-		<title>Funciones y operadores eliminados</title>
+		<title>Funciones, operadores y conversiones eliminados</title>
 		<para>
-			Las siguientes funciones y operadores de la versión 1.3 se eliminan en la versión 1.4.
+			Las siguientes funciones, operadores y conversiones de la versión 1.3 se eliminan en la versión 1.4.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="1*"/>
 				<thead>
 					<row>
 						<entry>Versión 1.3</entry>
@@ -231,6 +242,10 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 						<entry><varname>insert(tgeogpoint, tgeompoint, boolean)</varname>, <varname>insert(tgeography, tgeometry, boolean)</varname></entry>
 						<entry><varname>insert(tgeogpoint, tgeogpoint, connect)</varname>, <varname>insert(tgeography, tgeography, connect)</varname></entry>
 					</row>
+					<row>
+						<entry><varname>trgeometry::geometry</varname></entry>
+						<entry><varname>referenceGeometry(trgeometry)</varname>, o <varname>trgeometry::tgeometry</varname></entry>
+					</row>
 				</tbody>
 			</tgroup>
 		</informaltable>
@@ -246,11 +261,20 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 		</para>
 	</sect1>
 
+	<sect1 xml:id="migrating_1.4_time_bins">
+		<title>Intervalos de tiempo</title>
+		<para>
+			Las funciones que dividen el tiempo en intervalos o mosaicos, fragmentan, muestrean o reducen la precisión temporal aceptan duraciones de meses y años, que la versión 1.3 rechaza, y toman una zona horaria como último argumento, <literal>'UTC'</literal> por defecto (véase la <xref linkend="time_bins"/>). El origen por defecto es la medianoche en esa zona horaria, mientras que la versión 1.3 toma la medianoche en la zona horaria de la sesión. Una consulta de la versión 1.3 con una duración de días o semanas y sin origen conserva sus intervalos nombrando la zona horaria de la sesión, como en <literal>getBin(t, '1 day', zone := 'Europe/Brussels')</literal>; sus intervalos comienzan entonces a la medianoche local también en verano, mientras que los de la versión 1.3 comienzan a la una. Una duración de horas conserva sus intervalos cuando el desfase de la zona horaria el 3 de enero de 2000 es un múltiplo de la duración.
+		</para>
+	</sect1>
+
 	<sect1 xml:id="migrating_1.4_operators">
 		<title>Funciones de los operadores</title>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2 3"?>
 			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="5*"/>
+				<colspec colnum="2" colname="col2" colwidth="6*"/>
+				<colspec colnum="3" colname="col3" colwidth="6*"/>
 				<thead>
 					<row>
 						<entry>Operadores</entry>
@@ -296,8 +320,9 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			Las funciones de posición, entre las cuales <varname>left</varname> y <varname>right</varname> coinciden con funciones de Apache Spark y Apache Flink, llevan como prefijo la clase cuyos valores o cuadros delimitadores comparan: <varname>set</varname>, <varname>span</varname> o <varname>spanset</varname> para los tipos conjunto, rango y conjunto de rangos, y para un cuadro delimitador o un valor temporal el tipo de su cuadro delimitador, <varname>tbox</varname>, <varname>stbox</varname> o <varname>tpcbox</varname>. Un valor temporal booleano, de texto o JSONB está delimitado por su rango de tiempo y lleva <varname>span</varname>. Las posiciones en el tiempo y a lo largo de los tres ejes espaciales llevan el prefijo por igual. La siguiente tabla da las funciones en ambas versiones.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="2*"/>
 				<thead>
 					<row>
 						<entry>Versión 1.3</entry>
@@ -352,8 +377,9 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 			Las funciones topológicas, entre las cuales <varname>contains</varname> y <varname>overlaps</varname> coinciden con una función o una palabra reservada de Apache Spark y Apache Flink, llevan como prefijo la clase cuyos valores o cuadros delimitadores comparan, como las funciones de posición. La función <varname>same</varname> de un búfer circular, un punto de red, una pose y una cadena de poses se elimina, véase <xref linkend="migrating_1.4_removed"/>. Las funciones que comparan los identificadores de ruta de los puntos de red temporales se escriben sin guion bajo. La siguiente tabla da las funciones en ambas versiones.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="1*"/>
+				<colspec colnum="2" colname="col2" colwidth="4*"/>
 				<thead>
 					<row>
 						<entry>Versión 1.3</entry>

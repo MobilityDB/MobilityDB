@@ -112,20 +112,6 @@ ensure_valid_ts2cell_s2cell(const Temporal *temp, S2CellId cell)
   return true;
 }
 
-/**
- * @brief Ensure that a (ts2cell, tgeogpoint) pair is valid
- */
-bool
-ensure_valid_ts2cell_tgeogpoint(const Temporal *temp1, const Temporal *temp2)
-{
-  /* Ensure the validity of the arguments */
-  VALIDATE_TS2CELL(temp1, false);
-  if (! ensure_not_null((void *) temp2) ||
-      ! ensure_temporal_isof_type((Temporal *) temp2, T_TGEOGPOINT))
-    return false;
-  return true;
-}
-
 /*****************************************************************************
  * Input and output
  *
@@ -167,15 +153,12 @@ ts2cell_from_mfjson(const char *mfjson)
  * @ingroup meos_internal_s2cell_inout
  * @brief Return a temporal S2 cell instant from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TInstant *
 ts2cellinst_in(const char *str)
 {
-  Temporal *temp = ts2cell_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(ts2cell_in(str), TINSTANT);
 }
 
 /**
@@ -185,31 +168,25 @@ ts2cellinst_in(const char *str)
  * @details A ts2cell sequence always carries step interpolation, S2 cells
  * being discrete; the @p interp argument is accepted for signature parity with
  * the generic API and discarded.
+ * @errval NULL
  */
 TSequence *
 ts2cellseq_in(const char *str, interpType interp)
 {
   (void) interp;
-  Temporal *temp = ts2cell_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(ts2cell_in(str), TSEQUENCE);
 }
 
 /**
  * @ingroup meos_internal_s2cell_inout
  * @brief Return a temporal S2 cell sequence set from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TSequenceSet *
 ts2cellseqset_in(const char *str)
 {
-  Temporal *temp = ts2cell_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(ts2cell_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************
@@ -556,6 +533,28 @@ ts2cell_to_tgeompoint(const Temporal *temp)
   if (! value)
     return NULL;
   Temporal *result = tgeogpoint_to_tgeompoint(value);
+  pfree(value);
+  return result;
+}
+
+/**
+ * @ingroup meos_s2cell_conversion
+ * @brief Convert a temporal S2 cell into the temporal geometry of its polygon
+ * @details The value converts through #tcellindex_cell_to_boundary and
+ * #tgeography_to_tgeometry, as its centre converts to a temporal point
+ * @param[in] temp Temporal value
+ * @errval NULL
+ * @csqlfn #Ts2cell_to_tgeometry()
+ */
+Temporal *
+ts2cell_to_tgeometry(const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TS2CELL(temp, NULL);
+  Temporal *value = tcellindex_cell_to_boundary(temp);
+  if (! value)
+    return NULL;
+  Temporal *result = tgeography_to_tgeometry(value);
   pfree(value);
   return result;
 }

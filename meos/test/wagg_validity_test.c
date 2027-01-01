@@ -137,12 +137,12 @@ int main(void)
     printf("tint_wmax_transfn(NULL, tint, %s): %s, errno %d\n", answered[j],
       out ? out : "NULL", meos_errno());
     assert(out && strcmp(out, expected[j]) == 0); assert(meos_errno() == 0);
-    free(out); free(res); free(iv);
+    meos_free(out); meos_free(res); meos_free(iv);
   }
 
   for (int j = 0; j < 3; j++)
-    free(ivs[j]);
-  free(tint); free(tbigint); free(tfloat);
+    meos_free(ivs[j]);
+  meos_free(tint); meos_free(tbigint); meos_free(tfloat);
 
   /* Finalize MEOS */
   meos_finalize();

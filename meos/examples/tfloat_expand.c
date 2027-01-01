@@ -94,7 +94,7 @@ int main(void)
       /* Append the instant to the sequence so that if there is no more space
        * the sequence is automatically exanded doubling its capacity */
       seq = temporal_append_tinstant(seq, inst, LINEAR, 0.0, NULL, true);
-    free(inst);
+    meos_free(inst);
   }
 
   /* Print information about the sequence */
@@ -102,7 +102,7 @@ int main(void)
     temporal_num_instants(seq), tnumber_twavg(seq));
 
   /* Free memory */
-  free(oneday); free(seq);
+  meos_free(oneday); meos_free(seq);
 
   /* Finalize MEOS */
   meos_finalize();

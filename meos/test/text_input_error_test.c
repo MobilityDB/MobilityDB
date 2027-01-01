@@ -119,7 +119,7 @@ check(input_fn in, const char *str, bool accept)
       value ? "a value" : "an error");
     failures++;
   }
-  free(value);
+  meos_free(value);
   meos_errno_reset();
 }
 

@@ -33,7 +33,8 @@
  * with a zone it knows and with a zone it does not know
  * @details Under an error handler that returns, as the handlers of the
  * bindings do, a function given a time zone it does not know raises one error
- * and returns its error value: an infinite timestamp, @p NULL for a
+ * of code MEOS_ERR_INVALID_ARG_VALUE, the class of the SQLSTATE 22023
+ * PostgreSQL raises, and returns its error value: an infinite timestamp, @p NULL for a
  * time with time zone. Given a time zone it knows, it raises no error and
  * returns the value PostgreSQL returns. The known zone is Europe/Zurich in
  * summer, two hours ahead of UTC.
@@ -69,14 +70,15 @@ check_ts(const char *what, bool known, TimestampTz value, const char *expected)
   char *out = known ? timestamptz_out(value, &size) : NULL;
   bool ok = known ?
     (errors == 0 && err == 0 && strcmp(out, expected) == 0) :
-    (errors == 1 && err != 0 && ! timestamp_is_finite(value));
+    (errors == 1 && err == MEOS_ERR_INVALID_ARG_VALUE &&
+      ! timestamp_is_finite(value));
   if (! ok)
   {
     printf("  %s, %s zone: %s, %d error(s), error number %d\n", what,
       known ? "known" : "unknown", known ? out : "", errors, err);
     failures++;
   }
-  free(out);
+  meos_free(out);
   errors = 0;
   meos_errno_reset();
 }
@@ -120,13 +122,14 @@ main(void)
     size_t size;
     char *out = known ? timestamp_out(local, &size) : NULL;
     if (known ? (errors || err || strcmp(out, "2026-07-15 10:00:00")) :
-        (errors != 1 || ! err || timestamp_is_finite(local)))
+        (errors != 1 || err != MEOS_ERR_INVALID_ARG_VALUE ||
+          timestamp_is_finite(local)))
     {
       printf("  timestamptz_zone, %s zone: %d error(s), error number %d\n",
         known ? "known" : "unknown", errors, err);
       failures++;
     }
-    free(out);
+    meos_free(out);
     errors = 0;
     meos_errno_reset();
 
@@ -134,20 +137,20 @@ main(void)
     TimeTzADT *ttz_res = timetz_zone(ttz, z);
     err = meos_errno();
     if (known ? (errors || err || ! ttz_res) :
-        (errors != 1 || ! err || ttz_res))
+        (errors != 1 || err != MEOS_ERR_INVALID_ARG_VALUE || ttz_res))
     {
       printf("  timetz_zone, %s zone: %s, %d error(s), error number %d\n",
         known ? "known" : "unknown", ttz_res ? "a value" : "NULL", errors,
         err);
       failures++;
     }
-    free(ttz_res);
+    meos_free(ttz_res);
     errors = 0;
     meos_errno_reset();
   }
 
   printf("%d of %d case(s) failed\n", failures, cases);
-  free(zones[0]); free(zones[1]); free(units); free(day); free(ttz);
+  meos_free(zones[0]); meos_free(zones[1]); meos_free(units); meos_free(day); meos_free(ttz);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

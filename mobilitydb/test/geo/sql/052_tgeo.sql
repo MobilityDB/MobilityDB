@@ -8,8 +8,10 @@ SELECT asText(tgeometry 'Point(1 1)@2012-01-01 08:00:00');
 SELECT asText(tgeometry '  Point(2 2)@2012-01-01 08:00:00  ');
 SELECT asText(tgeography 'Point(1 1)@2012-01-01 08:00:00');
 SELECT asText(tgeography '  Point(2 2) @ 2012-01-01 08:00:00  ');
-SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
 /* Errors */
+SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
+SELECT tgeometry 'Linestring M(0 0 5,1 1 6)@2001-01-01';
+SELECT tgeometry '{Point(0 0)@2001-01-01, Point M(0 0 5)@2001-01-02}';
 SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
 SELECT tgeography 'ABC@2012-01-01 08:00:00';
 SELECT tgeometry 'Point empty@2012-01-01 08:00:00';
@@ -132,6 +134,17 @@ SELECT tgeography 'SRID=7844;{[Point(1 1)@2001-01-01 08:00:00],[SRID=4269;Point(
 SELECT format_type(oid, -1) FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
 SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'Instant','PointZ','5676']))
 FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+-- Each modifier is written, whichever others the column leaves open
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'SequenceSet','Geometry','4326']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'Sequence','5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring '5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'Sequence']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+SELECT format_type(oid, tgeography_typmod_in(ARRAY[cstring 'Instant']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeography') t;
 /* Errors */
 SELECT tgeometry_typmod_in(ARRAY[cstring 'Instant', NULL,'5676']);
 SELECT tgeometry_typmod_in(ARRAY[[cstring 'Instant'],[cstring 'PointZ'],[cstring '5676']]);
@@ -408,6 +421,14 @@ SELECT asEWKT(tgeography(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}'
 -- NULL
 SELECT asEWKT(tgeometry(NULL, tstzspanset '{[2012-01-01, 2012-01-03]}'));
 SELECT asEWKT(tgeometry(NULL, tstzspanset '{[2012-01-01, 2012-01-03]}'));
+/* Errors: the M coordinate states the time in the conversion to a geometry */
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', timestamptz '2001-01-01');
+SELECT tgeometry(geometry 'Linestring ZM(0 0 1 5,1 1 1 6)', tstzset '{2001-01-01, 2001-01-02}');
+SELECT tgeography(geography 'Linestring M(0 0 5,1 1 6)', tstzspan '[2001-01-01, 2001-01-02]');
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', tstzspanset '{[2001-01-01, 2001-01-02]}');
+-- The M of the geometry an operation is given is not read
+SELECT asEWKT(atGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-02]', geometry 'Linestring M(2 0 5,6 0 9)'));
+SELECT asEWKT(minusGeometry(tgeometry 'Linestring(0 0,10 0)@2001-01-01', geometry 'Polygon M((2 -1 5,20 -1 6,20 1 7,2 1 8,2 -1 5))'));
 
 -------------------------------------------------------------------------------
 

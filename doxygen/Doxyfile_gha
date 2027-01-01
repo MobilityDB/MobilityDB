@@ -275,14 +275,19 @@ TAB_SIZE               = 4
 # with the commands \{ and \} for these it is advised to use the version @{ and
 # @} or use a double escape (\\{ and \\})
 
-ALIASES                = "csqlfunc=@par C-SQL Function:^^" \
-                         "sqlfunc=@par SQL Function:^^" \
+ALIASES                = "csqlfn=@par C-SQL Function:^^" \
+                         "csqlaggfn=@par C-SQL Aggregate Role:^^" \
+                         "csqlrows=@par Function Finding the Rows:^^" \
+                         "sqlfn=@par SQL Function:^^" \
+                         "altsqlfn=@par Alternative SQL Function:^^" \
+                         "sqlaggfn=@par SQL Aggregate:^^" \
                          "sqlop=@par SQL Operator:^^" \
-                         "pymeosfunc=@par PyMEOS Function:^^" \
                          "errval=@return On error return" \
                          "nullable=(accepts @p NULL)" \
+                         "nullable_elements=(its elements accept @p NULL)" \
                          "sqlname=; SQL name" \
                          "freed=(freed by the call)" \
+                         "freed{1}=(freed by the call when @p \1 is true)" \
                          "borrowed=(borrowed: its owner releases it, the borrower never does)"
 
 # Set the OPTIMIZE_OUTPUT_FOR_C tag to YES if your project consists of C sources

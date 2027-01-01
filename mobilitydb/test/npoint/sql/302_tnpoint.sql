@@ -166,6 +166,16 @@ SELECT appendSequence(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-0
 /* Errors */
 SELECT appendSequence(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02]', tnpoint '[Npoint(2, 0.6)@2001-01-03]');
 
+-- Two step sequences that touch at an instant where the route changes
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}';
+SELECT numSequences(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}');
+SELECT routes(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}');
+SELECT asText(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}'::tgeompoint, 6);
+SELECT merge(tnpoint 'Interp=Step;[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02)', tnpoint 'Interp=Step;[Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]');
+SELECT appendSequence(tnpoint 'Interp=Step;{[Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.3)@2001-01-02], [Npoint(1, 0.1)@2001-01-03, Npoint(1, 0.1)@2001-01-04)}', tnpoint 'Interp=Step;[Npoint(2, 0.5)@2001-01-04, Npoint(2, 0.5)@2001-01-05]');
+-- Two step sequences that touch on one route are one sequence
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03]}';
+
 -------------------------------------------------------------------------------
 -- Conversion functions
 -------------------------------------------------------------------------------
@@ -512,6 +522,29 @@ SELECT insert(
 SELECT insert(
   tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02]',
   tnpoint '[Npoint(1, 0.9)@2001-01-02, Npoint(1, 0.9)@2001-01-03]');
+
+-- Values on two routes are left apart, whether they are connected or not
+SELECT insert(tnpoint '[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]', tnpoint '[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-04]');
+SELECT insert(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]}', tnpoint '[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-04]');
+SELECT insert(tnpoint 'Interp=Step;[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]', tnpoint 'Interp=Step;[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-04]');
+SELECT update(tnpoint '[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02, Npoint(1, 0.4)@2001-01-05]', tnpoint '[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-04]');
+SELECT update(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02], [Npoint(1, 0.4)@2001-01-04, Npoint(1, 0.5)@2001-01-05]}', tnpoint '[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-03 12:00:00]');
+SELECT deleteTime(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.3)@2001-01-03), [Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.7)@2001-01-05]}', tstzspan '[2001-01-02, 2001-01-04]');
+SELECT deleteTime(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-03), [Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.5)@2001-01-05]}', tstzspanset '{[2001-01-02, 2001-01-04]}');
+SELECT deleteTime(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.3)@2001-01-03), [Npoint(1, 0.5)@2001-01-03, Npoint(1, 0.7)@2001-01-05]}', tstzspan '[2001-01-02, 2001-01-04]');
+/* Errors */
+SELECT insert(tnpoint '[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]', tnpoint '[Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.6)@2001-01-03]');
+SELECT insert(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]}', tnpoint '{[Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.6)@2001-01-03]}');
+
+-- A gap ends a sequence, and the next one is on any route
+WITH temp(inst) AS (VALUES (tnpoint 'Npoint(1, 0.1)@2001-01-01'), (tnpoint 'Npoint(1, 0.2)@2001-01-02'), (tnpoint 'Npoint(2, 0.5)@2001-01-05'), (tnpoint 'Npoint(2, 0.6)@2001-01-06'))
+SELECT appendInstant(inst, NULL, NULL, interval '1 day' ORDER BY inst) FROM temp;
+WITH temp(inst) AS (VALUES (tnpoint 'Npoint(1, 0.1)@2001-01-01'), (tnpoint 'Npoint(1, 0.2)@2001-01-02'), (tnpoint 'Npoint(2, 0.5)@2001-01-05'), (tnpoint 'Npoint(3, 0.6)@2001-01-08'))
+SELECT appendInstant(inst, 'step', NULL, interval '1 day' ORDER BY inst) FROM temp;
+/* Errors */
+WITH temp(inst) AS (VALUES (tnpoint 'Npoint(1, 0.1)@2001-01-01'), (tnpoint 'Npoint(2, 0.5)@2001-01-02'))
+SELECT appendInstant(inst, NULL, NULL, interval '1 day' ORDER BY inst) FROM temp;
+SELECT appendInstant(tnpoint '[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02)', tnpoint 'Npoint(2, 0.7)@2001-01-02');
 
 SELECT deleteTime(tnpoint 'Npoint(1, 0.5)@2001-01-01', timestamptz '2001-01-01');
 SELECT deleteTime(tnpoint '{Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03}', timestamptz '2001-01-01');

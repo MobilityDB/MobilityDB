@@ -493,35 +493,35 @@ pairs(o, d, k) AS (
   FROM cells o, cells d
 )
 SELECT count(*) AS pairs, max(k) AS max_distance,
-  count(*) FILTER (WHERE startValue(tquadbinGridDistance(
+  count(*) FILTER (WHERE startValue(tGridDistance(
     tquadbin(o, timestamptz '2001-01-01'),
     tquadbin(d, timestamptz '2001-01-01'))) <> k) AS mismatches
 FROM pairs;
 
 -- No column wraps at the antimeridian and no row crosses a pole, so the
 -- cells at the two ends of a row or of a column are a whole side apart
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(0, 3, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(7, 3, 3), timestamptz '2001-01-01')));
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(3, 0, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(3, 7, 3), timestamptz '2001-01-01')));
 
 -- The distance is taken over the time the two values share
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), tstzspan '[2001-01-01, 2001-01-03]'),
   tquadbin(quadbinTileToCell(4, 2, 3), tstzspan '[2001-01-02, 2001-01-04]')));
 
 -- The `<->` operator is the function, and the distance is symmetric
 SELECT tquadbin(quadbinTileToCell(1, 1, 3), timestamptz '2001-01-01') <->
     tquadbin(quadbinTileToCell(4, 2, 3), timestamptz '2001-01-01') =
-  tquadbinGridDistance(
+  tGridDistance(
     tquadbin(quadbinTileToCell(4, 2, 3), timestamptz '2001-01-01'),
     tquadbin(quadbinTileToCell(1, 1, 3), timestamptz '2001-01-01'));
 
 -- Two cells of different zooms have no grid distance
 /* Errors */
-SELECT tquadbinGridDistance(
+SELECT tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(1, 1, 4), timestamptz '2001-01-01'));
 
@@ -576,5 +576,18 @@ SELECT atStbox(tquadbin(quadbinTileToCell(0, 0, 1), timestamptz '2001-01-01'),
   stbox 'SRID=3857;STBOX X((0,10),(10,20))');
 SELECT tquadbin(quadbinTileToCell(0, 0, 1), timestamptz '2001-01-01') ?&&
   stbox 'SRID=4326;GEODSTBOX X((0,10),(10,20))';
+
+-------------------------------------------------------------------------------
+-- Conversion of a temporal cell into the temporal geometry and geography of its polygon
+-------------------------------------------------------------------------------
+
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeography, 6);
+SELECT interp(tgeography(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'));
+SELECT tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeometry = cellToBoundary(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]');
+SELECT tgeography(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]') = cellToBoundary(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]')::tgeography;
+/* Errors */
+-- An edge of 180 degrees has no geography
+SELECT tquadbin '4817ffffffffffff@2001-01-01'::tgeography;
 
 -------------------------------------------------------------------------------

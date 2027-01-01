@@ -188,17 +188,17 @@ CREATE FUNCTION tquadbinCellToQuadkey(tquadbin)
  * Grid distance
  *
  * The smallest radius whose `gridDisk` around one cell holds the other at
- * each instant, the `<->` operator on `tquadbin` as `th3GridDistance` is on
+ * each instant, `tGridDistance` and the `<->` operator on `tquadbin` as on
  * `th3index` (285_th3index_traversal.in.sql).
  ******************************************************************************/
 
-CREATE FUNCTION tquadbinGridDistance(tquadbin, tquadbin)
+CREATE FUNCTION tGridDistance(tquadbin, tquadbin)
   RETURNS tbigint
   AS 'MODULE_PATHNAME', 'Tquadbin_grid_distance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR <-> (
-  PROCEDURE = tquadbinGridDistance,
+  PROCEDURE = tGridDistance,
   LEFTARG = tquadbin, RIGHTARG = tquadbin,
   COMMUTATOR = <->
 );
@@ -222,5 +222,16 @@ CREATE FUNCTION tgeogpoint(tquadbin)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE CAST (tquadbin AS tgeogpoint) WITH FUNCTION tgeogpoint(tquadbin);
+
+-- The polygon of the cell is its shape, so it is the cast to a temporal geometry
+-- or geography, as the centre is the cast to a temporal point
+CREATE CAST (tquadbin AS tgeometry) WITH FUNCTION cellToBoundary(tquadbin);
+
+CREATE FUNCTION tgeography(tquadbin)
+  RETURNS tgeography
+  AS 'MODULE_PATHNAME', 'Tquadbin_to_tgeography'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (tquadbin AS tgeography) WITH FUNCTION tgeography(tquadbin);
 
 /******************************************************************************/

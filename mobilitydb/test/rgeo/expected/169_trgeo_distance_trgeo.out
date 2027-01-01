@@ -126,4 +126,34 @@ SELECT tDistance(
  {9@Mon Jan 01 00:00:00 2001 PST, 4@Tue Jan 02 00:00:00 2001 PST}
 (1 row)
 
+-- The period of a discrete value may hold that of a continuous one while none
+-- of its instants does: the two share no time and the answer is NULL
+SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-10}' <->
+  trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(0 0),0)@2001-01-04, Pose(Point(1 1),0)@2001-01-05]';
+ ?column? 
+----------
+ 
+(1 row)
+
+SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(0 0),0)@2001-01-04, Pose(Point(1 1),0)@2001-01-05]' |=|
+  trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-10}';
+ ?column? 
+----------
+         
+(1 row)
+
+SELECT eIntersects(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-10}',
+  trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(0 0),0)@2001-01-04, Pose(Point(1 1),0)@2001-01-05]');
+ eintersects 
+-------------
+ 
+(1 row)
+
+SELECT tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-10}',
+  tgeompoint '[Point(0 0)@2001-01-04, Point(1 1)@2001-01-05]');
+ tdistance 
+-----------
+ 
+(1 row)
+
 -------------------------------------------------------------------------------

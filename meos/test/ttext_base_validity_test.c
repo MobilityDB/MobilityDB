@@ -72,7 +72,7 @@
       meos_errno()); \
     assert(some != NULL); \
     assert(meos_errno() == 0); \
-    free((void *) some); \
+    meos_free((void *) some); \
   } while (0)
 
 /* Main program */
@@ -106,9 +106,9 @@ int main(void)
   CHECK_TEXT(ttextseq_from_base_tstzspan(NULL, s),
     ttextseq_from_base_tstzspan(txt, s));
 
-  free(txt);
-  free(s);
-  free(temp);
+  meos_free(txt);
+  meos_free(s);
+  meos_free(temp);
 
   /* Finalize MEOS */
   meos_finalize();

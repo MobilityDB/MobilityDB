@@ -55,7 +55,9 @@
 #include <meos_internal.h>
 #include <meos_internal_geo.h>
 #include "temporal/lifting.h"
+#include "temporal/temporal_compops.h"
 #include "temporal/tsequence.h"
+#include "temporal/type_util.h"
 #include "geo/postgis_funcs.h"
 #include "geo/tgeo.h"
 #include "geo/tgeo_distance.h"
@@ -86,17 +88,6 @@ datum_geom_covers(Datum geom1, Datum geom2)
 {
   return BoolGetDatum(geom_spatialrel(DatumGetGserializedP(geom1),
     DatumGetGserializedP(geom2), COVERS));
-}
-
-/**
- * @brief Return a Datum true if the first geometry covers the second one,
- * computed natively
- */
-Datum
-datum_geo_covers2d(Datum geom1, Datum geom2)
-{
-  return BoolGetDatum(geo_covers2d(DatumGetGserializedP(geom1),
-    DatumGetGserializedP(geom2)));
 }
 
 /**
@@ -458,7 +449,7 @@ spatialrel_datum_geo_geo(Datum d1, Datum d2, SpatialRelOp op, double dist,
         (has_z ? datum_geom_intersects3d(d1, d2) :
           datum_geom_intersects2d(d1, d2));
     case SREL_COVERS:
-      return datum_geo_covers2d(d1, d2);
+      return datum_geom_covers(d1, d2);
     default: /* SREL_DWITHIN */
       return geodetic ?
         datum_geog_dwithin(d1, d2, Float8GetDatum(dist),
@@ -477,9 +468,10 @@ spatialrel_datum_geo_geo(Datum d1, Datum d2, SpatialRelOp op, double dist,
  * the test answers for the geometry the relationship reads without building
  * it. The ever form of a containment of the traversed area, which asks it of
  * one element of a collection, only needs the boxes to overlap, as does any
- * containment where a box may not be exact: a box read off a circular arc is
- * computed from its centre, so only the box of a temporal point and that of a
- * geometry that cannot carry an arc are compared for containment. The boxes
+ * containment where a box may not be exact: the box of a circular arc is
+ * padded past its extent (#lw_arc_calculate_gbox_cartesian_2d), so only the
+ * box of a temporal point and that of a geometry that cannot carry an arc
+ * (#gserialized_may_have_arc) are compared for containment. The boxes
  * are compared on the dimensions the relationship reads: the intersection and
  * the distance read Z where both operands carry it, and the containments and
  * the meeting of the interiors are read in the plane, so a separation in Z
@@ -513,11 +505,8 @@ spatialrel_tgeo_geo_box(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (op == SREL_COVERS)
   {
-    uint32_t type = gserialized_get_type(gs);
-    bool exact = tpoint_type(temp->temptype) && type != CIRCSTRINGTYPE &&
-      type != COMPOUNDTYPE && type != CURVEPOLYTYPE &&
-      type != MULTICURVETYPE && type != MULTISURFACETYPE &&
-      type != COLLECTIONTYPE;
+    bool exact = tpoint_type(temp->temptype) &&
+      ! gserialized_may_have_arc(gs);
     if (exact && ! (invert && ever))
       return invert ? contains_stbox_stbox(&box2, &box1) :
         contains_stbox_stbox(&box1, &box2);
@@ -599,81 +588,6 @@ spatialrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
 }
 
 /*****************************************************************************/
-
-/**
- * @brief Generic spatial relationship for the trajectory or traversed area
- * of two temporal geometries
- * @param[in] temp1,temp2 Temporal geos
- * @param[in] param Parameter
- * @param[in] func PostGIS function to be called
- * @param[in] numparam Number of parameters of the function
- * @errval -1
- * @note When the traversed area of the first argument is a geometry
- * collection, the function iterates for each geometry of the collection and
- * returns when the function is true for one of them.
- */
-int
-spatialrel_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
-  Datum param, varfunc func, int numparam)
-{
-  /* Ensure the validity of the arguments */
-  if (! ensure_valid_tspatial_tspatial(temp1, temp2))
-    return -1;
-
-  assert(numparam == 2 || numparam == 3);
-  GSERIALIZED *trav1 = tpoint_type(temp1->temptype) ?
-    tpoint_trajectory(temp1, UNARY_UNION_NO) :
-    tgeo_traversed_area(temp1, UNARY_UNION_NO);
-  GSERIALIZED *trav2 = tpoint_type(temp2->temptype) ?
-    tpoint_trajectory(temp2, UNARY_UNION_NO) :
-    tgeo_traversed_area(temp2, UNARY_UNION_NO);
-  Datum dtrav1;
-  Datum dtrav2 = PointerGetDatum(trav2);
-  Datum result;
-
-  /* Call the function on the whole traversed area if it is not a collection */
-  if (gserialized_get_type(trav1) != COLLECTIONTYPE)
-  {
-    dtrav1 = PointerGetDatum(trav1);
-    if (numparam == 2)
-    {
-      datum_func2 func2 = (datum_func2) func;
-      result = func2(dtrav1, dtrav2);
-    }
-    else /* numparam == 3 */
-    {
-      datum_func3 func3 = (datum_func3) func;
-      result = func3(dtrav1, dtrav2, param);
-    }
-    pfree(DatumGetPointer(dtrav1)); 
-    pfree(DatumGetPointer(dtrav2));
-    return result ? 1 : 0;
-  }
-
-  /* Call the function for each trapezoid in the collection */
-  LWCOLLECTION *coll = lwgeom_as_lwcollection(lwgeom_from_gserialized(trav1));
-  bool found = false;
-  for (uint32_t i = 0; i < coll->ngeoms && ! found; i++)
-  {
-    const LWGEOM *elem = lwcollection_getsubgeom((LWCOLLECTION *) coll, i);
-    dtrav1 = PointerGetDatum(geo_serialize(elem));
-    if (numparam == 2)
-    {
-      datum_func2 func2 = (datum_func2) func;
-      result = func2(dtrav1, dtrav2);
-    }
-    else /* numparam == 3 */
-    {
-      datum_func3 func3 = (datum_func3) func;
-      result = func3(dtrav1, dtrav2, param);
-    }
-    pfree(DatumGetPointer(dtrav1));
-    /* We cannot lwgeom_free((LWGEOM *) coll); */
-    found = DatumGetBool(result);
-  }
-  pfree(trav1); pfree(trav2);
-  return found ? 1 : 0;
-}
 
 /*****************************************************************************/
 
@@ -845,6 +759,11 @@ ea_spatialrel_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
 
   if (tgeo_tgeo_moving_point(temp1, temp2))
     return ea_tgeo_tpoint_stretch(temp1, temp2, rel, ever);
+  /* A temporal point covers and contains another exactly where they are
+   * equal */
+  if ((rel == TGEOREL_COVERS || rel == TGEOREL_CONTAINS) &&
+      tpoint_type(temp1->temptype) && tpoint_type(temp2->temptype))
+    return eacomp_temporal_temporal(temp1, temp2, &datum2_eq, ever);
   return ea_spatialrel_tspatial_tspatial(temp1, temp2, func, ever);
 }
 
@@ -887,6 +806,290 @@ geo_traj_relate(const GSERIALIZED *gs, const GSERIALIZED *traj,
 }
 
 /**
+ * @brief Return true if the boundary of a geometry meets a trajectory
+ * @details The relationship reads the boundary of the geometry as the one of
+ * the union of its members, so that an edge of a member within another one is
+ * not on it, as the one of the static touches is
+ * @param[in] gs Geometry
+ * @param[in] traj Trajectory of a temporal point
+ * @param[in] ends True for the ends of the trajectory as well, false for the
+ * points strictly between them
+ */
+static bool
+geo_boundary_meets_traj(const GSERIALIZED *gs, const GSERIALIZED *traj,
+  bool ends)
+{
+  return geo_traj_relate(gs, traj, "***T*****", EVER) ||
+    (ends && geo_traj_relate(gs, traj, "****T****", EVER));
+}
+
+/**
+ * @brief Return true if a trajectory meets lines at a point that is not in the
+ * interior of areas
+ * @details What the two have in common (#geom_intersection2d) is read part by
+ * part against the areas
+ * @param[in] area,line Areas and lines
+ * @param[in] traj Trajectory of a temporal point
+ * @param[in] ends True for the ends of the trajectory as well, false for the
+ * points strictly between them, where the trajectory is one segment
+ */
+static bool
+geo_line_off_area_meets_traj(const GSERIALIZED *area, const GSERIALIZED *line,
+  const GSERIALIZED *traj, bool ends)
+{
+  GSERIALIZED *met = geom_intersection2d(traj, line);
+  if (! met)
+    return false;
+  LWGEOM *common = lwgeom_from_gserialized(met);
+  LWCOLLECTION *coll = lwgeom_is_collection(common) ?
+    lwgeom_as_lwcollection(common) : NULL;
+  int count = coll ? (int) coll->ngeoms : 1;
+  bool result = false;
+  for (int i = 0; i < count && ! result; i++)
+  {
+    const LWGEOM *part = coll ? coll->geoms[i] : common;
+    if (lwgeom_is_empty(part))
+      continue;
+    GSERIALIZED *gs = geo_serialize(part);
+    if (part->type != POINTTYPE)
+      result = ! geom_relate_pattern(area, gs, ends ? "T**FF*FF*" :
+        "T**F**F**");
+    else
+      /* A meeting rounded to an end that is off the lines is not there */
+      result = ! geom_relate_pattern(area, gs, "T********") &&
+        (ends || ! geom_relate_pattern(traj, gs, "***T*****") ||
+         ! geom_intersects2d(line, gs));
+    pfree(gs);
+  }
+  lwgeom_free(common); pfree(met);
+  return result;
+}
+
+/**
+ * @brief Return true if a trajectory meets the boundary of a geometry or,
+ * where lines are given, these lines off the interior of the geometry
+ */
+static bool
+geo_touch_meets_traj(const GSERIALIZED *gs, const GSERIALIZED *line,
+  const GSERIALIZED *traj, bool ends)
+{
+  return line ? geo_line_off_area_meets_traj(gs, line, traj, ends) :
+    geo_boundary_meets_traj(gs, traj, ends);
+}
+
+/**
+ * @brief Return true if a linear sequence holds an instant at which the point
+ * is on the boundary of a geometry, given that its trajectory meets it
+ * @details An excluded bound is no instant of the sequence, although its
+ * position is an end of the trajectory. The segment ending there is read
+ * without its ends, and the instants between the excluded bounds with theirs
+ * @param[in] seq Temporal point
+ * @param[in] gs Geometry
+ * @param[in] line Lines read instead of the boundary, may be NULL
+ * (#geo_touch_meets_traj)
+ */
+static bool
+tpointseq_held_touches_geo(const TSequence *seq, const GSERIALIZED *gs,
+  const GSERIALIZED *line)
+{
+  bool lower = seq->period.lower_inc, upper = seq->period.upper_inc;
+  int from[3], to[3];
+  bool ends[3];
+  int nparts = 0;
+  if (! lower)
+  {
+    from[nparts] = 0; to[nparts] = 1; ends[nparts++] = false;
+  }
+  if (! upper && (lower || seq->count > 2))
+  {
+    from[nparts] = seq->count - 2; to[nparts] = seq->count - 1;
+    ends[nparts++] = false;
+  }
+  int first = lower ? 0 : 1, last = seq->count - (upper ? 1 : 2);
+  if (first <= last)
+  {
+    from[nparts] = first; to[nparts] = last; ends[nparts++] = true;
+  }
+  bool result = false;
+  for (int i = 0; i < nparts && ! result; i++)
+  {
+    TSequence *part = tsequence_subseq(seq, from[i], to[i], true, true);
+    GSERIALIZED *traj = tpointseq_linear_trajectory(part, UNARY_UNION_NO);
+    result = geo_touch_meets_traj(gs, line, traj, ends[i]);
+    pfree(traj); pfree(part);
+  }
+  return result;
+}
+
+/**
+ * @brief Return 1 if a temporal point is ever/always on the boundary of a
+ * geometry, 0 if not, and -1 where that boundary is not the one
+ * #geom_boundary returns (#geom_boundary_own), nor a few points as the one of
+ * a collection of lines is (#geom_union_boundary_edges)
+ * @details A geometry whose boundary is empty, such as a point, holds no point
+ * on it. A polygon enclosing no area is its own boundary
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ * @param[in] lines True to answer -1 for areas as well
+ * @param[in] ever True for the ever semantics, false for the always semantics
+ */
+static int
+tpoint_ea_on_own_boundary(const Temporal *temp, const GSERIALIZED *gs,
+  bool lines, bool ever)
+{
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  int dim = lwgeom_dimension(geom);
+  GSERIALIZED *bound = NULL;
+  bool read = ! (lines && dim > 1 && (geom->type == COLLECTIONTYPE ||
+    geom_every_part_bounds_area(geom)));
+  if (read && geom_boundary_own(geom))
+    bound = geom_boundary(gs);
+  else if (read && dim == 1)
+  {
+    MeosArray *ends = geom_union_boundary_edges(geom, NULL);
+    LWMPOINT *points = lwmpoint_construct_empty(geom->srid, 0, 0);
+    for (int i = 0; ends && i < (int) ends->count; i++)
+    {
+      const Edge *e = (const Edge *) meos_array_get_intl(ends, i);
+      lwmpoint_add_lwpoint(points, lwpoint_make2d(geom->srid, e->x1, e->y1));
+    }
+    bound = geo_serialize((LWGEOM *) points);
+    lwmpoint_free(points);
+    if (ends)
+      edge_array_destroy(ends);
+  }
+  else
+    read = false;
+  lwgeom_free(geom);
+  if (! read)
+    return -1;
+  int result = (bound && ! gserialized_is_empty(bound)) ?
+    ea_intersects_tgeo_geo_intl(temp, bound, ever) : 0;
+  if (bound)
+    pfree(bound);
+  return result;
+}
+
+/**
+ * @brief Return true if a temporal point always touches a geometry at the
+ * instants #ttouches_tgeo_geo states
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ */
+static bool
+tpoint_always_ttouches_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  Temporal *touch = ttouches_tgeo_geo(temp, gs);
+  if (! touch)
+    return false;
+  int result = always_eq_tbool_bool(touch, true);
+  pfree(touch);
+  return result == 1;
+}
+
+/**
+ * @brief Return true if a temporal point holds an instant at which it is on
+ * the boundary of a geometry
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ * @param[in] line Lines read instead of the boundary, may be NULL
+ * (#geo_touch_meets_traj)
+ */
+static bool
+tpoint_held_touches_geo(const Temporal *temp, const GSERIALIZED *gs,
+  const GSERIALIZED *line)
+{
+  GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
+  bool result = geo_touch_meets_traj(gs, line, traj, true);
+  pfree(traj);
+  if (! result || temp->subtype == TINSTANT ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+    return result;
+  /* The bounds a sequence excludes are not among its instants */
+  int count = (temp->subtype == TSEQUENCE) ? 1 :
+    ((const TSequenceSet *) temp)->count;
+  const TSequence **seqs = palloc(sizeof(TSequence *) * count);
+  for (int i = 0; i < count; i++)
+  {
+    seqs[i] = (temp->subtype == TSEQUENCE) ? (const TSequence *) temp :
+      TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, i);
+  }
+  if (temporal_open_bound(temp))
+  {
+    result = false;
+    for (int i = 0; i < count && ! result; i++)
+      result = tpointseq_held_touches_geo(seqs[i], gs, line);
+  }
+  pfree(seqs);
+  return result;
+}
+
+/**
+ * @brief Return true if a temporal point is ever on the boundary of a geometry
+ * @details The matrix of two geometries leaves out the members of a
+ * multipolygon that enclose no area, which are on its boundary where no area
+ * holds them, so the two are read apart (#geom_area_line_strata)
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ */
+static bool
+tpoint_ever_touches_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  int own = tpoint_ea_on_own_boundary(temp, gs, false, EVER);
+  if (own >= 0)
+    return own == 1;
+  GSERIALIZED *area, *line;
+  if (gserialized_get_type(gs) != COLLECTIONTYPE &&
+      geom_area_line_strata(gs, &area, &line))
+  {
+    bool touches = tpoint_ever_touches_geo(temp, area) ||
+      (ea_intersects_tgeo_geo_intl(temp, line, EVER) == 1 &&
+       (geom_relate_pattern(area, line, "F********") ||
+        tpoint_held_touches_geo(temp, area, line)));
+    pfree(area); pfree(line);
+    return touches;
+  }
+  return tpoint_held_touches_geo(temp, gs, NULL);
+}
+
+/**
+ * @brief Return true if a temporal point is always on the boundary of a
+ * geometry
+ * @details The boundary of areas or of lines is closed, so it holds the
+ * position of an excluded bound where it holds those of the instants before or
+ * after it. That of the two together is not, where a line crosses the boundary
+ * of an area: the point is read at its instants and, between them, is always on
+ * the geometry and never in the interior of either
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ */
+static bool
+tpoint_always_touches_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  /* The boundary of a line is a few points, whatever its length */
+  int own = tpoint_ea_on_own_boundary(temp, gs, true, ALWAYS);
+  if (own >= 0)
+    return own == 1;
+  GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
+  bool result = geo_traj_relate(gs, traj, "FF****FF*", ALWAYS);
+  GSERIALIZED *area, *line;
+  if (! result && geom_area_line_strata(gs, &area, &line))
+  {
+    /* A member that encloses no area has no interior */
+    bool lines = line && gserialized_get_type(gs) == COLLECTIONTYPE;
+    result = geo_traj_relate(area, traj, "F********", ALWAYS) &&
+      (! lines || geo_traj_relate(line, traj, "F********", ALWAYS)) &&
+      ea_intersects_tgeo_geo_intl(temp, gs, ALWAYS) == 1 &&
+      tpoint_always_ttouches_geo(temp, gs);
+    pfree(area);
+    if (line)
+      pfree(line);
+  }
+  pfree(traj);
+  return result;
+}
+
+/**
  * @brief Return 1 if a temporal point ever/always contains, or covers, a
  * geometry, 0 if not, and -1 on error
  * @details The ever and always twin of #tpoint_contains_geo: a point contains
@@ -909,10 +1112,10 @@ ea_tpoint_contains_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 /**
  * @brief Return 1 if a polygonal geography ever/always covers, contains or
  * touches a temporal geography point, 0 if not, and -1 on error
- * @details The periods of the relationship, decided exactly on the degrees
- * and dated as the restriction of the point to the geography dates its
- * crossings (#tgeogpoint_geog_periods): it holds ever where they hold an
- * instant, and always where they hold every instant of the point
+ * @details The periods of the relationship over continuous time, decided
+ * exactly on the degrees (#tgeogpoint_geog_periods): it holds ever where they
+ * hold an instant, whether or not a whole microsecond does, and always where
+ * they hold every instant of the point
  * @param[in] temp Temporal geography point
  * @param[in] gs Geography, not empty
  * @param[in] ever True for the ever semantics, false for the always semantics
@@ -1023,6 +1226,13 @@ ea_contains_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ev
     GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
     bool result = geo_traj_relate(gs, traj,
       ever ? "T********" : "T**FF*FF*", ever);
+    /* The geometry contains a point leaving its boundary at a bound the
+     * sequence excludes: it covers the trajectory, and no instant of the
+     * sequence is on the boundary */
+    if (! ever && ! result && temp->subtype != TINSTANT &&
+        MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+        geo_traj_relate(gs, traj, "******FF*", ALWAYS))
+      result = ! tpoint_ever_touches_geo(temp, gs);
     pfree(traj);
     return result ? 1 : 0;
   }
@@ -1240,7 +1450,7 @@ ea_covers_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ever
       return ea_intersects_tgeo_geo_intl(temp, gs, EVER);
     return ea_intersects_tgeo_geo_intl(temp, gs, ALWAYS);
   }
-  return ea_spatialrel_tspatial_geo(temp, gs, &datum_geo_covers2d, ever,
+  return ea_spatialrel_tspatial_geo(temp, gs, &datum_geom_covers, ever,
     invert);
 }
 
@@ -1344,7 +1554,7 @@ acovers_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
 int
 ea_covers_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool ever)
 {
-  return ea_spatialrel_tgeo_tgeo(temp1, temp2, &datum_geo_covers2d,
+  return ea_spatialrel_tgeo_tgeo(temp1, temp2, &datum_geom_covers,
     TGEOREL_COVERS, ever);
 }
 
@@ -1402,6 +1612,21 @@ ea_disjoint_seq(const TSequence *seq, const GSERIALIZED *gs,
   return false;
 }
 
+/* Whether a temporal geometry point with linear interpolation is ever, or
+ * always, within a distance of a geometry, both in 3D, read over continuous time
+ * (#tpoint_linear_ea_dwithin_geom3d), and -1 for any other pair and for a
+ * geometry it does not read, one with an arc or a solid inside a collection */
+static int
+tpoint_ea_dwithin_space(const Temporal *temp, const GSERIALIZED *gs,
+  double dist, bool ever)
+{
+  if (temp->temptype != T_TGEOMPOINT || temp->subtype == TINSTANT ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags) ||
+      ! MEOS_FLAGS_GET_Z(temp->flags) || ! FLAGS_GET_Z(gs->gflags))
+    return -1;
+  return tpoint_linear_ea_dwithin_geom3d(temp, gs, dist, ever);
+}
+
 /**
  * @ingroup meos_internal_geo_rel_ever
  * @brief Return 1 if a temporal geometry and a geometry are ever disjoint,
@@ -1451,10 +1676,8 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * boxes keeps the pairs the boxes separate off the paths below, which is
    * what a join over a geometry column pays on most of its pairs, and is the
    * prefilter #ea_dwithin_tgeo_geo carries before its own native path.
-   * Restricted to planar 2D operands on both sides: this relationship is 2D
-   * for a temporal point, which resolves it through a 2D covers, whereas the
-   * box comparison runs on every dimension the two boxes share and would
-   * answer on a Z separation the relationship ignores. */
+   * Restricted to planar 2D operands on both sides, as the box comparison
+   * runs on every dimension the two boxes share. */
   if (! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
       ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
   {
@@ -1463,6 +1686,36 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     if (geo_set_stbox(gs, &box_geom) &&
         ! overlaps_stbox_stbox(&box_geom, &box_temp))
       return 1;
+  }
+
+  /* Temporal point case in 3D: the covers of the case below is in 2D, so a
+   * point with linear interpolation is ever disjoint where it is not always
+   * within a distance of 0, and the intersection at each instant is read
+   * for another one */
+  if (tpoint_type(temp->temptype) && MEOS_FLAGS_GET_Z(temp->flags) &&
+      FLAGS_GET_Z(gs->gflags))
+  {
+    result = tpoint_ea_dwithin_space(temp, gs, 0.0, ALWAYS);
+    if (result >= 0)
+      return INVERT_RESULT(result);
+    Temporal *inter = tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
+    if (! inter)
+      return -1;
+    result = ever_eq_temporal_base(inter, BoolGetDatum(false));
+    pfree(inter);
+    return result;
+  }
+
+  /* A temporal point with linear interpolation is ever disjoint where it is
+   * not always within a distance of 0, which the walk over its segments
+   * decides exactly against each face of the geometry */
+  if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
+      MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      gserialized_get_type(gs) != POINTTYPE && geo_meos_coverage(gs) == 1)
+  {
+    result = tpoint_linear_ea_dwithin_geom(temp, gs, 0.0, ALWAYS);
+    if (result >= 0)
+      return INVERT_RESULT(result);
   }
 
   /* Temporal point case: "ever disjoint" reduces to "not always covered". */
@@ -1658,6 +1911,11 @@ ea_disjoint_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
     return box < 0 ? -1 : 1;
   if (tgeo_tgeo_moving_point(temp1, temp2))
     return ea_tgeo_tpoint_stretch(temp1, temp2, TGEOREL_DISJOINT, ever);
+  /* Two temporal points intersect exactly where they are equal
+   * (#tinterrel_tspatial_tspatial) */
+  if (tpoint_type(temp1->temptype) && tpoint_type(temp2->temptype) &&
+      ! MEOS_FLAGS_GET_GEODETIC(temp1->flags))
+    return eacomp_temporal_temporal(temp1, temp2, &datum2_ne, ever);
   datum_func2 func = geo_disjoint_fn(temp1->flags, temp2->flags);
   return ea_spatialrel_tspatial_tspatial(temp1, temp2, func, ever);
 }
@@ -1705,6 +1963,36 @@ int
 adisjoint_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
 {
   return ea_disjoint_tgeo_tgeo(temp1, temp2, ALWAYS);
+}
+
+/* Whether a temporal geometry point whose trajectory is within a distance of a
+ * geometry is within it at an instant it holds: 1, or 0 where it is so at an
+ * excluded bound alone, which a trajectory, a closed set, holds. The segments
+ * of a point with linear interpolation are then read over continuous time on
+ * the two dimensions they share (#tpoint_linear_ea_dwithin_geom), those of a
+ * pair in 3D being read before the trajectory (#tpoint_ea_dwithin_space). A
+ * geometry that is not read keeps the answer of the trajectory: in 3D one with
+ * an arc or a solid inside a collection, and in 2D one the clip engine does not
+ * support. Where @p decided is not set, the distance of the
+ * trajectory is the double @p dist, the exact one lying on either side of it,
+ * and the segments are read whatever the bounds */
+static int
+tpoint_ever_dwithin_held(const Temporal *temp, const GSERIALIZED *gs,
+  double dist, bool decided)
+{
+  if (temp->temptype != T_TGEOMPOINT || temp->subtype == TINSTANT ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags) ||
+      (MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags)) ||
+      (decided && ! temporal_open_bound(temp)))
+    return 1;
+  int result = -1;
+  GSERIALIZED *flat = FLAGS_GET_Z(gs->gflags) ? geo_force2d_intl(gs) : NULL;
+  const GSERIALIZED *gs2d = flat ? flat : gs;
+  if (geo_meos_coverage(gs2d) == 1)
+    result = tpoint_linear_ea_dwithin_geom(temp, gs2d, dist, EVER);
+  if (flat)
+    pfree(flat);
+  return (result < 0) ? 1 : result;
 }
 
 /*****************************************************************************
@@ -1767,17 +2055,11 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   }
 
   /* Native fast path for a temporal geometry point with linear interpolation
-   * against a 2D geometry the clip engine supports. The path below builds the
-   * trajectory of the whole temporal point and asks the relationship of that
-   * geometry (#spatialrel_datum_geo_geo), which costs more than the clip
-   * engine spends on the temporal Boolean this projects: the same #tpoint_linear_inter_geom serves #tinterrel_tgeo_geo,
-   * so the projection agrees with the temporal result by construction.
-   * Reducing to the nearest approach instead, as #ea_dwithin_tgeo_geo does for
-   * a strictly positive distance, measures slower here: that reduction earns
-   * its keep from an early exit at the first instant within the distance, and
-   * #nad_tgeo_geo resolves the exact minimum, so at a zero distance it walks
-   * every segment the clip engine walks once. A geometry with a Z dimension
-   * keeps the path below, whose relationship is the 3D one. */
+   * against a 2D geometry the clip engine supports, read over continuous time
+   * and stopping at the first segment that meets the geometry. The temporal
+   * Boolean of #tinterrel_tgeo_geo is not read: it states whole microseconds,
+   * and the point may cross the geometry between two of them. A geometry with
+   * a Z dimension keeps the path below, whose relationship is the 3D one. */
   if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR &&
       ! FLAGS_GET_Z(gs->gflags))
@@ -1788,12 +2070,7 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
     if (supported)
-    {
-      Temporal *inter = tpoint_linear_inter_geom(temp, gs, false);
-      int result = ever_eq_temporal_base(inter, BoolGetDatum(true));
-      pfree(inter);
-      return result;
-    }
+      return tpoint_linear_ea_dwithin_geom(temp, gs, 0.0, EVER);
   }
 
   /* A temporal geometry keeps its value from one of its instants to the
@@ -1801,8 +2078,13 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   if (! tpoint_type(temp->temptype))
     return ea_spatialrel_tspatial_geo(temp, gs,
       geo_intersects_fn_geo(temp->flags, gs->gflags), EVER, INVERT_NO);
-  return spatialrel_tgeo_geo(temp, gs, 0.0, true, SREL_INTERSECTS, INVERT_NO,
-    EVER);
+  int result = tpoint_ea_dwithin_space(temp, gs, 0.0, EVER);
+  if (result >= 0)
+    return result;
+  result = spatialrel_tgeo_geo(temp, gs, 0.0, true, SREL_INTERSECTS,
+    INVERT_NO, EVER);
+  return (result == 1) ? tpoint_ever_dwithin_held(temp, gs, 0.0, true) :
+    result;
 }
 
 /**
@@ -1940,6 +2222,11 @@ ea_intersects_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
     return box;
   if (tgeo_tgeo_moving_point(temp1, temp2))
     return ea_tgeo_tpoint_stretch(temp1, temp2, TGEOREL_INTERSECTS, ever);
+  /* Two temporal points intersect exactly where they are equal
+   * (#tinterrel_tspatial_tspatial) */
+  if (tpoint_type(temp1->temptype) && tpoint_type(temp2->temptype) &&
+      ! MEOS_FLAGS_GET_GEODETIC(temp1->flags))
+    return eacomp_temporal_temporal(temp1, temp2, &datum2_eq, ever);
   datum_func2 func = geo_intersects_fn(temp1->flags, temp2->flags);
   return ea_spatialrel_tspatial_tspatial(temp1, temp2, func, ever);
 }
@@ -2008,6 +2295,9 @@ aintersects_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  * - A temporal point *always* touches a geometry if the restriction of the
  *   temporal point to the complement of the boundary of the geometry (that is,
  *   MINUS) is empty.
+ * The position at a bound a sequence excludes is not one of the point, and the
+ * boundary of several areas is that of their union, as for the static
+ * relationships (#tpoint_ever_touches_geo, #tpoint_always_touches_geo).
  * Note that a geometry whose boundary is empty, such as a point or a
  * multipoint, is touched by no point, and the result is false.
  * @param[in] temp Temporal point
@@ -2050,34 +2340,8 @@ ea_touches_tpoint_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   if (nad > 1e-6)
     return 0;
 
-  /* EVER */
-  if (ever)
-  {
-    datum_func2 func = geo_intersects_fn_geo(temp->flags, gs->gflags);
-    GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
-    GSERIALIZED *gsbound = geom_boundary(gs);
-    bool result = false;
-    /* A point touches a geometry where it lies on the boundary of the
-     * geometry, so it touches no geometry whose boundary is empty, such as a
-     * point or a multipoint */
-    if (gsbound && ! gserialized_is_empty(gsbound))
-      result = func(GserializedPGetDatum(gsbound), GserializedPGetDatum(traj));
-    pfree(traj); pfree(gsbound);
-    return result ? 1 : 0;
-  }
-
-  /* ALWAYS */
-  GSERIALIZED *gsbound = geom_boundary(gs);
-  bool result = false;
-  if (gsbound && ! gserialized_is_empty(gsbound))
-  {
-    Temporal *temp1 = tgeo_restrict_geom(temp, gsbound, REST_MINUS);
-    result = (temp1 == NULL);
-    if (temp1)
-      pfree(temp1);
-  }
-  pfree(gsbound);
-  return result ? 1 : 0;
+  return (ever ? tpoint_ever_touches_geo(temp, gs) :
+    tpoint_always_touches_geo(temp, gs)) ? 1 : 0;
 }
 
 /**
@@ -2091,6 +2355,9 @@ ea_touches_tpoint_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
  * - A temporal point *always* touches a geometry if the restriction of the
  *   temporal point to the complement of the boundary of the geometry (that is,
  *   MINUS) is empty.
+ * The position at a bound a sequence excludes is not one of the point, and the
+ * boundary of several areas is that of their union, as for the static
+ * relationships (#tpoint_ever_touches_geo, #tpoint_always_touches_geo).
  * Note that a geometry whose boundary is empty, such as a point or a
  * multipoint, is touched by no point, and the result is false.
  * @param[in] temp Temporal point
@@ -2482,10 +2749,17 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       gserialized_get_type(gs) == POINTTYPE &&
       MEOS_FLAGS_GET_Z(temp->flags) == (bool) FLAGS_GET_Z(gs->gflags))
   {
-    Temporal *point = temporal_from_base_temp(PointerGetDatum(gs),
+    /* A temporal point has no M, so that of the point is not read */
+    GSERIALIZED *read = FLAGS_GET_M(gs->gflags) ?
+      geo_drop_measure_intl(gs) : (GSERIALIZED *) gs;
+    if (! read)
+      return -1;
+    Temporal *point = temporal_from_base_temp(PointerGetDatum(read),
       temp->temptype, temp);
     int result = ea_dwithin_tgeo_tgeo_intl(temp, point, dist, spheroid, ever);
     pfree(point);
+    if (read != gs)
+      pfree(read);
     return result;
   }
 
@@ -2509,7 +2783,10 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
   {
     double nad = nad_tgeo_geo(temp, gs, true);
-    return nad < 0.0 ? -1 : (nad <= dist ? 1 : 0);
+    if (nad < 0.0)
+      return -1;
+    return (nad <= dist) ?
+      tpoint_ever_dwithin_held(temp, gs, dist, nad < dist) : 0;
   }
 
   /* A distance of 0 is the intersection relationship, answered for both
@@ -2541,8 +2818,10 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   /* A temporal geometry point with linear interpolation against a non-point
    * geometry the clip engine supports (planar, 2D, strictly positive
    * distance). The always quantifier reads the value over continuous time,
-   * which #tpoint_linear_always_dwithin_geom decides exactly segment by
+   * which #tpoint_linear_ea_dwithin_geom decides exactly segment by
    * segment, stopping at the first that leaves the distance, arcs included.
+   * It reads the coordinates in the plane, which are the dimensions both have
+   * where one of the two alone has Z.
    * A planar zero distance is answered above as
    * the intersection relationship; the POINT-vs-POINT and unsupported cases
    * fall through to the paths below. */
@@ -2551,7 +2830,8 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       temp->subtype != TINSTANT && 
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR &&
       ! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
-      ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags) &&
+      (ever ? ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags) :
+        ! (MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))) &&
       gserialized_get_type(gs) != POINTTYPE)
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
@@ -2561,7 +2841,7 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     lwgeom_free(lwgeom);
     if (supported && ! ever)
     {
-      int result = tpoint_linear_always_dwithin_geom(temp, gs, dist);
+      int result = tpoint_linear_ea_dwithin_geom(temp, gs, dist, ALWAYS);
       if (result >= 0)
         return result;
     }
@@ -2581,8 +2861,27 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   /* EVER */
   if (ever)
   {
-    return spatialrel_tgeo_geo(temp, gs, dist, spheroid, SREL_DWITHIN,
+    int result = tpoint_ea_dwithin_space(temp, gs, dist, EVER);
+    if (result >= 0)
+      return result;
+    result = spatialrel_tgeo_geo(temp, gs, dist, spheroid, SREL_DWITHIN,
       INVERT_NO, EVER);
+    return (result == 1) ? tpoint_ever_dwithin_held(temp, gs, dist, true) :
+      result;
+  }
+
+  /* ALWAYS, for a point moving in 3D against a geometry in 3D, read over
+   * continuous time where the geometry is of points, segments and faces */
+  if (dist > 0.0 && temp->temptype == T_TGEOMPOINT &&
+      temp->subtype != TINSTANT && MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
+  {
+    int result = tpoint_linear_ea_dwithin_geom3d(temp, gs, dist, ALWAYS);
+    if (result < 0)
+      meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+        "The distance in 3D to a geometry of type %s is not supported",
+        lwtype_name(gserialized_get_type(gs)));
+    return result;
   }
 
   /* ALWAYS */
@@ -2712,27 +3011,6 @@ adwithin_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp, double dist,
 /*****************************************************************************/
 
 /**
- * @brief Set the coordinates of a point, its z coordinate 0 when it has none
- * @param[in] value Point
- * @param[in] hasz True when the coordinates read are three
- * @param[out] coords Coordinates
- */
-static void
-point_coords(Datum value, bool hasz, double coords[3])
-{
-  if (hasz)
-  {
-    const POINT3DZ *p = DATUM_POINT3DZ_P(value);
-    coords[0] = p->x; coords[1] = p->y; coords[2] = p->z;
-  }
-  else
-  {
-    const POINT2D *p = DATUM_POINT2D_P(value);
-    coords[0] = p->x; coords[1] = p->y; coords[2] = 0.0;
-  }
-}
-
-/**
  * @brief Return 1 or 2 if two temporal point segments are within a distance
  * during the period defined by the output timestamps, return 0 otherwise
  * @param[in] start1,end1 Base values defining the first segment
@@ -2759,20 +3037,20 @@ tpointsegm_tdwithin_turnpt(Datum start1, Datum end1, Datum start2,
   /* The distance of the lift that calls this function, as #geo_dwithin_fn
    * selects it from the flags of the temporal values: 3D only if both
    * arguments are 3D */
-  bool hasz = FLAGS_GET_Z(gs1->gflags) && FLAGS_GET_Z(gs2->gflags);
+  int ndims = (FLAGS_GET_Z(gs1->gflags) && FLAGS_GET_Z(gs2->gflags)) ? 3 : 2;
   bool geodetic = FLAGS_GET_GEODETIC(gs1->gflags);
   /* Planar points are discs of radius 0, whose period within the distance
    * is decided exactly over continuous time and dated by truncation */
   if (! geodetic)
   {
     double a0[3], a1[3], b0[3], b1[3];
-    point_coords(start1, hasz, a0);
-    point_coords(end1, hasz, a1);
-    point_coords(start2, hasz, b0);
-    point_coords(end2, hasz, b1);
+    point_coords_get(start1, ndims, a0);
+    point_coords_get(end1, ndims, a1);
+    point_coords_get(start2, ndims, b0);
+    point_coords_get(end2, ndims, b1);
     int64 n1, n2;
     int result = point_motion_dwithin_period_exact(a0, a1, b0, b1,
-      hasz ? 3 : 2, 0.0, 0.0, 0.0, 0.0, dist, upper - lower, &n1, &n2);
+      ndims, 0.0, 0.0, 0.0, 0.0, dist, upper - lower, &n1, &n2);
     /* Within at no whole microsecond: no instant dates it */
     if (result > 0 && n1 > n2)
       return 0;
@@ -2784,7 +3062,7 @@ tpointsegm_tdwithin_turnpt(Datum start1, Datum end1, Datum start2,
     return result;
   }
   long double a, b, c;
-  if (hasz) /* 3D */
+  if (ndims == 3) /* 3D */
   {
     const POINT3DZ *p1 = DATUM_POINT3DZ_P(start1);
     const POINT3DZ *p2 = DATUM_POINT3DZ_P(end1);
@@ -2952,13 +3230,13 @@ tpointsegm_tdwithin_at(Datum start1, Datum end1, Datum start2, Datum end2,
   const GSERIALIZED *gs2 = DatumGetGserializedP(start2);
   if (FLAGS_GET_GEODETIC(gs1->gflags))
     return true;
-  bool hasz = FLAGS_GET_Z(gs1->gflags) && FLAGS_GET_Z(gs2->gflags);
+  int ndims = (FLAGS_GET_Z(gs1->gflags) && FLAGS_GET_Z(gs2->gflags)) ? 3 : 2;
   double a0[3], a1[3], b0[3], b1[3];
-  point_coords(start1, hasz, a0);
-  point_coords(end1, hasz, a1);
-  point_coords(start2, hasz, b0);
-  point_coords(end2, hasz, b1);
-  return point_motion_dwithin_at_exact(a0, a1, b0, b1, hasz ? 3 : 2, 0.0, 0.0,
+  point_coords_get(start1, ndims, a0);
+  point_coords_get(end1, ndims, a1);
+  point_coords_get(start2, ndims, b0);
+  point_coords_get(end2, ndims, b1);
+  return point_motion_dwithin_at_exact(a0, a1, b0, b1, ndims, 0.0, 0.0,
     0.0, 0.0, DatumGetFloat8(value), upper - lower, t - lower);
 }
 
@@ -2979,6 +3257,18 @@ ea_dwithin_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
 {
   assert(ensure_valid_tgeo_tgeo(temp1, temp2));
   assert(ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8));
+
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t1, *t2;
+  Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+  if (! t1 || ! t2)
+    return -1;
+  if (flat)
+  {
+    int result = ea_dwithin_tgeo_tgeo_intl(t1, t2, dist, spheroid, ever);
+    pfree(flat);
+    return result;
+  }
 
   /* Common-time gate: return -1 (SQL NULL) when the two temporal geos share
    * no time, matching the lifted evaluation below rather than the 0 of a box
@@ -3010,7 +3300,7 @@ ea_dwithin_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
       return 0;
   }
 
-  /* Two planar linearly moving points: the exact sign over continuous time */
+  /* Two linearly moving geometry points: the exact sign over continuous time */
   if (tpoint_motion_exact_applies(temp1, temp2))
     return ea_dwithin_tpoint_tpoint_exact(temp1, temp2, dist, ever);
 

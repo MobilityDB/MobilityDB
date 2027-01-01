@@ -82,7 +82,7 @@ int main(void)
     assert(state == NULL);
     assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
     meos_errno_reset();
-    free(temp);
+    meos_free(temp);
   }
 
   /* An instant and a sequence with discrete interpolation still answer, and
@@ -100,10 +100,10 @@ int main(void)
       result_out ? result_out : "NULL", meos_errno());
     assert(result != NULL);
     assert(meos_errno() == 0);
-    free(temp); free(result); free(result_out);
+    meos_free(temp); meos_free(result); meos_free(result_out);
   }
 
-  free(interv);
+  meos_free(interv);
 
   /* Finalize MEOS */
   meos_finalize();

@@ -56,6 +56,7 @@
 #include "temporal/type_inout.h"
 #include "temporal/type_util.h"
 #include "geo/geo_funcs.h"
+#include "geo/geo_ival.h"
 #include "geo/meos_transform.h"
 #include "geo/postgis_funcs.h"
 #include "geo/tgeo.h"
@@ -942,7 +943,13 @@ ptarray_extend_lonlat_box(const POINTARRAY *pa, STBox *box)
  * @details A geography joins its vertices by great circles, which rise above,
  * or fall below, both of their ends, so the box of the vertices alone does not
  * hold the geography, as #tgeoinstarr_extend_stbox_geodetic extends the box of
- * a temporal geography point by the great circles it travels
+ * a temporal geography point by the great circles it travels.
+ *
+ * A polygon that covers a pole (#geog_poly_covers_lonlat) holds a position of
+ * every longitude, the pole, which lies beyond the latitude of every edge when
+ * the polygon goes around it, so its box reaches the pole and spans every
+ * longitude. A ring around a pole crosses the antimeridian and one through a
+ * pole reaches its latitude, so only such a box is asked for the pole
  */
 static void
 lwgeom_extend_lonlat_box(const LWGEOM *geom, STBox *box)
@@ -959,6 +966,20 @@ lwgeom_extend_lonlat_box(const LWGEOM *geom, STBox *box)
       const LWPOLY *poly = (const LWPOLY *) geom;
       for (uint32_t i = 0; i < poly->nrings; i++)
         ptarray_extend_lonlat_box(poly->rings[i], box);
+      bool wide = box->xmin <= -180.0 && box->xmax >= 180.0;
+      bool north = (wide || box->ymax >= 90.0) &&
+        geog_poly_covers_lonlat(poly, 0.0, 90.0);
+      bool south = (wide || box->ymin <= -90.0) &&
+        geog_poly_covers_lonlat(poly, 0.0, -90.0);
+      if (north)
+        box->ymax = 90.0;
+      if (south)
+        box->ymin = -90.0;
+      if (north || south)
+      {
+        box->xmin = -180.0;
+        box->xmax = 180.0;
+      }
       return;
     }
     default:
@@ -1895,12 +1916,13 @@ stbox_shift_scale_time_intl(const STBox *bbox, const Interval *shift,
 {
   assert(bbox); assert(MEOS_FLAGS_GET_T(bbox->flags)); assert(shift || duration);
   assert(! duration || positive_duration(duration));
-  /* Copy the input period to the result */
-  STBox *result = stbox_copy(bbox);
-  /* Shift and/or scale the resulting period */
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
+  /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(bbox->period.lower);
   TimestampTz upper = DatumGetTimestampTz(bbox->period.upper);
-  span_bounds_shift_scale_time(shift, duration, &lower, &upper);
+  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+    return NULL;
+  STBox *result = stbox_copy(bbox);
   result->period.lower = TimestampTzGetDatum(lower);
   result->period.upper = TimestampTzGetDatum(upper);
   return result;
@@ -1918,6 +1940,8 @@ stbox_shift_time(const STBox *bbox, const Interval *shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(shift, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_has_T(T_STBOX, bbox->flags))
     return NULL;
   return stbox_shift_scale_time_intl(bbox, shift, NULL);
@@ -1957,6 +1981,8 @@ stbox_shift_scale_time(const STBox *bbox, const Interval *shift,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(shift, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_has_T(T_STBOX, bbox->flags) ||
       ! ensure_positive_duration(duration))
     return NULL;
@@ -1984,12 +2010,130 @@ stbox_get_space(const STBox *bbox)
   return result;
 }
 
+/* The two doubles nearest pi */
+static const Ival IVAL_PI = {0x1.921fb54442d18p+1, 0x1.921fb54442d19p+1};
+
+/**
+ * @brief Return the difference of longitude, in degrees, that a distance
+ * reaches from a latitude, or 360 when it reaches a pole
+ * @details On the sphere, the positions at an angle @p delta of a position of
+ * latitude phi have their longitudes within asin(sin(delta) / cos(phi)) of its
+ * own. The cosine is read as the sine of the angle to the nearest pole, which
+ * keeps its relative accuracy near the pole. The angles are below a right angle,
+ * where the sine increases, and the mathematical library answers within the
+ * step by which #ival_out moves its result
+ * @param[in] lat Latitude in degrees
+ * @param[in] delta Interval of the angle in radians, not negative
+ * @return No less than the exact difference
+ */
+static double
+lonlat_reach(double lat, Ival delta)
+{
+  Ival colat = ival_div(ival_mul(ival_sub(ival(90.0), ival(fabs(lat))),
+    IVAL_PI), ival(180.0));
+  if (delta.hi >= colat.lo)
+    return 360.0;
+  double num = sin(delta.hi), den = sin(colat.lo);
+  double ratio = ival_div(ival_out(num, num), ival_out(den, den)).hi;
+  if (ratio >= 1.0)
+    return 360.0;
+  double reach = asin(ratio);
+  return ival_div(ival_mul(ival_out(reach, reach), ival(180.0)), IVAL_PI).hi;
+}
+
+/**
+ * @brief Set a geodetic box to another one with the longitudes, the latitudes
+ * and the altitudes, when it has them, expanded/decreased by a distance in
+ * metres
+ * @details The expanded box holds every position within the distance of a
+ * position of the box. The radii of curvature of an ellipsoid of semi-axes a
+ * and b, along the meridian and across it, are nowhere less than b^2 / a, so
+ * a distance d on the ellipsoid is never less than the one of the same
+ * longitudes and latitudes on the sphere of that radius, where it is the angle
+ * d / (b^2 / a). The latitudes move by that angle and the longitudes by
+ * #lonlat_reach at the latitude nearest a pole. The bounds are rounded
+ * outward. A box reaching a pole holds every longitude, and so does a box
+ * reaching the antimeridian, since the longitudes of a box are one interval:
+ * -180 and 180 state one meridian, whatever the distance.
+ *
+ * The decreased box holds positions that are at least the distance away from
+ * every position outside the box: the latitudes decrease by the distance, and
+ * the longitudes by its reach at the latitude left that is nearest a pole. A
+ * box of every longitude has no side to the east or the west, and none at a
+ * pole that it reaches. The two sides of any other box that reaches a pole meet
+ * there, so the longitudes left at a distance of the pole are few or none.
+ * @return False with an error where the SRID states no ellipsoid, and false
+ * without one where the decreased box holds no longitude, no latitude or no
+ * altitude
+ */
+static bool
+geodstbox_expand_space(const STBox *bbox, double d, STBox *result)
+{
+  bool hasz = MEOS_FLAGS_GET_Z(bbox->flags);
+  if (d < 0 && hasz && fabs(d) >= (bbox->zmax - bbox->zmin))
+    return false;
+
+  memcpy(result, bbox, sizeof(STBox));
+  SPHEROID s;
+  if (! geodstbox_spheroid(bbox, &s))
+    return false;
+  if (hasz)
+  {
+    result->zmin -= d;
+    result->zmax += d;
+  }
+  Ival radius = ival_div(ival_mul(ival(s.b), ival(s.b)), ival(s.a));
+  Ival delta = ival_div(ival(fabs(d)), radius);
+  Ival dlat = ival_div(ival_mul(delta, ival(180.0)), IVAL_PI);
+  bool all = bbox->xmin <= -180.0 && bbox->xmax >= 180.0;
+
+  if (d < 0)
+  {
+    if (! all || bbox->ymin > -90.0)
+      result->ymin = ival_add(ival(bbox->ymin), dlat).hi;
+    if (! all || bbox->ymax < 90.0)
+      result->ymax = ival_sub(ival(bbox->ymax), dlat).lo;
+    if (result->ymin >= result->ymax)
+      return false;
+    if (! all)
+    {
+      double dlon = lonlat_reach(fmax(fabs(result->ymin), fabs(result->ymax)),
+        delta);
+      result->xmin = ival_add(ival(bbox->xmin), ival(dlon)).hi;
+      result->xmax = ival_sub(ival(bbox->xmax), ival(dlon)).lo;
+      if (result->xmin >= result->xmax)
+        return false;
+    }
+    return true;
+  }
+
+  if (d > 0)
+  {
+    double dlon = lonlat_reach(fmax(fabs(bbox->ymin), fabs(bbox->ymax)),
+      delta);
+    result->xmin = ival_sub(ival(bbox->xmin), ival(dlon)).lo;
+    result->xmax = ival_add(ival(bbox->xmax), ival(dlon)).hi;
+    /* A box stated with latitudes beyond a pole keeps them */
+    result->ymin = fmin(bbox->ymin,
+      fmax(ival_sub(ival(bbox->ymin), dlat).lo, -90.0));
+    result->ymax = fmax(bbox->ymax,
+      fmin(ival_add(ival(bbox->ymax), dlat).hi, 90.0));
+  }
+  if (result->xmin <= -180.0 || result->xmax >= 180.0 ||
+      result->ymin <= -90.0 || result->ymax >= 90.0)
+  {
+    result->xmin = -180.0;
+    result->xmax = 180.0;
+  }
+  return true;
+}
+
 /**
  * @ingroup meos_internal_box_transf
  * @brief Set a spatiotemporal box to another one with the space bounds
  * expanded/decreased by a double
  * @param[in] bbox Spatiotemporal box
- * @param[in] d Value for expanding
+ * @param[in] d Value for expanding, in metres when the box is geodetic
  * @param[out] result Spatiotemporal box
  * @errval false
  */
@@ -1999,6 +2143,9 @@ stbox_expand_space_set(const STBox *bbox, double d, STBox *result)
   assert(bbox); assert(result);
   if (! ensure_has_X(T_STBOX, bbox->flags))
     return false;
+  if (MEOS_FLAGS_GET_GEODETIC(bbox->flags))
+    return geodstbox_expand_space(bbox, d, result);
+
   /* When the value is negative, ensure that its absolute value is less than
    * the size of all spatial dimensions */
   bool hasz = MEOS_FLAGS_GET_Z(bbox->flags) ||
@@ -2027,7 +2174,11 @@ stbox_expand_space_set(const STBox *bbox, double d, STBox *result)
  * @brief Return a spatiotemporal box with the space bounds expanded/decreased
  * by a double
  * @param[in] bbox Spatiotemporal box
- * @param[in] d Value for expanding
+ * @param[in] d Value for expanding, in the units of the coordinates, or in
+ * metres when the box is geodetic
+ * @note A geodetic box expanded by a distance holds the longitude and the
+ * latitude of every position within that distance of a position of the box.
+ * Its altitudes, when it has them, expand by the same distance
  * @csqlfn #Stbox_expand_space()
  */
 STBox *
@@ -2039,6 +2190,19 @@ stbox_expand_space(const STBox *bbox, double d)
     return NULL;
   STBox *result = palloc(sizeof(STBox));
   if (! stbox_expand_space_set(bbox, d, result))
+  {
+    pfree(result);
+    return NULL;
+  }
+  /* A bound beyond the largest double raises an error, as #tfloatbox_expand
+   * raises it. The filters calling #stbox_expand_space_set read the box alone,
+   * where an infinite bound excludes nothing. */
+  if (! ensure_finite_result(result->xmin) ||
+      ! ensure_finite_result(result->xmax) ||
+      ! ensure_finite_result(result->ymin) ||
+      ! ensure_finite_result(result->ymax) ||
+      ! ensure_finite_result(result->zmin) ||
+      ! ensure_finite_result(result->zmax))
   {
     pfree(result);
     return NULL;
@@ -2059,6 +2223,8 @@ stbox_expand_time(const STBox *bbox, const Interval *interv)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(interv, NULL);
+  if (! ensure_finite_interval(interv))
+    return NULL;
   if (! ensure_has_T(T_STBOX, bbox->flags))
     return NULL;
   Span *s = tstzspan_expand(&bbox->period, interv);
@@ -2479,6 +2645,33 @@ adjacent_stbox_stbox(const STBox *box1, const STBox *box2)
   return stbox_adjacent(box1, box2);
 }
 
+/**
+ * @ingroup meos_internal_geo_box_topo
+ * @brief Return true if the union of two spatiotemporal boxes is contiguous
+ * @param[in] box1,box2 Spatiotemporal boxes
+ * @note The boxes must overlap in space, where their bounds are always
+ * inclusive, and in time overlap or meet at an instant that at least one of them
+ * includes. The second case is not the one of #stbox_adjacent, which does not
+ * read the inclusive flags, as #tbox_contiguous states
+ */
+bool
+stbox_contiguous(const STBox *box1, const STBox *box2)
+{
+  assert(box1); assert(box2);
+  assert(ensure_valid_stbox_stbox(box1, box2));
+  assert(ensure_common_dimension(box1->flags, box2->flags));
+  bool hasx, hasz, hast, geodetic;
+  stbox_stbox_flags(box1, box2, &hasx, &hasz, &hast, &geodetic);
+  if (hasx && (box1->xmax < box2->xmin || box1->xmin > box2->xmax ||
+    box1->ymax < box2->ymin || box1->ymin > box2->ymax))
+    return false;
+  if (hasz && (box1->zmax < box2->zmin || box1->zmin > box2->zmax))
+    return false;
+  if (hast && ! span_contiguous(&box1->period, &box2->period))
+    return false;
+  return true;
+}
+
 
 /*****************************************************************************
  * Position operators
@@ -2534,6 +2727,7 @@ stbox_left(const STBox *box1, const STBox *box2)
   assert(ensure_valid_stbox_stbox(box1, box2));
   assert(ensure_has_X(T_STBOX, box1->flags));
   assert(ensure_has_X(T_STBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return (box1->xmax < box2->xmin);
 }
 
@@ -2541,6 +2735,9 @@ stbox_left(const STBox *box1, const STBox *box2)
  * @ingroup meos_geo_box_pos
  * @brief Return true if the first spatiotemporal box is to the left of the
  * second one
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @param[in] box1,box2 Spatiotemporal boxes
  * @csqlfn #Left_stbox_stbox()
  */
@@ -2550,7 +2747,8 @@ left_stbox_stbox(const STBox *box1, const STBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_has_X(T_STBOX, box1->flags) ||
-      ! ensure_has_X(T_STBOX, box2->flags))
+      ! ensure_has_X(T_STBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return stbox_left(box1, box2);
 }
@@ -2569,6 +2767,7 @@ stbox_overleft(const STBox *box1, const STBox *box2)
   assert(ensure_valid_stbox_stbox(box1, box2));
   assert(ensure_has_X(T_STBOX, box1->flags));
   assert(ensure_has_X(T_STBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return (box1->xmax <= box2->xmax);
 }
 
@@ -2576,6 +2775,9 @@ stbox_overleft(const STBox *box1, const STBox *box2)
  * @ingroup meos_geo_box_pos
  * @brief Return true if the first spatiotemporal box does not extend to the
  * right of the second one
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @param[in] box1,box2 Spatiotemporal boxes
  * @csqlfn #Overleft_stbox_stbox()
  */
@@ -2585,7 +2787,8 @@ overleft_stbox_stbox(const STBox *box1, const STBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_has_X(T_STBOX, box1->flags) ||
-      ! ensure_has_X(T_STBOX, box2->flags))
+      ! ensure_has_X(T_STBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return stbox_overleft(box1, box2);
 }
@@ -2604,6 +2807,7 @@ stbox_right(const STBox *box1, const STBox *box2)
   assert(ensure_valid_stbox_stbox(box1, box2));
   assert(ensure_has_X(T_STBOX, box1->flags));
   assert(ensure_has_X(T_STBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return (box1->xmin > box2->xmax);
 }
 
@@ -2611,6 +2815,9 @@ stbox_right(const STBox *box1, const STBox *box2)
  * @ingroup meos_geo_box_pos
  * @brief Return true if the first spatiotemporal box is to the right of the
  * second one
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @param[in] box1,box2 Spatiotemporal boxes
  * @csqlfn #Right_stbox_stbox()
  */
@@ -2620,7 +2827,8 @@ right_stbox_stbox(const STBox *box1, const STBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_has_X(T_STBOX, box1->flags) ||
-      ! ensure_has_X(T_STBOX, box2->flags))
+      ! ensure_has_X(T_STBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return stbox_right(box1, box2);
 }
@@ -2639,6 +2847,7 @@ stbox_overright(const STBox *box1, const STBox *box2)
   assert(ensure_valid_stbox_stbox(box1, box2));
   assert(ensure_has_X(T_STBOX, box1->flags));
   assert(ensure_has_X(T_STBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return (box1->xmin >= box2->xmin);
 }
 
@@ -2646,6 +2855,9 @@ stbox_overright(const STBox *box1, const STBox *box2)
  * @ingroup meos_geo_box_pos
  * @brief Return true if the first spatiotemporal box does not extend to the
  * left of the second one
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @param[in] box1,box2 Spatiotemporal boxes
  * @csqlfn #Overright_stbox_stbox()
  */
@@ -2655,7 +2867,8 @@ overright_stbox_stbox(const STBox *box1, const STBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_has_X(T_STBOX, box1->flags) ||
-      ! ensure_has_X(T_STBOX, box2->flags))
+      ! ensure_has_X(T_STBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return stbox_overright(box1, box2);
 }
@@ -3762,7 +3975,7 @@ overbefore_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss)
  * @ingroup meos_geo_box_set
  * @brief Return the union of the spatiotemporal boxes
  * @param[in] box1,box2 Spatiotemporal boxes
- * @param[in] strict True when the boxes must overlap
+ * @param[in] strict True when the union must be contiguous
  * @csqlfn #Union_stbox_stbox()
  */
 STBox *
@@ -3772,9 +3985,8 @@ union_stbox_stbox(const STBox *box1, const STBox *box2, bool strict)
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_same_dimensionality(box1->flags, box2->flags))
     return NULL;
-  /* If the strict parameter is true, we need to ensure that the boxes
-   * intersect, otherwise their union cannot be represented by a box */
-  if (strict && ! overlaps_stbox_stbox(box1, box2))
+  /* A union that is not contiguous cannot be represented by a box */
+  if (strict && ! stbox_contiguous(box1, box2))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Result of box union would not be contiguous");

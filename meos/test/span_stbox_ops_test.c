@@ -169,9 +169,9 @@ int main(void)
   check("overlaps_tstzspanset_stbox(NULL, box)",
     overlaps_tstzspanset_stbox(NULL, box), false, MEOS_ERR_INVALID_ARG);
 
-  free(box); free(geodbox); free(timebox); free(spacebox);
-  free(ss14); free(ss58);
-  free(s15); free(ts12); free(ts13); free(ts23); free(ts56);
+  meos_free(box); meos_free(geodbox); meos_free(timebox); meos_free(spacebox);
+  meos_free(ss14); meos_free(ss58);
+  meos_free(s15); meos_free(ts12); meos_free(ts13); meos_free(ts23); meos_free(ts56);
 
   /* Finalize MEOS */
   meos_finalize();
