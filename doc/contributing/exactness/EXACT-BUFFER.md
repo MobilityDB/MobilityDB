@@ -238,7 +238,7 @@ items).
   are off their closed form 4πRr by more than 1e-6 on master, 249 with the arcs above, 37 with the
   first branch and none with both.
 - **A negative distance of a curve polygon or a multisurface**, branch
-  `fix/buffer-negative-curve-surfaces`, not on GitHub, its checks running: eroded with round
+  `fix/buffer-negative-curve-surfaces`, its pull request opened with this record: eroded with round
   joins as step 22 erodes a polygon, where the answer was an empty surface with no error, by a
   function of its own (`buffer_round_curve_erosion`) beside that of step 22, which stays as merged.
   CGAL agrees with 14 529 of 14 529 answers, 9 more being declined, and with 1 346 of 1 346 for
