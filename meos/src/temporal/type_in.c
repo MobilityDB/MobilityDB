@@ -2075,6 +2075,27 @@ byte_from_wkb_state(meos_wkb_parse_state *s)
 }
 
 /**
+ * @brief Return true if a flags byte read from the WKB array states one of the
+ * given dimensions, raise an error and return false otherwise
+ * @param[in] s Parse state
+ * @param[in] wkb_flags Flags byte read from the array
+ * @param[in] dims Flags of the dimensions, one of which must be stated
+ * @note A byte missing in the array has reported its own error
+ */
+static bool
+wkb_dimension_check(meos_wkb_parse_state *s, uint8_t wkb_flags, uint8_t dims)
+{
+  if (s->error)
+    return false;
+  if (wkb_flags & dims)
+    return true;
+  s->error = true;
+  meos_error(ERROR, MEOS_ERR_WKB_INPUT,
+    "The flags of the WKB state no dimension: %u", wkb_flags);
+  return false;
+}
+
+/**
  * @brief Start reading a WKB array: initialize the parse state and read the
  * endian flag
  * @details An invalid endian flag raises no error, which is left to the
@@ -2425,10 +2446,11 @@ jsonb_from_wkb_state(meos_wkb_parse_state *s)
  * @brief Return the state flags initialized with a byte flag read from the
  * buffer
  */
-static void
+static bool
 npoint_flags_from_wkb_state(meos_wkb_parse_state *s, uint8_t wkb_flags)
 {
-  assert(wkb_flags & MEOS_WKB_XFLAG);
+  if (! wkb_dimension_check(s, wkb_flags, MEOS_WKB_XFLAG))
+    return false;
   s->hasx = true;
   s->hasz = false;
   s->hast = false;
@@ -2436,7 +2458,7 @@ npoint_flags_from_wkb_state(meos_wkb_parse_state *s, uint8_t wkb_flags)
   s->has_srid = false;
   if (wkb_flags & MEOS_WKB_SRIDFLAG)
     s->has_srid = true;
-  return;
+  return true;
 }
 
 /**
@@ -2452,14 +2474,16 @@ npoint_from_wkb_state(meos_wkb_parse_state *s)
     return NULL;
   /* Read the flags */
   uint8_t wkb_flags = (uint8_t) byte_from_wkb_state(s);
-  npoint_flags_from_wkb_state(s, wkb_flags);
+  if (! npoint_flags_from_wkb_state(s, wkb_flags))
+    return NULL;
   /* Read the SRID, if necessary; a component takes the one of its container,
    * as #cbuffer_from_wkb_state reads it */
   int32_t srid = s->has_srid ? int32_from_wkb_state(s) : s->srid;
   int64 rid = int64_from_wkb_state(s);
   double pos = double_from_wkb_state(s);
-  Npoint *result = palloc(sizeof(Npoint));
-  npoint_set(rid, pos, result);
+  Npoint *result = npoint_make(rid, pos);
+  if (! result)
+    return NULL;
   /* A stated SRID must be the one of the network (#srid_matches_ways) */
   if (srid != SRID_UNKNOWN && ! srid_matches_ways(srid))
   {
@@ -2487,7 +2511,8 @@ nsegment_from_wkb_state(meos_wkb_parse_state *s)
     return NULL;
   /* Read the flags */
   uint8_t wkb_flags = (uint8_t) byte_from_wkb_state(s);
-  npoint_flags_from_wkb_state(s, wkb_flags);
+  if (! npoint_flags_from_wkb_state(s, wkb_flags))
+    return NULL;
   /* Read the SRID, if necessary; a component takes the one of its container,
    * as #cbuffer_from_wkb_state reads it */
   int32_t srid = s->has_srid ? int32_from_wkb_state(s) : s->srid;
@@ -2515,10 +2540,11 @@ nsegment_from_wkb_state(meos_wkb_parse_state *s)
  * @brief Return the state flags initialized with a byte flag read from the
  * buffer
  */
-static void
+static bool
 pose_flags_from_wkb_state(meos_wkb_parse_state *s, uint8_t wkb_flags)
 {
-  assert(wkb_flags & MEOS_WKB_XFLAG);
+  if (! wkb_dimension_check(s, wkb_flags, MEOS_WKB_XFLAG))
+    return false;
   s->hasx = true;
   s->hasz = false;
   s->hast = false;
@@ -2530,7 +2556,7 @@ pose_flags_from_wkb_state(meos_wkb_parse_state *s, uint8_t wkb_flags)
     s->geodetic = true;
   if (wkb_flags & MEOS_WKB_SRIDFLAG)
     s->has_srid = true;
-  return;
+  return true;
 }
 
 /**
@@ -2543,7 +2569,8 @@ pose_from_wkb_state(meos_wkb_parse_state *s)
   // wkb_parse_state_check(s, MEOS_WKB_INT8_SIZE + MEOS_WKB_DOUBLE_SIZE);
   /* Read the flags */
   uint8_t wkb_flags = (uint8_t) byte_from_wkb_state(s);
-  pose_flags_from_wkb_state(s, wkb_flags);
+  if (! pose_flags_from_wkb_state(s, wkb_flags))
+    return NULL;
   /* Read the SRID, if necessary; a component takes the one of its container,
    * as #cbuffer_from_wkb_state reads it */
   int32_t srid = s->has_srid ? int32_from_wkb_state(s) : s->srid;
@@ -2582,7 +2609,8 @@ posechain_from_wkb_state(meos_wkb_parse_state *s)
 {
   /* Read the flags */
   uint8_t wkb_flags = (uint8_t) byte_from_wkb_state(s);
-  pose_flags_from_wkb_state(s, wkb_flags);
+  if (! pose_flags_from_wkb_state(s, wkb_flags))
+    return NULL;
   /* Read the SRID, if necessary; a component takes the one of its container,
    * as #cbuffer_from_wkb_state reads it */
   int32_t srid = s->has_srid ? int32_from_wkb_state(s) : s->srid;
@@ -3078,17 +3106,18 @@ set_from_wkb_state(meos_wkb_parse_state *s)
  * @brief Return the state flags initialized according to a box byte flag read
  * from the buffer
  */
-static void
+static bool
 tbox_flags_from_wkb_state(meos_wkb_parse_state *s, uint8_t wkb_flags)
 {
-  assert(wkb_flags & MEOS_WKB_XFLAG || wkb_flags & MEOS_WKB_TFLAG);
+  if (! wkb_dimension_check(s, wkb_flags, MEOS_WKB_XFLAG | MEOS_WKB_TFLAG))
+    return false;
   s->hasx = false;
   s->hast = false;
   if (wkb_flags & MEOS_WKB_XFLAG)
     s->hasx = true;
   if (wkb_flags & MEOS_WKB_TFLAG)
     s->hast = true;
-  return;
+  return true;
 }
 
 /**
@@ -3099,7 +3128,8 @@ tbox_from_wkb_state(meos_wkb_parse_state *s)
 {
   /* Read the temporal flags */
   uint8_t wkb_flags = (uint8_t) byte_from_wkb_state(s);
-  tbox_flags_from_wkb_state(s, wkb_flags);
+  if (! tbox_flags_from_wkb_state(s, wkb_flags))
+    return NULL;
 
   /* Read and create the box */
   Span span, period;
@@ -3119,10 +3149,11 @@ tbox_from_wkb_state(meos_wkb_parse_state *s)
  * @brief Return the state flags initialized with a byte flag read from the
  * buffer
  */
-static void
+static bool
 stbox_flags_from_wkb_state(meos_wkb_parse_state *s, uint8_t wkb_flags)
 {
-  assert(wkb_flags & MEOS_WKB_XFLAG || wkb_flags & MEOS_WKB_TFLAG);
+  if (! wkb_dimension_check(s, wkb_flags, MEOS_WKB_XFLAG | MEOS_WKB_TFLAG))
+    return false;
   s->hasx = false;
   s->hasz = false;
   s->hast = false;
@@ -3138,7 +3169,7 @@ stbox_flags_from_wkb_state(meos_wkb_parse_state *s, uint8_t wkb_flags)
     s->geodetic = true;
   if (wkb_flags & MEOS_WKB_SRIDFLAG)
     s->has_srid = true;
-  return;
+  return true;
 }
 
 /**
@@ -3149,7 +3180,8 @@ stbox_from_wkb_state(meos_wkb_parse_state *s)
 {
   /* Read the temporal flags */
   uint8_t wkb_flags = (uint8_t) byte_from_wkb_state(s);
-  stbox_flags_from_wkb_state(s, wkb_flags);
+  if (! stbox_flags_from_wkb_state(s, wkb_flags))
+    return NULL;
 
   /* Read the SRID, if necessary; a geodetic box writing none is in WGS84
    * (EPSG:4326), as #temporal_from_wkb_state reads a geodetic value and
