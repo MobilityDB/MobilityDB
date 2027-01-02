@@ -30,7 +30,7 @@ each commit it rewrites, and the lines it is approved for.
 - `fix/merge-of-two-types` rewrites `3fe3785312` (the owner, 2027-01-02: "approve"): four lines of `ensure_valid_tinstarr_common`, which compare the last two values of a step sequence before their types are tested; its state is #3928's.
 - `fix/wkb-flags-and-positions` rewrites `cf73c5779e` (the owner, 2027-01-02: "approve"): four lines of the reader of a network point in `type_in.c`, which assert the flags of a WKB where the reader refuses them; its state is #3928's.
 - `fix/step-sequence-of-rigid-geometries` rewrites `a8e931bf50` (the owner, 2027-01-02: "approve"): three lines of the expected output of `700_io_every_type_tbl`, which `tools/gen_io_test.py` regenerates; its state is #3928's.
-- `feat/name-the-point-constructors` rewrites `d781631cb3` and rewrites `87ef1a4f8f` (the owner, 2027-01-02: "agree"): seven lines declaring or defining `geompoint_make3dz`, `geogpoint_make3dz`, `pose_make_2d` and `pose_make_3d`, and three calls of `allocator_test.c`, which take the names `geompoint_make3d`, `geogpoint_make3d`, `pose_make2d` and `pose_make3d`; its state is #3928's.
+- `feat/name-the-point-constructors` rewrites `d781631cb3` and rewrites `87ef1a4f8f` (the owner, 2027-01-02: "agree"): seven lines declaring or defining `geompoint_make3dz`, `geogpoint_make3dz`, `pose_make_2d` and `pose_make_3d`, and three calls of `allocator_test.c`, which take the names `geompoint_make3d`, `geogpoint_make3d`, `pose_make2d` and `pose_make3d`; and it rewrites `44a733a074` (the owner, 2027-01-02: "approve"): one call of `geompoint_make3dz` in `geo_test.c`, which takes the name `geompoint_make3d`; its state is #3928's.
 
 ## The merged tasks
 
