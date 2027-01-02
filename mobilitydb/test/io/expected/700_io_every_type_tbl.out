@@ -1147,6 +1147,18 @@ SELECT asEWKT(points(tcbuffer 'SRID=5676;{Cbuffer(Point(3 3), 0.3)@2001-01-01, C
  SRID=5676;{"POINT(1 1)", "POINT(3 3)"}
 (1 row)
 
+SELECT asText(points(tcbuffer '{Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(5 5),1)@2001-01-02, Cbuffer(Point(0 0),1)@2001-01-03, Cbuffer(Point(3 3),1)@2001-01-04}'));
+                   astext                   
+--------------------------------------------
+ {"POINT(0 0)", "POINT(3 3)", "POINT(5 5)"}
+(1 row)
+
+SELECT asText(points(tcbuffer '{[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(5 5),1)@2001-01-02], [Cbuffer(Point(0 0),1)@2001-01-03, Cbuffer(Point(3 3),1)@2001-01-04]}'));
+                   astext                   
+--------------------------------------------
+ {"POINT(0 0)", "POINT(3 3)", "POINT(5 5)"}
+(1 row)
+
 SELECT asText(shiftTime(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01', '5 min'));
                         astext                        
 ------------------------------------------------------
@@ -23138,6 +23150,18 @@ SELECT asText(getValues(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 
  {"Pose(POINT(1 1),0.2)", "Pose(POINT(1 1),0.4)", "Pose(POINT(1 1),0.5)", "Pose(POINT(2 2),0.6)"}
 (1 row)
 
+SELECT asText(points(tpose '{Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02, Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04}'));
+                   astext                   
+--------------------------------------------
+ {"POINT(0 0)", "POINT(3 3)", "POINT(5 5)"}
+(1 row)
+
+SELECT asText(points(tpose '{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02], [Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04]}'));
+                   astext                   
+--------------------------------------------
+ {"POINT(0 0)", "POINT(3 3)", "POINT(5 5)"}
+(1 row)
+
 SELECT asText(shiftTime(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', '5 min'));
                       astext                       
 ---------------------------------------------------
@@ -28912,6 +28936,18 @@ SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0
                    astext                   
 --------------------------------------------
  {"POINT(1 1)", "POINT(2 2)", "POINT(3 3)"}
+(1 row)
+
+SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02, Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04}'));
+                   astext                   
+--------------------------------------------
+ {"POINT(0 0)", "POINT(3 3)", "POINT(5 5)"}
+(1 row)
+
+SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02], [Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04]}'));
+                   astext                   
+--------------------------------------------
+ {"POINT(0 0)", "POINT(3 3)", "POINT(5 5)"}
 (1 row)
 
 SELECT asText(startInstant(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01'));
