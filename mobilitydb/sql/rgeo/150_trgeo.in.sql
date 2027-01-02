@@ -528,16 +528,19 @@ CREATE FUNCTION occurrences(trgeometry, ref timestamptz, origins tstzset,
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
   SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 CREATE FUNCTION tprecision(trgeometry, duration interval,
   torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS trgeometry
   AS 'MODULE_PATHNAME', 'Temporal_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
--- CREATE FUNCTION tsample(trgeometry, duration interval,
---   torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
---   RETURNS trgeometry
---   AS 'MODULE_PATHNAME', 'Temporal_tsample'
---   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION tsample(trgeometry, duration interval,
+  torigin timestamptz DEFAULT '-infinity', interp text DEFAULT 'discrete',
+  zone text DEFAULT 'UTC')
+  RETURNS trgeometry
+  AS 'MODULE_PATHNAME', 'Temporal_tsample'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************
  * Restriction Functions

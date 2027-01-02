@@ -3956,7 +3956,7 @@ def bootstrap_constructors(filetext: str, fam: dict, rendered: str) -> str:
 # casts are NON-strict and each carries the canonical `-- The function is not strict`
 # comment as its {PRE} (a step-only family whose SeqSet takes no interpolation arg sets
 # `seqset_notext: true`). FAMILY-EXTRA transforms (and the geo/tpoint merge-array whose
-# `AS` line is un-indented, and rgeo's commented-out tsample) go in `fns`/`lit` blocks
+# `AS` line is un-indented) go in `fns`/`lit` blocks
 # reproduced byte-exact. A dual-base family (geo/tpoint) lists both temporal types in
 # `temps` and scopes the per-type Inst/Seq/SeqSet blocks with a block-level `temps`.
 #
@@ -4117,9 +4117,8 @@ def render_transformations(fam: dict) -> str:
     over the family's `types:` pool that its `presence` class selects, mirroring the
     restriction/modification gen mode). Blocks are separated by one blank line, except
     a `glue` block joins with a single newline (the cbuffer/json dividers whose
-    preceding line carries two trailing spaces, and rgeo's trailing commented-out
-    tsample). The block ends with the blank line that precedes the next section (the
-    section-header anchor slice)."""
+    preceding line carries two trailing spaces). The block ends with the blank line
+    that precedes the next section (the section-header anchor slice)."""
     types = fam.get("types") or []
     pools = presence_pools(types)
     parts = []
