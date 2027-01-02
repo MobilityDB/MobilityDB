@@ -50,7 +50,8 @@ SELECT spanset(ARRAY[floatspan '[10.5,12.5]', '[13.5,15.5]']);
 -- {[10.5, 12.5], [13.5, 15.5]}
 SELECT spanset(ARRAY[tstzspan '[2001-01-01 08:00, 2001-01-01 08:10]',
   '[2001-01-01 08:20, 2001-01-01 08:40]']);
--- {[2001-01-01 08:00, 2001-01-01 08:10], [2001-01-01 08:20, 2001-01-01 08:40]};
+-- {[2001-01-01 08:00:00+00, 2001-01-01 08:10:00+00], [2001-01-01 08:20:00+00,
+-- 2001-01-01 08:40:00+00]}
 </pre>
 			</li></ul></div>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s03.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 2. Set and Span Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 2.3. Conversions</td></tr></table></div></body></html>
