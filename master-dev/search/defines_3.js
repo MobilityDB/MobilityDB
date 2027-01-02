@@ -27,11 +27,12 @@ var searchData=
   ['constrainlat_24',['constrainLat',['../h3lib__names_8h_a3d33dc399ba6cc30c0e9b1b65c3a8fab.html#a3d33dc399ba6cc30c0e9b1b65c3a8fab',1,'h3lib_names.h']]],
   ['constrainlng_25',['constrainLng',['../h3lib__names_8h_a3477b978f4fc6b48cd7eab7dbdf109a8.html#a3477b978f4fc6b48cd7eab7dbdf109a8',1,'h3lib_names.h']]],
   ['continuous_26',['CONTINUOUS',['../meos_2include_2temporal_2temporal_8h_acf80826c205230fbc6a84ab9c46ff9af.html#acf80826c205230fbc6a84ab9c46ff9af',1,'temporal.h']]],
-  ['count_27',['COUNT',['../span__joinsel__test_8c_a698c124f1c293f98840449d6c5b9d984.html#a698c124f1c293f98840449d6c5b9d984',1,'COUNT():&#160;span_joinsel_test.c'],['../tspatial__sel__test_8c_a698c124f1c293f98840449d6c5b9d984.html#a698c124f1c293f98840449d6c5b9d984',1,'COUNT():&#160;tspatial_sel_test.c'],['../temporal__sel__test_8c_a698c124f1c293f98840449d6c5b9d984.html#a698c124f1c293f98840449d6c5b9d984',1,'COUNT():&#160;temporal_sel_test.c'],['../span__sel__test_8c_a698c124f1c293f98840449d6c5b9d984.html#a698c124f1c293f98840449d6c5b9d984',1,'COUNT():&#160;span_sel_test.c']]],
-  ['countlinkedcoords_28',['countLinkedCoords',['../h3lib__names_8h_aff2d0de4ca75b93c76067d7a7c8195b1.html#aff2d0de4ca75b93c76067d7a7c8195b1',1,'h3lib_names.h']]],
-  ['countlinkedloops_29',['countLinkedLoops',['../h3lib__names_8h_add73fba68257985d9883f06763d3d180.html#add73fba68257985d9883f06763d3d180',1,'h3lib_names.h']]],
-  ['countlinkedpolygons_30',['countLinkedPolygons',['../h3lib__names_8h_a5e9346e09ada1126a57f70f151d687f3.html#a5e9346e09ada1126a57f70f151d687f3',1,'h3lib_names.h']]],
-  ['crossings_31',['CROSSINGS',['../meos_2include_2temporal_2temporal_8h_a048c093fef7b037e36e7f19bf83c5d53.html#a048c093fef7b037e36e7f19bf83c5d53',1,'temporal.h']]],
-  ['crossings_5fno_32',['CROSSINGS_NO',['../meos_2include_2temporal_2temporal_8h_a21881fbfe51a67ecb3bf3d86fd979cb3.html#a21881fbfe51a67ecb3bf3d86fd979cb3',1,'temporal.h']]],
-  ['csv_5fpath_33',['CSV_PATH',['../meos_2examples_2trgeo__distance_8c_a51397e5a9c1b4e9a019d2b372bcaddd1.html#a51397e5a9c1b4e9a019d2b372bcaddd1',1,'trgeo_distance.c']]]
+  ['corridor_27',['CORRIDOR',['../buffer__erosion__test_8c_a49ba11c990ffc65caa5de428956a7e23.html#a49ba11c990ffc65caa5de428956a7e23',1,'buffer_erosion_test.c']]],
+  ['count_28',['COUNT',['../span__joinsel__test_8c_a698c124f1c293f98840449d6c5b9d984.html#a698c124f1c293f98840449d6c5b9d984',1,'COUNT():&#160;span_joinsel_test.c'],['../tspatial__sel__test_8c_a698c124f1c293f98840449d6c5b9d984.html#a698c124f1c293f98840449d6c5b9d984',1,'COUNT():&#160;tspatial_sel_test.c'],['../temporal__sel__test_8c_a698c124f1c293f98840449d6c5b9d984.html#a698c124f1c293f98840449d6c5b9d984',1,'COUNT():&#160;temporal_sel_test.c'],['../span__sel__test_8c_a698c124f1c293f98840449d6c5b9d984.html#a698c124f1c293f98840449d6c5b9d984',1,'COUNT():&#160;span_sel_test.c']]],
+  ['countlinkedcoords_29',['countLinkedCoords',['../h3lib__names_8h_aff2d0de4ca75b93c76067d7a7c8195b1.html#aff2d0de4ca75b93c76067d7a7c8195b1',1,'h3lib_names.h']]],
+  ['countlinkedloops_30',['countLinkedLoops',['../h3lib__names_8h_add73fba68257985d9883f06763d3d180.html#add73fba68257985d9883f06763d3d180',1,'h3lib_names.h']]],
+  ['countlinkedpolygons_31',['countLinkedPolygons',['../h3lib__names_8h_a5e9346e09ada1126a57f70f151d687f3.html#a5e9346e09ada1126a57f70f151d687f3',1,'h3lib_names.h']]],
+  ['crossings_32',['CROSSINGS',['../meos_2include_2temporal_2temporal_8h_a048c093fef7b037e36e7f19bf83c5d53.html#a048c093fef7b037e36e7f19bf83c5d53',1,'temporal.h']]],
+  ['crossings_5fno_33',['CROSSINGS_NO',['../meos_2include_2temporal_2temporal_8h_a21881fbfe51a67ecb3bf3d86fd979cb3.html#a21881fbfe51a67ecb3bf3d86fd979cb3',1,'temporal.h']]],
+  ['csv_5fpath_34',['CSV_PATH',['../meos_2examples_2trgeo__distance_8c_a51397e5a9c1b4e9a019d2b372bcaddd1.html#a51397e5a9c1b4e9a019d2b372bcaddd1',1,'trgeo_distance.c']]]
 ];

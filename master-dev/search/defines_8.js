@@ -19,5 +19,6 @@ var searchData=
   ['header_5fsize_16',['HEADER_SIZE',['../raquet__wkb__validity__test_8c_a49999be01380f41cc0d0f1f1406fb277.html#a49999be01380f41cc0d0f1f1406fb277',1,'raquet_wkb_validity_test.c']]],
   ['height_5foffset_17',['HEIGHT_OFFSET',['../raquet__wkb__validity__test_8c_abeaed8ebfced11028a9e1e4521a7a1bd.html#abeaed8ebfced11028a9e1e4521a7a1bd',1,'raquet_wkb_validity_test.c']]],
   ['hole_18',['HOLE',['../buffer__erosion__test_8c_a8049ef47c05eee8156bccee8d819c506.html#a8049ef47c05eee8156bccee8d819c506',1,'buffer_erosion_test.c']]],
-  ['hour_19',['HOUR',['../temporal__sel__test_8c_a4698ae12cf6a8acb5886fffd0ec897e6.html#a4698ae12cf6a8acb5886fffd0ec897e6',1,'temporal_sel_test.c']]]
+  ['holed_19',['HOLED',['../buffer__erosion__test_8c_ac78ed2cb6a6ca7d3a3a446aeb6e8fda4.html#ac78ed2cb6a6ca7d3a3a446aeb6e8fda4',1,'buffer_erosion_test.c']]],
+  ['hour_20',['HOUR',['../temporal__sel__test_8c_a4698ae12cf6a8acb5886fffd0ec897e6.html#a4698ae12cf6a8acb5886fffd0ec897e6',1,'temporal_sel_test.c']]]
 ];
