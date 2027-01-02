@@ -561,3 +561,4 @@ each commit it rewrites, and the lines it is approved for.
 | `41427e5012` | #4527 | `fix/arc-past-doubles` |
 | `1146ffabf9` | #4533 | `fix/buffer-flat-polygon` |
 | `48759a35c3` | #4535 | `fix/buffer-curves-touching` |
+| `621b3cd590` | #4545 | `fix/closed-surface-holes` |
