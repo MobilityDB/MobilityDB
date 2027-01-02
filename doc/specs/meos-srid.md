@@ -108,6 +108,95 @@ is refused rather than clamped. A `tpcbox` transforms its extent and takes the
 target pcid. No `transform(<type>, srid integer)` is declared for these types,
 and the transformation of MEOS to an SRID refuses them (`datum_transf_pj`).
 
+### 4.2 Transforming a box
+
+The transform of a box is a region whose sides bend, and its extremes are not
+those of the corners. `transform(stbox, srid integer)`, `transformPipeline` of
+an `stbox` and `transform(tpcbox, pcid integer)` answer a box that **holds the
+transform of every position of the box**, so a filter on a transformed box
+loses no value, within the limits stated below for the systems without a proof.
+The box is in general larger than the smallest one that does, and transforming
+a box and back yields a box that holds the initial one when its longitudes are
+between -180 and 180 and each of its positions has a transform. A position
+outside the map of a system has none, as one for which PROJ answers a latitude
+beyond 90 degrees: the box holds the transform of the others, and a box without
+any is an error. A box whose bounds are equal in every dimension is a position,
+and is transformed as one. A box with a period alone takes the target SRID.
+
+A transformation between two systems is the composition of three maps, each of
+which answers a box holding the image of a box:
+
+1. **From the first system to its longitudes and latitudes.** The projection is
+   one to one and smooth within its area, so no coordinate has an extreme
+   inside the box, and along an edge one has an extreme only at an end or where
+   the image of the edge is parallel to an axis.
+   The table states where that happens, and the bounds are read there. A box
+   that holds a pole, or reaches the meridian where the map is cut, holds every
+   longitude.
+2. **From the longitudes and latitudes of one datum to those of the other.**
+   PROJ keeps several operations between two systems and chooses one for each
+   position, so the displacements of every operation whose area meets the box
+   are united, with those of the operation PROJ takes outside every area when
+   the box is not within one, or one leaves a position unanswered. The
+   displacements are read at 49 positions of the box, at each of its two
+   heights, and the interval they span is widened by half its length on each
+   side. So is what the inverse of a projection by PROJ leaves, a millimetre
+   for the cylindrical equal-area one.
+3. **From the longitudes and latitudes to the second system**, as the first.
+
+| Projection | Where the image of an edge is parallel to an axis |
+|---|---|
+| Mercator, equidistant cylindrical, cylindrical equal-area | along all of it: meridians and parallels are the axes of the map |
+| transverse Mercator, Cassini-Soldner | on the central meridian and on the equator |
+| Lambert conic conformal, Albers | on the meridians a multiple of `90 / n` degrees off the central one, `n` being the cone constant |
+| polar stereographic | as a conic one with `n = 1` |
+
+- *Conic and polar.* A meridian is a line through the point where all meet,
+  turned by `n (λ - λ0)` from the vertical, and a parallel is a circle about
+  that point, at right angles to it. Either is parallel to an axis where the
+  turn is a multiple of 90 degrees.
+- *Transverse Mercator.* The map is conformal, so the turn of the meridians is
+  a harmonic function of the isometric coordinates. It is 0 on the central
+  meridian and on the equator and positive on the rest of the boundary of the
+  quadrant between them, hence positive inside by the maximum principle, and
+  it stays under 90 degrees up to the 80 degrees from the central meridian for
+  which the projection is read.
+- *Cassini-Soldner.* On the sphere `sin x = cos φ sin λ` and
+  `tan y = tan φ / cos λ`, whose derivatives are 0 at `λ = 0`, at `φ = 0` and at
+  90 degrees only.
+
+A projection absent from the table, such as an oblique one or the Lambert
+azimuthal equal-area one, a system that is not projected nor in longitudes and
+latitudes in degrees, such as one in grads, a pipeline, whose systems are not
+stated, and a box that reaches outside what is read of a projection, such as
+more than 80 degrees from the central meridian of a transverse one, have no such
+proof. The box is then the one of 21 positions along every edge, moved outward
+by the largest second difference between three consecutive ones, eight times the
+distance of a smooth curve from its chord. It may miss positions where the
+projection stretches without bound, as for a box of the whole world in a
+transverse or an azimuthal projection. The displacements of a change of datum
+are likewise measured and not proven.
+
+A geocentric system has extremes inside a box, and the parts of a pipeline are
+unknown, so lines through the box along each axis are read as well, 11 of them,
+or 11 by 11 with heights, with the same margin. So they are where the map of a
+system ends within the box, and the last position of the map on each line is
+found by halving. A pole is asked for at 36 longitudes, and at 360 where the map
+ends within the box, since it is a line in many maps. A box that holds one holds
+every longitude, and every latitude when the map lies between the lines. So does a box within a tenth of a degree of
+a pole, about which a change of datum takes any longitude, and one that the end
+of the map cuts and that holds three quarters of the turn. A part of the map
+between the lines that holds no pole is not found.
+
+The longitudes of a box are one interval. PROJ answers a longitude stated
+beyond 180 or -180, as in a box across the antimeridian from 170 to 190, as it
+is or in the turn from -180 to 180, according to the operation, so a result
+that passes one of them holds both: from -180 to 190.
+
+An `stbox` with a Z dimension transforms its heights with the displacements of
+step 2, or with the positions along the edges that join its two heights and
+along the lines through the box.
+
 ## 5. Readers and writers
 
 ### 5.1 What a reader accepts
@@ -152,3 +241,6 @@ through `spatial_set_srid`, and the transformations through
 `datum_transf_pj`, all in `meos/src/geo/tspatial_srid.c`; the comparison of
 two SRIDs is `ensure_same_srid`. A correction to this document cites the
 function that contradicts it.
+
+The box holding the transform of a box is `pj_region_box` in
+`meos/src/geo/pj_region.c`.
