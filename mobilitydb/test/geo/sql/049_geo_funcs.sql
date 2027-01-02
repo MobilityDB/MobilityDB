@@ -1634,6 +1634,14 @@ SELECT ST_AsText(geoUnion(ARRAY[geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))',
   'Polygon((1 1,3 1,3 3,1 3,1 1))']));
 SELECT ST_AsText(unaryUnion(geometry
   'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 1,3 1,3 3,1 3,1 1)))'));
+-- The union of three triangles two sides of which are parallel but for the
+-- last places of their coordinates and cross there
+SELECT ST_GeometryType(u), ST_NumGeometries(u), ST_NPoints(u),
+  round(ST_Area(u)::numeric, 3) AS area
+FROM (SELECT geoUnion(ARRAY[
+  geometry 'Polygon((-938.3751999593685 -1148.9392296929677,-660.311261897152 -1369.9769668418658,-502.9799014709008 -601.1710345408474,-938.3751999593685 -1148.9392296929677))',
+  'Polygon((-1176.7157182984115 -959.4783121367694,-819.2049407898469 -1243.669688471067,-1612.3006627972277 -1507.2839588509526,-1176.7157182984115 -959.4783121367694))',
+  'Polygon((-1042.6491767326997 -1066.0500782621311,-729.827246412706 -1314.7175325546411,-781.3088065315418 -737.2721207450779,-1042.6491767326997 -1066.0500782621311))'])) AS t(u);
 -- The ordinate a vertex holds is compared with the one a segment holds
 -- through it on the bound of every product, so a vertex on a segment with
 -- the ordinate the segment holds there keeps it, whose squares round below

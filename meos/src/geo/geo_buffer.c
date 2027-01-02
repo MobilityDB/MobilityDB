@@ -12051,6 +12051,23 @@ buffer_point_circles(POINT2D *pts, uint32_t n, double radius,
 }
 
 /**
+ * @brief Return whether a circle no larger than the distance holds a ring,
+ * its smallest enclosing circle compared with it exactly (#mec_radius_cmp)
+ * @param[in] pa Ring of segments
+ * @param[in] radius Distance, positive
+ */
+static bool
+buffer_ring_covered(const POINTARRAY *pa, double radius)
+{
+  POINT2D *pts = palloc(sizeof(POINT2D) * Max(pa->npoints, 1u));
+  for (uint32_t k = 0; k < pa->npoints; k++)
+    pts[k] = *getPoint2d_cp(pa, k);
+  bool result = mec_radius_cmp(pts, (int) pa->npoints, radius) <= 0;
+  pfree(pts);
+  return result;
+}
+
+/**
  * @brief Add to an edge array the offset curves of the rings of a polygon
  * with round or bevel joins, every piece of them exact
  * @details Every ring is offset with the joins (#buffer_join_ring_offsets),
@@ -12088,7 +12105,6 @@ buffer_polygon_offsets(const LWPOLY *poly, double radius, JoinStyle join,
   ExactMitre *mts = (join == JOIN_MITRE) ?
     buffer_keep(keep, sizeof(ExactMitre) * Max(total, 1u)) : NULL;
   uint32_t nmt = 0;
-  POINT2D *pts = palloc(sizeof(POINT2D) * Max(total, 1u));
   for (uint32_t r = 0; r < poly->nrings; r++)
   {
     const POINTARRAY *pa = poly->rings[r];
@@ -12103,25 +12119,19 @@ buffer_polygon_offsets(const LWPOLY *poly, double radius, JoinStyle join,
      * circle compared with the distance exactly (#mec_radius_cmp) */
     if (r > 0 && join == JOIN_ROUND)
     {
-      for (uint32_t k = 0; k < pa->npoints; k++)
-        pts[k] = *getPoint2d_cp(pa, k);
-      if (mec_radius_cmp(pts, (int) pa->npoints, radius) <= 0)
+      if (buffer_ring_covered(pa, radius))
         continue;
     }
     if (join == JOIN_MITRE)
     {
       if (! buffer_mitre_ring_offsets(pa, r == 0, radius, limit, tps, exts,
           &ntp, mts, &nmt, edges))
-      {
-        pfree(pts);
         return false;
-      }
     }
     else
       buffer_join_ring_offsets(pa, r == 0, radius, join, tps, exts, &ntp,
         edges);
   }
-  pfree(pts);
   return true;
 }
 
@@ -12749,22 +12759,17 @@ buffer_round_erosion(const LWGEOM *geom, double radius, int32_t srid)
   MeosArray *edges = meos_array_create(sizeof(Edge));
   edge_array_reserve(edges, 2 * (size_t) total);
   uint32_t ntp = 0;
-  POINT2D *pts = palloc(sizeof(POINT2D) * Max(total, 1u));
   for (uint32_t i = 0; i < nparts; i++)
   {
     const LWPOLY *poly = (const LWPOLY *) parts[i];
     if (poly->nrings == 0)
       continue;
-    const POINTARRAY *ext = poly->rings[0];
-    for (uint32_t k = 0; k < ext->npoints; k++)
-      pts[k] = *getPoint2d_cp(ext, k);
-    if (mec_radius_cmp(pts, (int) ext->npoints, radius) <= 0)
+    if (buffer_ring_covered(poly->rings[0], radius))
       continue;
     for (uint32_t r = 0; r < poly->nrings; r++)
       buffer_join_ring_offsets(poly->rings[r], r != 0, radius, JOIN_ROUND,
         tps, exts, &ntp, edges);
   }
-  pfree(pts);
   LWGEOM *result = NULL;
   if (edges->count == 0)
     result = lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0));
@@ -12859,17 +12864,17 @@ buffer_round_curve_erosion(const LWGEOM *geom, double radius, int32_t srid)
 }
 
 /**
- * @brief Return whether the erosion of a polygon with bevel or mitre joins is
- * empty because the distance is far beyond the size of the polygon
+ * @brief Return whether the erosion of a polygon is empty because the distance
+ * is far beyond the size of the polygon
  * @details Let P be a point of the polygon and D the diagonal of its box. Where
  * the boundary point nearest to P is within an edge, the strip of the edge
  * holds P, and where it is a vertex V turning into the polygon by the angle t,
  * P stands between the normals of its two edges, and the triangle of a bevel
- * join, which a mitre join holds too, reaches r cos(t/2) from V there. Either
- * is thus taken out where r cos(t/2) is greater than D at every vertex. The
- * cosine is read in doubles, cos(t/2)^2 = (1 + cos(t)) / 2 less far more than
- * its error, and the distance has to be twice D, so the answer is only told
- * where it holds; where it is not, the curves are arranged
+ * join, which a mitre and a round join hold too, reaches r cos(t/2) from V
+ * there. Either is thus taken out where r cos(t/2) is greater than D at every
+ * vertex. The cosine is read in doubles, cos(t/2)^2 = (1 + cos(t)) / 2 less
+ * far more than its error, and the distance has to be twice D, so the answer
+ * is only told where it holds; where it is not, the curves are arranged
  * @param[in] poly Polygon
  * @param[in] radius Distance, positive
  */
@@ -12904,8 +12909,8 @@ buffer_join_erosion_far(const LWPOLY *poly, double radius)
 }
 
 /**
- * @brief Return the erosion of a polygon or a multipolygon with bevel or mitre
- * joins, the region the exact offset curves of its rings wind around
+ * @brief Return the erosion of a polygon or a multipolygon, each polygon
+ * arranged alone, the region the exact offset curves of its rings wind around
  * clockwise, as #buffer_round_curve_erosion reads that of a curve polygon
  * @details The erosion is what the buffer of the complement leaves. Every ring
  * is walked as a ring of the complement, its shell as a hole of it, so that
@@ -12914,23 +12919,26 @@ buffer_join_erosion_far(const LWPOLY *poly, double radius)
  * the curves are then the polygon walked clockwise, the rectangle each edge
  * sweeps into it and the corner piece of each vertex turning into it, so they
  * wind around a point clockwise where the polygon holds it and none of these
- * pieces does. A hole enclosing no area is walked out and back as a closed
- * line is (#buffer_join_line_offsets). A piece swept across a thin polygon may
- * reach the next one, which it does not erode, so each polygon is arranged
- * alone
+ * pieces does, with round joins where no disc of the distance holds the whole
+ * shell. A hole winding around no point is walked out and back as a closed
+ * line is (#buffer_flat_shell_offsets), and one of area 0 that winds around
+ * some, a figure of eight, is not answered. A piece swept across a thin
+ * polygon may reach the next one, which it does not erode, so each polygon is
+ * arranged alone. With round joins it is asked for the polygons
+ * #buffer_round_erosion leaves
  * @param[in] geom Polygon or multipolygon
  * @param[in] radius Distance, positive
- * @param[in] join Join style, bevel or mitre
+ * @param[in] join Join style
  * @param[in] limit The mitre limit, positive
  * @param[in] srid Spatial reference identifier
- * @return NULL where the cut of a corner is not told or where the curves are
- * not arranged exactly
+ * @return NULL where the cut of a corner is not told, where a hole of area 0
+ * winds around points, or where the curves are not arranged exactly
  */
 static LWGEOM *
 buffer_join_erosion(const LWGEOM *geom, double radius, JoinStyle join,
   double limit, int32_t srid)
 {
-  assert(geom); assert(radius > 0.0); assert(join != JOIN_ROUND);
+  assert(geom); assert(radius > 0.0);
   if (geom->type == MULTIPOLYGONTYPE)
   {
     const LWMPOLY *mpoly = (const LWMPOLY *) geom;
@@ -12972,6 +12980,11 @@ buffer_join_erosion(const LWGEOM *geom, double radius, JoinStyle join,
   if (poly->nrings == 0 || ring_area_sign(poly->rings[0]) == 0 ||
       buffer_join_erosion_far(poly, radius))
     return lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0));
+  /* The pieces of a shell whose smallest enclosing circle is no larger than
+   * the distance leave none of its points, though with round joins their
+   * curves wind around some of them clockwise (#buffer_round_erosion) */
+  if (join == JOIN_ROUND && buffer_ring_covered(poly->rings[0], radius))
+    return lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0));
   BufferKeep keep = {0};
   MeosArray *edges = meos_array_create(sizeof(Edge));
   MeosArray *pts = meos_array_create(sizeof(POINT2D));
@@ -12981,8 +12994,12 @@ buffer_join_erosion(const LWGEOM *geom, double radius, JoinStyle join,
     const POINTARRAY *pa = poly->rings[r];
     if (r > 0 && ring_area_sign(pa) == 0)
     {
-      told = buffer_join_line_offsets(pa, radius, join, limit, ENDCAP_ROUND,
-        &keep, pts, edges);
+      /* The hole borrows its ring, which the polygon owns */
+      const LWPOLY hole = {.type = POLYGONTYPE, .srid = SRID_UNKNOWN,
+        .nrings = 1, .maxrings = 1, .rings = (POINTARRAY **) &poly->rings[r]};
+      bool ok = false;
+      told = buffer_flat_shell_offsets((const LWGEOM *) &hole, radius, join,
+        limit, &keep, pts, edges, &ok) && ok;
       continue;
     }
     TangentPoint *tps = buffer_keep(&keep, sizeof(TangentPoint) *
@@ -13585,6 +13602,11 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
     if (join_style == JOIN_ROUND)
     {
       LWGEOM *exact = buffer_round_erosion(geom, -radius, srid);
+      if (exact)
+        return exact;
+      /* A hole enclosing no area is offset there as the line it draws */
+      exact = buffer_join_erosion(geom, -radius, join_style, mitre_limit,
+        srid);
       if (exact)
         return exact;
     }
