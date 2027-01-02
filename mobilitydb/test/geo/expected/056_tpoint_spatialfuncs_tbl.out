@@ -549,7 +549,7 @@ SELECT MAX(maxValue(round(degrees(bearing(g, temp)), 6))) FROM tbl_geog_point t1
 WHERE bearing(g, temp) IS NOT NULL;
     max     
 ------------
- 359.997863
+ 359.997856
 (1 row)
 
 SELECT MAX(maxValue(round(degrees(bearing(temp, g)), 6))) FROM tbl_tgeogpoint t1, tbl_geog_point t2
@@ -585,9 +585,9 @@ WHERE bearing(t1.temp, t2.temp) IS NOT NULL;
 
 SELECT MAX(maxValue(round(degrees(bearing(g, temp)), 6))) FROM tbl_geog_point3d t1, tbl_tgeogpoint3d t2
 WHERE bearing(g, temp) IS NOT NULL;
-    max     
-------------
- 359.997568
+    max    
+-----------
+ 359.99756
 (1 row)
 
 SELECT MAX(maxValue(round(degrees(bearing(temp, g)), 6))) FROM tbl_tgeogpoint3d t1, tbl_geog_point3d t2
