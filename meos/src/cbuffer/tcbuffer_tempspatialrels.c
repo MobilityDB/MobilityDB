@@ -2187,6 +2187,76 @@ tcontains_geo_tcbuffer_native(const Temporal *temp, const GSERIALIZED *gs,
 }
 
 /*****************************************************************************
+ * Ever within a distance
+ *****************************************************************************/
+
+/**
+ * @brief Return true if a temporal circular buffer sequence is within a
+ * distance of a geometry at an instant it holds
+ */
+static bool
+tcbufferseq_ever_within_held(const TSequence *seq, double dist,
+  const void *ctx)
+{
+  if (seq->count == 1 || ! MEOS_FLAGS_LINEAR_INTERP(seq->flags))
+  {
+    for (int i = 0; i < seq->count; i++)
+      if (tcbufferseq_inst_held(seq, i) && tcbuffer_disc_within_ctx(
+          DatumGetCbufferP(tinstant_value_p(TSEQUENCE_INST_N(seq, i))), dist,
+          ctx))
+        return true;
+    return false;
+  }
+  for (int i = 1; i < seq->count; i++)
+    if (tcbufferseg_ever_within_ctx(
+        DatumGetCbufferP(tinstant_value_p(TSEQUENCE_INST_N(seq, i - 1))),
+        DatumGetCbufferP(tinstant_value_p(TSEQUENCE_INST_N(seq, i))), dist,
+        ctx, i > 1 || seq->period.lower_inc,
+        i < seq->count - 1 || seq->period.upper_inc))
+      return true;
+  return false;
+}
+
+/**
+ * @ingroup meos_internal_cbuffer_rel_ever
+ * @brief Return 1 if a temporal circular buffer is within a distance of a
+ * geometry at an instant it holds, 0 if not, and -1 for a geometry that has no
+ * edge decomposition
+ * @details The nearest approach distance is that of the closed trajectory: it
+ * is also attained at a bound the sequence excludes, and it is the double
+ * nearest the exact one, so a distance equal to it is decided by the segments,
+ * read exactly over continuous time, as #tpoint_linear_ea_dwithin_geom reads
+ * those of a temporal point
+ * @param[in] temp Temporal circular buffer
+ * @param[in] gs Geometry
+ * @param[in] dist Distance
+ */
+int
+edwithin_tcbuffer_geo_held(const Temporal *temp, const GSERIALIZED *gs,
+  double dist)
+{
+  void *ctx = tcbuffer_geo_ctx_make(gs, false);
+  if (! ctx)
+    return -1;
+  bool result = false;
+  assert(temptype_subtype(temp->subtype));
+  if (temp->subtype == TINSTANT)
+    result = tcbuffer_disc_within_ctx(
+      DatumGetCbufferP(tinstant_value_p((TInstant *) temp)), dist, ctx);
+  else if (temp->subtype == TSEQUENCE)
+    result = tcbufferseq_ever_within_held((TSequence *) temp, dist, ctx);
+  else /* TSEQUENCESET */
+  {
+    const TSequenceSet *ss = (TSequenceSet *) temp;
+    for (int i = 0; i < ss->count && ! result; i++)
+      result = tcbufferseq_ever_within_held(TSEQUENCESET_SEQ_N(ss, i), dist,
+        ctx);
+  }
+  tcbuffer_geo_ctx_free(ctx);
+  return result ? 1 : 0;
+}
+
+/*****************************************************************************
  * Ever/always touches
  *
  * eTouches and aTouches derive from the same contact set as the temporal
@@ -2201,14 +2271,15 @@ tcontains_geo_tcbuffer_native(const Temporal *temp, const GSERIALIZED *gs,
 /**
  * @brief Return true if a temporal circular buffer sequence ever touches the
  * geometry
- * @details The function scans the instants and (for linear interpolation) the
- * per-segment contact roots with early exit.
+ * @details The function scans the instants the sequence holds
+ * (#tcbufferseq_inst_held) and (for linear interpolation) the per-segment
+ * contact roots with early exit.
  */
 static bool
 tcbufferseq_ever_touches_native(const TSequence *seq, const void *ctx)
 {
   for (int i = 0; i < seq->count; i++)
-    if (tcbuffer_disc_touch_ctx(
+    if (tcbufferseq_inst_held(seq, i) && tcbuffer_disc_touch_ctx(
         DatumGetCbufferP(tinstant_value_p(TSEQUENCE_INST_N(seq, i))), ctx))
       return true;
   /* For discrete and step interpolation a contact can only occur at an instant
