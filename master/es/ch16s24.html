@@ -28,7 +28,7 @@ WHERE block IN (SELECT unnest(getValues(tquadbin(traj, 8)))::bigint);
 		<p><code class="varname">asBinary</code> y <code class="varname">asHexWKB</code> toman un orden de bytes donde PostGIS toma <code class="varname">outasin</code>, y sin él devuelven los bytes de <code class="varname">ST_AsBinary</code> y <code class="varname">ST_AsHexWKB</code>.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="raster_rasterValue"></a>
-				<a class="indexterm" name="id16559"></a>
+				<a class="indexterm" name="id16611"></a>
 				<p>Lee una banda de ráster a lo largo de una trayectoria</p>
 				<pre class="programlisting syntax">
 rasterValue(tgeompoint,rast raster,band integer=1,exclude_nodata_value boolean=true,
@@ -93,7 +93,7 @@ FROM t, r, ST_Tile(rast, 2, 2) AS tile;
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/rastervalue.png" width="100%" alt="La trayectoria del primer ejemplo sobre los valores de los píxeles (a) y el número temporal leído a lo largo de ella (b), que cambia donde la trayectoria entra en otro píxel. La trayectoria del segundo ejemplo (c) y el valor bilineal a lo largo de ella (d), que se interpola entre los centros de los píxeles, marcados con una cruz. Los números en rojo marcan los mismos instantes a ambos lados. Un círculo abierto es un valor que comienza después del instante."></td></tr></table></div>
 				</div><p class="title"><b>Figura 16.7. La trayectoria del primer ejemplo sobre los valores de los píxeles (a) y el número temporal leído a lo largo de ella (b), que cambia donde la trayectoria entra en otro píxel. La trayectoria del segundo ejemplo (c) y el valor bilineal a lo largo de ella (d), que se interpola entre los centros de los píxeles, marcados con una cruz. Los números en rojo marcan los mismos instantes a ambos lados. Un círculo abierto es un valor que comienza después del instante.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="raster_valueCount"></a>
-				<a class="indexterm" name="id16597"></a>
+				<a class="indexterm" name="id16649"></a>
 				<p>Devuelve el número de píxeles de una banda de un ráster que contienen cada valor</p>
 				<pre class="programlisting syntax">
 valueCount(rast raster,nband integer=1,exclude_nodata_value boolean=true,
@@ -121,7 +121,7 @@ FROM rast, valueCount(r, 1, true, NULL::float[], 0.1) ORDER BY 1;
 -- 3.00 | 1
 </pre>
 			</li><li class="listitem"><a name="raster_valuePercent"></a>
-				<a class="indexterm" name="id16609"></a>
+				<a class="indexterm" name="id16661"></a>
 				<p>Devuelve la proporción de los píxeles de una banda de un ráster que contienen cada valor</p>
 				<pre class="programlisting syntax">
 valuePercent(rast raster,nband integer=1,exclude_nodata_value boolean=true,
@@ -145,7 +145,7 @@ SELECT valuePercent(r, 2::float), valuePercent(r, 3::float) FROM rast;
 -- 0.5 | 0.125
 </pre>
 			</li><li class="listitem"><a name="raster_sameAlignment"></a>
-				<a class="indexterm" name="id16621"></a>
+				<a class="indexterm" name="id16673"></a>
 								<p>Devuelve verdadero si los rásteres están sobre la misma rejilla</p>
 				<pre class="programlisting syntax">
 sameAlignment(rast1 raster,rast2 raster) → boolean
@@ -164,7 +164,7 @@ FROM r;
 -- t | f | f
 </pre>
 			</li><li class="listitem"><a name="raster_notSameAlignmentReason"></a>
-				<a class="indexterm" name="id16635"></a>
+				<a class="indexterm" name="id16687"></a>
 				<p>Devuelve por qué dos rásteres no están sobre la misma rejilla</p>
 				<pre class="programlisting syntax">
 notSameAlignmentReason(rast1 raster,rast2 raster) → text
@@ -181,7 +181,7 @@ FROM r;
 --   The rasters have different scales on the X axis
 </pre>
 			</li><li class="listitem"><a name="raster_rasterUnion"></a>
-				<a class="indexterm" name="id16644"></a>
+				<a class="indexterm" name="id16696"></a>
 				<p>Devuelve la unión de los rásteres de una columna</p>
 				<pre class="programlisting syntax">
 rasterUnion(raster) → raster
@@ -201,7 +201,7 @@ SELECT ST_DumpValues(rasterUnion(r, 'MEAN' ORDER BY id), 1) FROM tiles;
 -- {{1,1,NULL},{1,2,3},{NULL,3,3}}
 </pre>
 			</li><li class="listitem"><a name="raster_reclass"></a>
-				<a class="indexterm" name="id16671"></a>
+				<a class="indexterm" name="id16723"></a>
 				<p>Devuelve un ráster cuya banda contiene las clases a las que una expresión asigna sus valores</p>
 				<pre class="programlisting syntax">
 reclass(raster,nband integer,reclassexpr text,pixeltype text,nodataval float=NULL)
@@ -233,10 +233,10 @@ SELECT rasterValue(tgeompoint 'SRID=4326;{POINT(0.5 2.5)@2001-01-01,
 -- {1@2001-01-01, 2@2001-01-02, 2@2001-01-03}
 </pre>
 			</li><li class="listitem"><a name="raster_rasterAdd"></a>
-				<a class="indexterm" name="id16689"></a>
-				<a class="indexterm" name="id16692"></a>
-				<a class="indexterm" name="id16695"></a>
-				<a class="indexterm" name="id16698"></a>
+				<a class="indexterm" name="id16741"></a>
+				<a class="indexterm" name="id16744"></a>
+				<a class="indexterm" name="id16747"></a>
+				<a class="indexterm" name="id16750"></a>
 				<p>Adición, resta, multiplicación y división de rásteres, píxel a píxel</p>
 				<pre class="programlisting syntax">
 {float,raster} {+, -, *, /} {float,raster} → raster
@@ -273,7 +273,7 @@ FROM rast;
 --   61.5@2001-01-02 18:00:00+00, 61.5@2001-01-03 00:00:00+00]
 </pre>
 			</li><li class="listitem"><a name="raster_slope"></a>
-				<a class="indexterm" name="id16716"></a>
+				<a class="indexterm" name="id16768"></a>
 				<p>Devuelve la pendiente de una banda de un ráster, píxel a píxel</p>
 				<pre class="programlisting syntax">
 slope(rast raster,nband integer=1,pixeltype text='32BF',units text='DEGREES',
@@ -293,7 +293,7 @@ FROM plane;
 -- 45 | 100
 </pre>
 			</li><li class="listitem"><a name="raster_tri"></a>
-				<a class="indexterm" name="id16731"></a>
+				<a class="indexterm" name="id16783"></a>
 				<p>Devuelve el índice de rugosidad del terreno de una banda de un ráster, píxel a píxel</p>
 				<pre class="programlisting syntax">
 tri(rast raster,nband integer=1,pixeltype text='32BF',interpolate_nodata boolean=false)
@@ -312,7 +312,7 @@ SELECT ST_DumpValues(tri(r), 1) FROM dem;
 -- {{3.75,3.75,5,1.875},{5,7.5,NULL,3.75},{5,8.125,8.125,3.125},{2.5,5.625,5.625,3.75}}
 </pre>
 			</li><li class="listitem"><a name="raster_tpi"></a>
-				<a class="indexterm" name="id16742"></a>
+				<a class="indexterm" name="id16794"></a>
 				<p>Devuelve el índice de posición topográfica de una banda de un ráster, píxel a píxel</p>
 				<pre class="programlisting syntax">
 tpi(rast raster,nband integer=1,pixeltype text='32BF',interpolate_nodata boolean=false)
@@ -331,7 +331,7 @@ SELECT ST_DumpValues(tpi(r, interpolate_nodata =&gt; true), 1) FROM dem;
 -- {{-3.75,-1.875,-1.875,1.25},{-3.75,0,0,3.75},{-3.75,0,0,3.75},{-1.25,1.875,1.875,3.75}}
 </pre>
 			</li><li class="listitem"><a name="raster_mapAlgebra"></a>
-				<a class="indexterm" name="id16753"></a>
+				<a class="indexterm" name="id16805"></a>
 				<p>Devuelve una estadística del vecindario de cada píxel de una banda de un ráster</p>
 				<pre class="programlisting syntax">
 mapAlgebra(rast raster,nband integer,stat text,pixeltype text=NULL,
@@ -351,7 +351,7 @@ FROM dem;
 --  {27.5,32.5,42.5,47.5}}
 </pre>
 			</li><li class="listitem"><a name="raster_clip"></a>
-				<a class="indexterm" name="id16781"></a>
+				<a class="indexterm" name="id16833"></a>
 				<p>Devuelve un ráster que conserva los píxeles de otro que una geometría cubre</p>
 				<pre class="programlisting syntax">
 clip(raster,geom geometry,crop boolean=true,touched boolean=false) → raster
@@ -375,8 +375,8 @@ FROM rast;
 -- {{10,20},{40,50}} | {{10,20,NULL},{40,50,NULL},{NULL,NULL,NULL}}
 </pre>
 			</li><li class="listitem"><a name="raster_transform"></a>
-				<a class="indexterm" name="id16794"></a>
-				<a class="indexterm" name="id16797"></a>
+				<a class="indexterm" name="id16846"></a>
+				<a class="indexterm" name="id16849"></a>
 				<p>Devuelve un ráster expresado en otro sistema de referencia espacial</p>
 				<pre class="programlisting syntax">
 transform(raster,srid integer,algorithm text='NearestNeighbour',maxerr float=0.125,
@@ -415,7 +415,7 @@ FROM rast;
 -- 32631 | 3 | 3
 </pre>
 			</li><li class="listitem"><a name="raster_rescale"></a>
-				<a class="indexterm" name="id16825"></a>
+				<a class="indexterm" name="id16877"></a>
 				<p>Devuelve un ráster remuestreado a otro tamaño de píxel</p>
 				<pre class="programlisting syntax">
 rescale(raster,scalex float,scaley float,algorithm text='NearestNeighbour',
@@ -437,7 +437,7 @@ FROM rast;
 -- 6 | 6 | 0.5
 </pre>
 			</li><li class="listitem"><a name="raster_summaryStats"></a>
-				<a class="indexterm" name="id16836"></a>
+				<a class="indexterm" name="id16888"></a>
 				<p>Devuelve las estadísticas de los píxeles de una banda de ráster</p>
 				<pre class="programlisting syntax">
 summaryStats(raster,nband integer=1,exclude_nodata_value boolean=true) → summarystats
@@ -455,7 +455,7 @@ SELECT (summaryStats(r)).* FROM rast;
 -- 9 | 450 | 50 | 25.81988897471611 | 10 | 90
 </pre>
 			</li><li class="listitem"><a name="raster_summaryStatsAgg"></a>
-				<a class="indexterm" name="id16847"></a>
+				<a class="indexterm" name="id16899"></a>
 				<p>Devuelve las estadísticas de los píxeles de una banda sobre los rásteres de una columna</p>
 				<pre class="programlisting syntax">
 summaryStatsAgg(raster,nband integer,exclude_nodata_value boolean) → summarystats
@@ -473,12 +473,12 @@ SELECT (summaryStatsAgg(r, 1, true)).* FROM tiles;
 -- 8 | 16 | 2 | 1 | 1 | 3
 </pre>
 			</li><li class="listitem"><a name="raster_summarystatsCount"></a>
-				<a class="indexterm" name="id16863"></a>
-				<a class="indexterm" name="id16866"></a>
-				<a class="indexterm" name="id16869"></a>
-				<a class="indexterm" name="id16872"></a>
-				<a class="indexterm" name="id16875"></a>
-				<a class="indexterm" name="id16878"></a>
+				<a class="indexterm" name="id16915"></a>
+				<a class="indexterm" name="id16918"></a>
+				<a class="indexterm" name="id16921"></a>
+				<a class="indexterm" name="id16924"></a>
+				<a class="indexterm" name="id16927"></a>
+				<a class="indexterm" name="id16930"></a>
 				<p>Devuelve el número de píxeles, la suma, la media, la desviación estándar, el mínimo o el máximo de las estadísticas de una banda de ráster</p>
 				<pre class="programlisting syntax">
 summarystatsCount(summarystats) → bigint
@@ -502,7 +502,7 @@ SELECT summarystatsCount(summaryStats(r)), summarystatsMean(summaryStats(r)),
 -- 9 | 50 | 25.81988897471611
 </pre>
 			</li><li class="listitem"><a name="raster_dumpAsPolygons"></a>
-				<a class="indexterm" name="id16894"></a>
+				<a class="indexterm" name="id16946"></a>
 				<p>Devuelve los polígonos de una banda de ráster, uno por cada grupo de píxeles que comparten un valor <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 
 </p>
@@ -525,7 +525,7 @@ ORDER BY val;
 -- 2 | POLYGON((1 2,1 1,0 1,0 0,3 0,3 2,1 2))
 </pre>
 			</li><li class="listitem"><a name="raster_pixelAsPoints"></a>
-				<a class="indexterm" name="id16913"></a>
+				<a class="indexterm" name="id16965"></a>
 				<p>Devuelve los píxeles de una banda de ráster como puntos <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 
 </p>
@@ -544,7 +544,7 @@ SELECT ST_AsText(geom), val, x, y FROM rast, pixelAsPoints(r) LIMIT 2;
 -- POINT(14 20) |   3 | 3 | 1
 </pre>
 			</li><li class="listitem"><a name="raster_dumpValues"></a>
-				<a class="indexterm" name="id16930"></a>
+				<a class="indexterm" name="id16982"></a>
 				<p>Devuelve los valores de las bandas de un ráster como arreglos</p>
 				<pre class="programlisting syntax">
 dumpValues(rast raster,nband integer[]=NULL,exclude_nodata_value boolean=true)
@@ -561,7 +561,7 @@ SELECT dumpValues(r, 1), dumpValues(r, 1, false) FROM rast;
 -- {{1.5,NULL,3},{4,5,6}} | {{1.5,-9999,3},{4,5,6}}
 </pre>
 			</li><li class="listitem"><a name="raster_rasterTileValue"></a>
-				<a class="indexterm" name="id16944"></a>
+				<a class="indexterm" name="id16996"></a>
 				<p>Muestrea una tesela ráster <code class="varname">raquet</code> a lo largo de una trayectoria</p>
 				<pre class="programlisting syntax">
 rasterTileValue(tgeompoint,rast raquet) → tfloat
@@ -574,7 +574,7 @@ FROM trips t JOIN elevation_tiles r
   ON r.quadbin IN (SELECT unnest(getValues(tquadbin(t.trip, 8))));
 </pre>
 			</li><li class="listitem"><a name="raster_rasterTileValueArray"></a>
-				<a class="indexterm" name="id16961"></a>
+				<a class="indexterm" name="id17013"></a>
 				<p>Muestrea un arreglo de teselas ráster <code class="varname">raquet</code> a lo largo de una trayectoria</p>
 				<pre class="programlisting syntax">
 rasterTileValue(tgeompoint,rast raquet[]) → tfloat
@@ -587,8 +587,8 @@ JOIN elevation_tiles r ON r.quadbin IN (SELECT unnest(getValues(tquadbin(t.trip,
 GROUP BY t.tripid, t.trip;
 </pre>
 			</li><li class="listitem"><a name="raster_rasterValueSeries"></a>
-				<a class="indexterm" name="id16974"></a>
-				<a class="indexterm" name="id16977"></a>
+				<a class="indexterm" name="id17026"></a>
+				<a class="indexterm" name="id17029"></a>
 				<p>Muestrea una serie de rásteres a lo largo de una trayectoria</p>
 				<pre class="programlisting syntax">
 rasterValue(tgeompoint,rast raster[],validtime tstzspan[],band integer=1) → tfloat
@@ -618,7 +618,7 @@ FROM trips t JOIN ndvi_series s
 GROUP BY t.tripid, t.trip;
 </pre>
 			</li><li class="listitem"><a name="raster_rasterTileValueQuadbin"></a>
-				<a class="indexterm" name="id16994"></a>
+				<a class="indexterm" name="id17046"></a>
 				<p>Muestrea un chip ráster de Raquet a lo largo de una trayectoria usando una celda QUADBIN para la georreferenciación</p>
 				<pre class="programlisting syntax">
 rasterTileValueQuadbin(tgeompoint,pixels bytea,width integer,height integer,
@@ -638,7 +638,7 @@ SELECT t.tripid, avgValue(rasterTileValueQuadbin(t.trip,
 JOIN sst_raquet r ON r.block IN (SELECT unnest(getValues(tquadbin(t.trip, 6)))::bigint);
 </pre>
 			</li><li class="listitem"><a name="raster_atRasterValue"></a>
-				<a class="indexterm" name="id17021"></a>
+				<a class="indexterm" name="id17073"></a>
 				<p>Devuelve la parte de una trayectoria donde el valor ráster que lee cae dentro de un rango de flotante</p>
 				<pre class="programlisting syntax">
 atRasterValue(tgeompoint,rast raster,vspan floatspan,band integer=1) → tgeompoint
@@ -664,7 +664,7 @@ SELECT asText(atRasterValue(tgeompoint 'SRID=4326;
    POINT(0.5 0.5)@2001-01-03]} */
 </pre>
 			</li><li class="listitem"><a name="raster_minusRasterValue"></a>
-				<a class="indexterm" name="id17041"></a>
+				<a class="indexterm" name="id17093"></a>
 				<p>Devuelve la parte de una trayectoria donde el valor ráster que lee cae fuera de un rango de flotante</p>
 				<pre class="programlisting syntax">
 minusRasterValue(tgeompoint,rast raster,vspan floatspan,band integer=1) → tgeompoint
@@ -682,7 +682,7 @@ SELECT asText(minusRasterValue(traj, elev_raster, floatspan '[40, 9999]')) FROM 
   elevation_raster;
 </pre>
 			</li><li class="listitem"><a name="raster_eRasterValue"></a>
-				<a class="indexterm" name="id17061"></a>
+				<a class="indexterm" name="id17113"></a>
 				<p>Devuelve verdadero si la trayectoria alguna vez lee un valor de píxel ráster dentro de un rango de flotante</p>
 				<pre class="programlisting syntax">
 eRasterValue(tgeompoint,rast raster,vspan floatspan,band integer=1) → boolean
@@ -700,7 +700,7 @@ SELECT tripid FROM trips,
   elevation_raster WHERE eRasterValue(trip, elev_raster, floatspan '[200, 9999]');
 </pre>
 			</li><li class="listitem"><a name="raster_aRasterValue"></a>
-				<a class="indexterm" name="id17083"></a>
+				<a class="indexterm" name="id17135"></a>
 				<p>Devuelve verdadero si cada valor de píxel que la trayectoria lee sobre el ráster está dentro de un rango de flotante</p>
 				<pre class="programlisting syntax">
 aRasterValue(tgeompoint,rast raster,vspan floatspan,band integer=1) → boolean

@@ -7,8 +7,8 @@
 		<p>Las funciones de esta sección responden una pregunta sobre una geometría y no sobre un tipo temporal. Cada una indica cómo lee una geometría delimitada por arcos circulares, ya que una respuesta construida a partir de los arcos mismos y una construida a partir de una aproximación poligonal de ellos no son la misma respuesta.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="geo_asText"></a>
-				<a class="indexterm" name="id5113"></a>
-				<a class="indexterm" name="id5116"></a>
+				<a class="indexterm" name="id5165"></a>
+				<a class="indexterm" name="id5168"></a>
 				<p>Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -28,7 +28,7 @@ SELECT asEWKT(geography 'Linestring(1 2,3 4)');
 -- SRID=4326;LINESTRING(1 2,3 4)
 </pre>
 			</li><li class="listitem"><a name="geo_asGeoJSON"></a>
-				<a class="indexterm" name="id5139"></a>
+				<a class="indexterm" name="id5191"></a>
 				<p>Devuelve la representación GeoJSON <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -46,10 +46,10 @@ SELECT asGeoJSON(geography 'Point(1 2)', 9, 2);
 -- {"type":"Point","crs":{"type":"name","properties":{"name":"EPSG:4326"}},"coordinates":[1,2]}
 </pre>
 			</li><li class="listitem"><a name="geo_asBinary"></a>
-				<a class="indexterm" name="id5162"></a>
-				<a class="indexterm" name="id5165"></a>
-				<a class="indexterm" name="id5168"></a>
-				<a class="indexterm" name="id5171"></a>
+				<a class="indexterm" name="id5214"></a>
+				<a class="indexterm" name="id5217"></a>
+				<a class="indexterm" name="id5220"></a>
+				<a class="indexterm" name="id5223"></a>
 				<p>Devuelve la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), la representación hexadecimal binaria conocida (HexWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -77,10 +77,10 @@ SELECT asHexEWKB(geography 'Point(4.35 50.85)');
 -- 0101000020E61000006666666666661140CDCCCCCCCC6C4940
 </pre>
 			</li><li class="listitem"><a name="geo_geometryFromText"></a>
-				<a class="indexterm" name="id5197"></a>
-				<a class="indexterm" name="id5200"></a>
-				<a class="indexterm" name="id5203"></a>
-				<a class="indexterm" name="id5206"></a>
+				<a class="indexterm" name="id5249"></a>
+				<a class="indexterm" name="id5252"></a>
+				<a class="indexterm" name="id5255"></a>
+				<a class="indexterm" name="id5258"></a>
 				<p>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -106,8 +106,8 @@ SELECT geometryFromText(text '0101000000000000000000F03F0000000000000040');
 -- ERROR:  parse error - invalid geometry
 </pre>
 			</li><li class="listitem"><a name="geo_geometryFromGeoJSON"></a>
-				<a class="indexterm" name="id5228"></a>
-				<a class="indexterm" name="id5231"></a>
+				<a class="indexterm" name="id5280"></a>
+				<a class="indexterm" name="id5283"></a>
 				<p>Entrada desde la representación GeoJSON <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -126,14 +126,14 @@ SELECT asEWKT(geographyFromGeoJSON(text '{"type":"Point","coordinates":[4.35,50.
 -- SRID=4326;POINT(4.35 50.85)
 </pre>
 			</li><li class="listitem"><a name="geo_geometryFromBinary"></a>
-				<a class="indexterm" name="id5253"></a>
-				<a class="indexterm" name="id5256"></a>
-				<a class="indexterm" name="id5259"></a>
-				<a class="indexterm" name="id5262"></a>
-				<a class="indexterm" name="id5265"></a>
-				<a class="indexterm" name="id5268"></a>
-				<a class="indexterm" name="id5271"></a>
-				<a class="indexterm" name="id5274"></a>
+				<a class="indexterm" name="id5305"></a>
+				<a class="indexterm" name="id5308"></a>
+				<a class="indexterm" name="id5311"></a>
+				<a class="indexterm" name="id5314"></a>
+				<a class="indexterm" name="id5317"></a>
+				<a class="indexterm" name="id5320"></a>
+				<a class="indexterm" name="id5323"></a>
+				<a class="indexterm" name="id5326"></a>
 				<p>Entrada desde la representación binaria conocida (WKB), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -161,7 +161,7 @@ SELECT asEWKT(geographyFromHexEWKB('0101000020E61000006666666666661140CDCCCCCCCC
 -- SRID=4326;POINT(4.35 50.85)
 </pre>
 			</li><li class="listitem"><a name="geo_orientedenvelope"></a>
-				<a class="indexterm" name="id5296"></a>
+				<a class="indexterm" name="id5348"></a>
 				<p>Devuelve el rectángulo de área mínima que encierra una geometría</p>
 				<pre class="programlisting syntax">
 orientedEnvelope(geometry) → geometry
@@ -176,7 +176,7 @@ SELECT ST_AsText(round(orientedEnvelope(geometry 'Circularstring(0 0,0.5 0.1,1 0
 -- POLYGON((1 0.1,0 0.1,0 0,1 0,1 0.1))
 </pre>
 			</li><li class="listitem"><a name="geo_convexhull"></a>
-				<a class="indexterm" name="id5304"></a>
+				<a class="indexterm" name="id5356"></a>
 				<p>Devuelve la geometría convexa más pequeña que encierra una geometría</p>
 				<pre class="programlisting syntax">
 convexHull(geometry) → geometry
@@ -191,7 +191,7 @@ SELECT ST_AsText(round(convexHull(geometry 'Circularstring(5 0,0 5,-5 0)'), 6));
 -- CURVEPOLYGON(COMPOUNDCURVE((5 0,-5 0),CIRCULARSTRING(-5 0,0 5,5 0)))
 </pre>
 			</li><li class="listitem"><a name="geo_issimple"></a>
-				<a class="indexterm" name="id5312"></a>
+				<a class="indexterm" name="id5364"></a>
 				<p>Devuelve verdadero si una geometría no tiene ningún punto en el que se cruce o se toque a sí misma</p>
 				<pre class="programlisting syntax">
 isSimple(geometry) → boolean
@@ -206,7 +206,7 @@ SELECT isSimple(geometry 'Multilinestring((0 0,10 0),(10 0,10 10))');
 -- true
 </pre>
 			</li><li class="listitem"><a name="geo_buffer"></a>
-				<a class="indexterm" name="id5320"></a>
+				<a class="indexterm" name="id5372"></a>
 				<p>Devuelve la geometría que contiene todos los puntos situados a una distancia dada de una geometría</p>
 				<pre class="programlisting syntax">
 buffer(geometry,float,options text='') → geometry
@@ -224,7 +224,7 @@ SELECT ST_AsText(round(buffer(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,
 -- CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-1 0,2 3,5 0),CIRCULARSTRING(5 0,2 -3,-1 0)))
 </pre>
 			</li><li class="listitem"><a name="geo_relate"></a>
-				<a class="indexterm" name="id5343"></a>
+				<a class="indexterm" name="id5395"></a>
 				<p>Devuelve la matriz de intersección DE-9IM de dos geometrías o si coincide con un patrón</p>
 				<pre class="programlisting syntax">
 relate(geometry,geometry) → text
@@ -245,12 +245,12 @@ SELECT relate(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)',
 -- true
 </pre>
 			</li><li class="listitem"><a name="geo_spatialrels"></a>
-				<a class="indexterm" name="id5367"></a>
-				<a class="indexterm" name="id5370"></a>
-				<a class="indexterm" name="id5373"></a>
-				<a class="indexterm" name="id5376"></a>
-				<a class="indexterm" name="id5379"></a>
-				<a class="indexterm" name="id5382"></a>
+				<a class="indexterm" name="id5419"></a>
+				<a class="indexterm" name="id5422"></a>
+				<a class="indexterm" name="id5425"></a>
+				<a class="indexterm" name="id5428"></a>
+				<a class="indexterm" name="id5431"></a>
+				<a class="indexterm" name="id5434"></a>
 				<p>Devuelve verdadero si dos geometrías satisfacen una relación espacial</p>
 				<pre class="programlisting syntax">
 contains({geometry,geography},{geometry,geography}) → boolean
@@ -284,7 +284,7 @@ SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,1 0,2 
 -- true
 </pre>
 			</li><li class="listitem"><a name="geo_orderingequals"></a>
-				<a class="indexterm" name="id5403"></a>
+				<a class="indexterm" name="id5455"></a>
 				<p>Devuelve verdadero si dos geometrías tienen los mismos vértices en el mismo orden</p>
 				<pre class="programlisting syntax">
 orderingEquals(geometry,geometry) → boolean
@@ -299,7 +299,7 @@ SELECT geoEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)')
 -- true
 </pre>
 			</li><li class="listitem"><a name="geo_dwithin"></a>
-				<a class="indexterm" name="id5416"></a>
+				<a class="indexterm" name="id5468"></a>
 				<p>Devuelve verdadero si dos geometrías están a una distancia dada</p>
 				<pre class="programlisting syntax">
 dwithin(geometry,geometry,float) → boolean
@@ -317,9 +317,9 @@ SELECT dwithin(geography 'Point(0 0)', geography 'Point(0 1)', 110800, false);
 -- false
 </pre>
 			</li><li class="listitem"><a name="geo_measures"></a>
-				<a class="indexterm" name="id5428"></a>
-				<a class="indexterm" name="id5431"></a>
-				<a class="indexterm" name="id5434"></a>
+				<a class="indexterm" name="id5480"></a>
+				<a class="indexterm" name="id5483"></a>
+				<a class="indexterm" name="id5486"></a>
 				<p>Devuelve el área, el perímetro o el centroide de una geometría o una geografía</p>
 				<pre class="programlisting syntax">
 area(geometry) → float
@@ -343,9 +343,9 @@ SELECT round(area(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))', false)::numeric);
 -- 12364031799
 </pre>
 			</li><li class="listitem"><a name="geo_distances"></a>
-				<a class="indexterm" name="id5445"></a>
-				<a class="indexterm" name="id5448"></a>
-				<a class="indexterm" name="id5451"></a>
+				<a class="indexterm" name="id5497"></a>
+				<a class="indexterm" name="id5500"></a>
+				<a class="indexterm" name="id5503"></a>
 				<p>Devuelve la distancia, la línea que une los puntos más cercanos o la distancia máxima de dos geometrías o geografías</p>
 				<pre class="programlisting syntax">
 distance(geometry,geometry) → float
@@ -368,11 +368,11 @@ SELECT round(distance(geography 'Point(0 0)', geography 'Point(0 1)', false)::nu
 -- 111195.080
 </pre>
 			</li><li class="listitem"><a name="geo_accessors"></a>
-				<a class="indexterm" name="id5463"></a>
-				<a class="indexterm" name="id5466"></a>
-				<a class="indexterm" name="id5469"></a>
-				<a class="indexterm" name="id5472"></a>
-				<a class="indexterm" name="id5475"></a>
+				<a class="indexterm" name="id5515"></a>
+				<a class="indexterm" name="id5518"></a>
+				<a class="indexterm" name="id5521"></a>
+				<a class="indexterm" name="id5524"></a>
+				<a class="indexterm" name="id5527"></a>
 				<p>Devuelve la frontera, la inversión o las partes de una geometría</p>
 				<pre class="programlisting syntax">
 boundary(geometry) → geometry
@@ -395,8 +395,8 @@ SELECT numPoints(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))');
 -- 5
 </pre>
 			</li><li class="listitem"><a name="geo_srid"></a>
-				<a class="indexterm" name="id5488"></a>
-				<a class="indexterm" name="id5491"></a>
+				<a class="indexterm" name="id5540"></a>
+				<a class="indexterm" name="id5543"></a>
 				<p>Devuelve o establece el identificador de referencia espacial de una geometría o una geografía</p>
 				<pre class="programlisting syntax">
 SRID({geometry,geography}) → integer
@@ -414,8 +414,8 @@ SELECT setSRID(geometry 'Point(1 1)', 1000001);
 -- ERROR:  The SRID is invalid
 </pre>
 			</li><li class="listitem"><a name="geo_srsSRID"></a>
-				<a class="indexterm" name="id5500"></a>
-				<a class="indexterm" name="id5503"></a>
+				<a class="indexterm" name="id5552"></a>
+				<a class="indexterm" name="id5555"></a>
 				<p>Devuelve el SRID de un sistema de referencia de coordenadas a partir de su nombre, o el nombre del sistema de referencia de coordenadas de un SRID</p>
 				<pre class="programlisting syntax">
 srsSRID(text) → integer
@@ -435,7 +435,7 @@ SELECT sridSRS(3857, true), sridSRS(3857, false);
 -- EPSG:3857 | urn:ogc:def:crs:EPSG::3857
 </pre>
 			</li><li class="listitem"><a name="geo_memsize"></a>
-				<a class="indexterm" name="id5523"></a>
+				<a class="indexterm" name="id5575"></a>
 				<p>Devuelve el tamaño en bytes de una geometría o una geografía</p>
 				<pre class="programlisting syntax">
 memSize({geometry,geography}) → integer
@@ -448,7 +448,7 @@ SELECT memSize(geometry 'Linestring(0 0,4 0,4 3)');
 -- 80
 </pre>
 			</li><li class="listitem"><a name="geo_isempty"></a>
-				<a class="indexterm" name="id5532"></a>
+				<a class="indexterm" name="id5584"></a>
 				<p>Devuelve verdadero si una geometría o una geografía está vacía</p>
 				<pre class="programlisting syntax">
 isEmpty({geometry,geography}) → boolean
@@ -461,8 +461,8 @@ SELECT isEmpty(geography 'Point(4.35 50.85)');
 -- false
 </pre>
 			</li><li class="listitem"><a name="geo_points"></a>
-				<a class="indexterm" name="id5541"></a>
-				<a class="indexterm" name="id5544"></a>
+				<a class="indexterm" name="id5593"></a>
+				<a class="indexterm" name="id5596"></a>
 				<p>Devuelve los vértices de una geometría o uno de ellos</p>
 				<pre class="programlisting syntax">
 points(geometry) → geometry
@@ -478,7 +478,7 @@ SELECT ST_AsText(pointN(geometry 'Linestring(2 2,6 2,6 5)', -1));
 -- POINT(6 5)
 </pre>
 			</li><li class="listitem"><a name="geo_azimuth"></a>
-				<a class="indexterm" name="id5556"></a>
+				<a class="indexterm" name="id5608"></a>
 				<p>Devuelve el acimut del segmento que une dos puntos</p>
 				<pre class="programlisting syntax">
 azimuth(geometry,geometry) → float
@@ -493,9 +493,9 @@ SELECT azimuth(geometry 'Point(1 1)', geometry 'Point(1 1)');
 -- NULL
 </pre>
 			</li><li class="listitem"><a name="geo_lines"></a>
-				<a class="indexterm" name="id5566"></a>
-				<a class="indexterm" name="id5569"></a>
-				<a class="indexterm" name="id5572"></a>
+				<a class="indexterm" name="id5618"></a>
+				<a class="indexterm" name="id5621"></a>
+				<a class="indexterm" name="id5624"></a>
 				<p>Devuelve el punto en una fracción de una línea, la parte entre dos fracciones o la fracción más cercana a un punto</p>
 				<pre class="programlisting syntax">
 lineInterpolatePoint(geometry,float) → geometry
@@ -518,8 +518,8 @@ SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(0 60,90 60)', 0.5), 
 -- POINT(45 67.792346)
 </pre>
 			</li><li class="listitem"><a name="geo_constructors"></a>
-				<a class="indexterm" name="id5585"></a>
-				<a class="indexterm" name="id5588"></a>
+				<a class="indexterm" name="id5637"></a>
+				<a class="indexterm" name="id5640"></a>
 				<p>Devuelve la colección de un arreglo de geometrías o la línea que las une</p>
 				<pre class="programlisting syntax">
 collect(geometry[]) → geometry
@@ -535,7 +535,7 @@ SELECT ST_AsText(makeLine(ARRAY[geometry 'Point(1 1)', geometry 'Point(2 2)']));
 -- LINESTRING(1 1,2 2)
 </pre>
 			</li><li class="listitem"><a name="geo_makepoint"></a>
-				<a class="indexterm" name="id5599"></a>
+				<a class="indexterm" name="id5651"></a>
 				<p>Devuelve un punto geométrico a partir de sus coordenadas y su SRID</p>
 				<pre class="programlisting syntax">
 makePoint(x float, y float, srid integer) → geometry
@@ -549,7 +549,7 @@ SELECT ST_AsEWKT(makePoint(1, 2, 3, 3812));
 -- SRID=3812;POINT(1 2 3)
 </pre>
 			</li><li class="listitem"><a name="geo_transform"></a>
-				<a class="indexterm" name="id5610"></a>
+				<a class="indexterm" name="id5662"></a>
 				<p>Transforma una geometría o una geografía a un identificador de referencia espacial</p>
 				<pre class="programlisting syntax">
 transform(geometry,integer) → geometry
@@ -563,7 +563,7 @@ SELECT asEWKT(transform(geography 'Point(4.35 50.85)', 3857));
 -- ERROR:  Only lon/lat coordinate systems are supported
 </pre>
 			</li><li class="listitem"><a name="geo_segmentize"></a>
-				<a class="indexterm" name="id5619"></a>
+				<a class="indexterm" name="id5671"></a>
 				<p>Densifica una geometría o una geografía de modo que ningún segmento sea más largo que una distancia</p>
 				<pre class="programlisting syntax">
 segmentize(geometry,float) → geometry
@@ -577,10 +577,10 @@ SELECT asText(segmentize(geography 'Linestring(4.35 50.85,2.35 48.85)', 100000),
 -- LINESTRING(4.35 50.85,3.8343 50.3533,3.3293 49.8543,2.8347 49.3532,2.35 48.85)
 </pre>
 			</li><li class="listitem"><a name="geo_clustering"></a>
-				<a class="indexterm" name="id5628"></a>
-				<a class="indexterm" name="id5631"></a>
-				<a class="indexterm" name="id5634"></a>
-				<a class="indexterm" name="id5637"></a>
+				<a class="indexterm" name="id5680"></a>
+				<a class="indexterm" name="id5683"></a>
+				<a class="indexterm" name="id5686"></a>
+				<a class="indexterm" name="id5689"></a>
 				<p>Devuelve los grupos de un arreglo de geometrías</p>
 				<pre class="programlisting syntax">
 clusterKMeans(geometry[],k integer) → integer[]
@@ -601,7 +601,7 @@ SELECT array_length(clusterWithin(ARRAY[geometry 'Point(0 0)', geometry 'Point(1
 -- 3
 </pre>
 			</li><li class="listitem"><a name="geo_intersection"></a>
-				<a class="indexterm" name="id5655"></a>
+				<a class="indexterm" name="id5707"></a>
 				<p>Devuelve la región que dos geometrías comparten</p>
 				<pre class="programlisting syntax">
 intersection(geometry,geometry) → geometry
@@ -619,7 +619,7 @@ SELECT intersection(geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))',
 -- true
 </pre>
 			</li><li class="listitem"><a name="geo_geounion"></a>
-				<a class="indexterm" name="id5665"></a>
+				<a class="indexterm" name="id5717"></a>
 				<p>Devuelve la región que dos geometrías, o un arreglo de geometrías o de geografías, cubren en conjunto</p>
 				<pre class="programlisting syntax">
 geoUnion(geometry,geometry) → geometry
@@ -638,7 +638,7 @@ SELECT ST_AsText(geoUnion(ARRAY[geography 'Point(1 1)', 'Point(2 2)', 'Point(1 1
 -- MULTIPOINT((1 1),(2 2))
 </pre>
 			</li><li class="listitem"><a name="geo_unaryunion"></a>
-				<a class="indexterm" name="id5678"></a>
+				<a class="indexterm" name="id5730"></a>
 				<p>Devuelve la unión de las partes de una geometría</p>
 				<pre class="programlisting syntax">
 unaryUnion(geometry) → geometry
@@ -652,7 +652,7 @@ SELECT ST_AsText(unaryUnion(geometry 'MultiLinestring((0 0,2 0),(1 0,3 0))'));
 -- LINESTRING(0 0,2 0,3 0)
 </pre>
 			</li><li class="listitem"><a name="geo_difference"></a>
-				<a class="indexterm" name="id5687"></a>
+				<a class="indexterm" name="id5739"></a>
 				<p>Devuelve la región de la primera geometría que la segunda no cubre</p>
 				<pre class="programlisting syntax">
 difference(geometry,geometry) → geometry
@@ -667,7 +667,7 @@ SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
 -- POLYGON((5 1,1 1,1 5,5 5,5 1),(2 4,2 2,4 2,4 4,2 4))
 </pre>
 			</li><li class="listitem"><a name="geo_symdifference"></a>
-				<a class="indexterm" name="id5695"></a>
+				<a class="indexterm" name="id5747"></a>
 				<p>Devuelve la región que cubre exactamente una de dos geometrías</p>
 				<pre class="programlisting syntax">
 symDifference(geometry,geometry) → geometry

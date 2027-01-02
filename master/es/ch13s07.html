@@ -2,7 +2,7 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_const"></a>
-				<a class="indexterm" name="id11213"></a>
+				<a class="indexterm" name="id11265"></a>
 				<p>Constructor para poses temporales con valor constante</p>
 				<pre class="programlisting syntax">
 tpose(pose,timestamptz) → tposeInst
@@ -37,7 +37,7 @@ SELECT asEWKT(tposechain(posechain 'PoseChain(Pose(Point(1 1), 0.5))',
    PoseChain(Pose(POINT(1 1),0.5))@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="tposeSeq"></a>
-				<a class="indexterm" name="id11220"></a>
+				<a class="indexterm" name="id11272"></a>
 				<p>Constructor para poses temporales de subtipo secuencia</p>
 				<pre class="programlisting syntax">
 tposeSeq(tposeInst[],interp text={'step','linear'},lower_inc boolean=true,
@@ -54,8 +54,8 @@ SELECT asText(tposeSeq(ARRAY[tpose 'Pose(Point(1 1), 0.2)@2001-01-01',
    Pose(POINT(1 1),0.5)@2001-01-03] */
 </pre>
 			</li><li class="listitem"><a name="tposeSeqSet"></a>
-				<a class="indexterm" name="id11227"></a>
-				<a class="indexterm" name="id11230"></a>
+				<a class="indexterm" name="id11279"></a>
+				<a class="indexterm" name="id11282"></a>
 				<p>Constructor para poses temporales de subtipo conjunto de secuencias</p>
 				<pre class="programlisting syntax">
 tposeSeqSet(tpose[]) → tposeSeqSet
@@ -74,7 +74,7 @@ SELECT asText(tposeSeqSetGaps(ARRAY[tpose 'Pose(Point(1 1),0.1)@2001-01-01',
    [Pose(Point(1 1),0.5)@2001-01-05]} */
 </pre>
 			</li><li class="listitem"><a name="tgeompoint_tfloat_tpose"></a>
-				<a class="indexterm" name="id11237"></a>
+				<a class="indexterm" name="id11289"></a>
 				<p>Construye una pose temporal 2D a partir de un punto geométrico temporal y un flotante temporal</p>
 				<pre class="programlisting syntax">
 tpose(tgeompoint,tfloat) → tpose

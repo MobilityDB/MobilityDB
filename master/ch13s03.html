@@ -4,7 +4,7 @@
 		<p>A pose chain states its links, and this section holds what only a chain answers: how it is built from poses, how many links it holds, which pose a link is, and how the whole chain composes back into the single pose it denotes.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="posechain_constructor"></a>
-				<a class="indexterm" name="id11596"></a>
+				<a class="indexterm" name="id11648"></a>
 				<p>Construct a pose chain from an array of poses ordered from the outermost frame inwards</p>
 				<pre class="programlisting syntax">
 posechain(pose[]) → posechain
@@ -14,7 +14,7 @@ SELECT asEWKT(posechain(ARRAY[pose 'Pose(Point(0 0),0)', pose 'Pose(Point(1 0),0
 -- PoseChain(Pose(POINT(0 0),0),Pose(POINT(1 0),0))
 </pre>
 			</li><li class="listitem"><a name="pose_to_posechain"></a>
-				<a class="indexterm" name="id11603"></a>
+				<a class="indexterm" name="id11655"></a>
 				<p>Convert a pose into a pose chain of a single link</p>
 				<pre class="programlisting syntax">
 posechain(pose) → posechain
@@ -24,7 +24,7 @@ SELECT asEWKT(posechain(pose 'SRID=3812;Pose(Point(1 2),0.5)'));
 -- SRID=3812;PoseChain(Pose(POINT(1 2),0.5))
 </pre>
 			</li><li class="listitem"><a name="posechain_to_pose"></a>
-				<a class="indexterm" name="id11610"></a>
+				<a class="indexterm" name="id11662"></a>
 				<p>Return the pose of a frame the chain defines, read in the outer frame of the chain</p>
 				<pre class="programlisting syntax">
 pose(posechain) → pose
@@ -41,7 +41,7 @@ SELECT asEWKT(pose(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0),
 -- Pose(POINT(1 0),0)
 </pre>
 			</li><li class="listitem"><a name="posechain_appendPose"></a>
-				<a class="indexterm" name="id11620"></a>
+				<a class="indexterm" name="id11672"></a>
 				<p>Return a pose chain with a pose appended as its innermost link</p>
 				<pre class="programlisting syntax">
 appendPose(posechain,pose) → posechain
@@ -53,7 +53,7 @@ SELECT asEWKT(appendPose(posechain 'PoseChain(Pose(Point(0 0),0))',
 -- PoseChain(Pose(POINT(0 0),0),Pose(POINT(1 0),0))
 </pre>
 			</li><li class="listitem"><a name="posechain_numPoses"></a>
-				<a class="indexterm" name="id11628"></a>
+				<a class="indexterm" name="id11680"></a>
 				<p>Return the number of links of a pose chain</p>
 				<pre class="programlisting syntax">
 numPoses(posechain) → integer
@@ -64,10 +64,10 @@ SELECT numPoses(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0),
 -- 3
 </pre>
 			</li><li class="listitem"><a name="posechain_poseN"></a>
-				<a class="indexterm" name="id11635"></a>
-				<a class="indexterm" name="id11638"></a>
-				<a class="indexterm" name="id11641"></a>
-				<a class="indexterm" name="id11644"></a>
+				<a class="indexterm" name="id11687"></a>
+				<a class="indexterm" name="id11690"></a>
+				<a class="indexterm" name="id11693"></a>
+				<a class="indexterm" name="id11696"></a>
 				<p>Return the links of a pose chain</p>
 				<pre class="programlisting syntax">
 startPose(posechain) → pose
@@ -88,7 +88,7 @@ SELECT asEWKT(poses(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0))'
 -- {"Pose(POINT(0 0),0)","Pose(POINT(1 0),0)"}
 </pre>
 			</li><li class="listitem"><a name="tposechain_numPoses"></a>
-				<a class="indexterm" name="id11655"></a>
+				<a class="indexterm" name="id11707"></a>
 				<p>Return the number of links every value of a temporal pose chain holds</p>
 				<pre class="programlisting syntax">
 numPoses(tposechain) → integer

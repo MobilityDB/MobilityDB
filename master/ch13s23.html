@@ -5,8 +5,8 @@
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_io"></a>13.23.1. JSON Input and Output</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_geopose_funcs"></a>
-					<a class="indexterm" name="id12531"></a>
-					<a class="indexterm" name="id12534"></a>
+					<a class="indexterm" name="id12583"></a>
+					<a class="indexterm" name="id12586"></a>
 					<p>Convert to or from the OGC GeoPose v1.0 JSON encoding (Basic-Quaternion, Basic-YPR or Advanced conformance class)</p>
 					<pre class="programlisting syntax">
 asGeoPose(pose,conformance integer=0,maxdecimaldigits integer=15) → text
@@ -33,7 +33,7 @@ SELECT asEWKT(poseFromGeoPose( '{"position":{"lat":47,"lon":8,"h":1500},
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_normalize"></a>13.23.2. Quaternion Renormalization</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_normalize"></a>
-					<a class="indexterm" name="id12554"></a>
+					<a class="indexterm" name="id12606"></a>
 					<p>Return a pose whose orientation quaternion has been transformed to a unit norm</p>
 					<pre class="programlisting syntax">
 poseNormalize(pose) → pose
@@ -45,7 +45,7 @@ SELECT asText(poseNormalize(pose 'Pose(Point(1 1 1), 0.5, 0.5, 0.5, 0.5)'));
 -- Pose(POINT Z (1 1 1),0.5,0.5,0.5,0.5)
 </pre>
 				</li><li class="listitem"><a name="pose_inverse"></a>
-					<a class="indexterm" name="id12562"></a>
+					<a class="indexterm" name="id12614"></a>
 					<p>Return the inverse of a pose</p>
 					<pre class="programlisting syntax">
 poseInverse(pose) → pose
@@ -66,9 +66,9 @@ SELECT asEWKT(round(poseInverse(pose 'Pose(Point(1 0 0), 0, 0, 0, 1)'), 6));
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_ypr"></a>13.23.3. Euler-Angle Accessors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_yaw_pitch_roll"></a>
-					<a class="indexterm" name="id12575"></a>
-					<a class="indexterm" name="id12578"></a>
-					<a class="indexterm" name="id12581"></a>
+					<a class="indexterm" name="id12627"></a>
+					<a class="indexterm" name="id12630"></a>
+					<a class="indexterm" name="id12633"></a>
 					<p>Return the yaw, pitch, or roll angle of a (temporal) pose, in radians, under the ZYX intrinsic Tait-Bryan convention required by the OGC GeoPose Basic-YPR conformance class</p>
 					<pre class="programlisting syntax">
 yaw({pose,tpose}) → {float,tfloat}
@@ -92,7 +92,7 @@ SELECT asText(yaw(tpose '[Pose(Point(0 0), 0.0)@2001-01-01,
 -- [0@2001-01-01, 0.5@2001-01-02]
 </pre>
 				</li><li class="listitem"><a name="pose_ypr"></a>
-					<a class="indexterm" name="id12601"></a>
+					<a class="indexterm" name="id12653"></a>
 					<p>Return the orientation of a pose as a yaw / pitch / roll triple, in radians</p>
 					<pre class="programlisting syntax">
 ypr(pose) → ypr
@@ -107,9 +107,9 @@ SELECT ypr(pose 'Pose(Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)');
 -- (1.5707963267948966,0,1.5707963267948966)
 </pre>
 				</li><li class="listitem"><a name="tpose_yaw_pitch_roll"></a>
-					<a class="indexterm" name="id12616"></a>
-					<a class="indexterm" name="id12619"></a>
-					<a class="indexterm" name="id12622"></a>
+					<a class="indexterm" name="id12668"></a>
+					<a class="indexterm" name="id12671"></a>
+					<a class="indexterm" name="id12674"></a>
 					<p>Lift the Euler angle accessors over a temporal pose, returning a temporal float in radians</p>
 					<pre class="programlisting syntax">
 yaw(tpose) → tfloat
@@ -144,7 +144,7 @@ SELECT frame_id, authority, code, name FROM geopose_frames ORDER BY frame_id;
 </pre>
 			<p>The rows above come from MEOS, which builds them from the identifiers the encoders write, so a frame this build can emit is never absent from the registry. A user registers further frames by inserting into the table. The <code class="varname">is_geographic</code> column, omitted above, is true for the WGS-84 geographic frame alone.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_geopose_frames_fn"></a>
-					<a class="indexterm" name="id12647"></a>
+					<a class="indexterm" name="id12699"></a>
 					<p>Return every frame the standard and the encoders name</p>
 					<pre class="programlisting syntax">
 geoPoseFrames() → setof record
@@ -156,7 +156,7 @@ SELECT count(*) FROM geoPoseFrames();
 				</li></ul></div>
 			<p>Three functions answer for a frame MEOS registers, one of the rows <code class="varname">geoPoseFrames</code> returns, and raise an error for any other identifier; a frame a user registers is read from the table <code class="varname">geopose_frames</code> directly:</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_geopose_frame_srid"></a>
-					<a class="indexterm" name="id12658"></a>
+					<a class="indexterm" name="id12710"></a>
 					<p>Return the SRID of a frame MEOS registers, or 0 if the frame is parametric (LTP, BODY)</p>
 					<pre class="programlisting syntax">
 geoPoseFrameSRID(integer) → integer
@@ -168,7 +168,7 @@ SELECT geoPoseFrameSRID(3);
 -- 0
 </pre>
 				</li><li class="listitem"><a name="pose_geopose_frame_name"></a>
-					<a class="indexterm" name="id12665"></a>
+					<a class="indexterm" name="id12717"></a>
 					<p>Return the human-readable name of a frame MEOS registers</p>
 					<pre class="programlisting syntax">
 geoPoseFrameName(integer) → text
@@ -180,7 +180,7 @@ SELECT geoPoseFrameName(2), geoPoseFrameName(3);
 -- WGS-84 ECEF (Earth-Centred Earth-Fixed) | Local Tangent Plane (East-North-Up)
 </pre>
 				</li><li class="listitem"><a name="pose_geopose_frame_is_geographic"></a>
-					<a class="indexterm" name="id12672"></a>
+					<a class="indexterm" name="id12724"></a>
 					<p>Return <code class="varname">true</code> for a lat/lon/h frame MEOS registers, <code class="varname">false</code> for a Cartesian or projected one</p>
 					<pre class="programlisting syntax">
 geoPoseFrameIsGeographic(integer) → boolean
@@ -196,7 +196,7 @@ SELECT geoPoseFrameIsGeographic(1), geoPoseFrameIsGeographic(2);
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_apply"></a>13.23.5. Body and World Rigid Transform</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_applyPose"></a>
-					<a class="indexterm" name="id12687"></a>
+					<a class="indexterm" name="id12739"></a>
 					<p>Applies the rigid-body transform encoded by a pose (the OGC GeoPose <span class="emphasis"><em>body to world</em></span> mapping) to a body-frame geometry, producing the corresponding world-frame geometry</p>
 					<pre class="programlisting syntax">
 applyPose(geometry,pose) → geometry
@@ -256,8 +256,8 @@ SELECT asEWKT(round(applyPose(pose 'Pose(Point(1 0 0), 1, 0, 0, 0)',
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_temporal_io"></a>13.23.6. Temporal JSON I/O</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_geopose_funcs"></a>
-					<a class="indexterm" name="id12719"></a>
-					<a class="indexterm" name="id12722"></a>
+					<a class="indexterm" name="id12771"></a>
+					<a class="indexterm" name="id12774"></a>
 					<p>Convert a temporal pose to or from its OGC GeoPose v1.0 encoding</p>
 					<pre class="programlisting syntax">
 asGeoPose(tpose,conformance integer=0,maxdecimaldigits integer=15) → text
@@ -343,7 +343,7 @@ SELECT asGeoPose(tpose '[Pose(Point(8 47), 0)@2026-01-01,
    "validTime":"2026-01-02"}]} */
 </pre>
 				</li><li class="listitem"><a name="tpose_geopose_stream"></a>
-					<a class="indexterm" name="id12743"></a>
+					<a class="indexterm" name="id12795"></a>
 					<p>Write a temporal pose as an OGC GeoPose Stream</p>
 					<pre class="programlisting syntax">
 asGeoPoseStream(tpose,maxdecimaldigits integer=15) → text
@@ -359,8 +359,8 @@ SELECT asGeoPoseStream(tpose 'Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01', 6)
    "validTime":1767254400000}}]} */
 </pre>
 				</li><li class="listitem"><a name="tpose_geopose_stream_parts"></a>
-					<a class="indexterm" name="id12756"></a>
-					<a class="indexterm" name="id12759"></a>
+					<a class="indexterm" name="id12808"></a>
+					<a class="indexterm" name="id12811"></a>
 					<p>Write the OGC GeoPose StreamHeader of a temporal pose, or the StreamElement of one of its instants</p>
 					<pre class="programlisting syntax">
 asGeoPoseStreamHeader(tpose,maxdecimaldigits integer=15) → text
@@ -389,8 +389,8 @@ SELECT asGeoPoseStreamElement(tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01
 			<p>The standard states a composition as a Chain document and a set of frames as a Graph document, which is what a pose chain writes.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tposechain_asGeoPose"></a>
-					<a class="indexterm" name="id12773"></a>
-					<a class="indexterm" name="id12776"></a>
+					<a class="indexterm" name="id12825"></a>
+					<a class="indexterm" name="id12828"></a>
 					<p>Write or read an OGC GeoPose Composite Chain document</p>
 					<pre class="programlisting syntax">
 asGeoPose(tposechain,maxdecimaldigits integer=15) → text
@@ -410,7 +410,7 @@ SELECT asGeoPose(tposechain 'SRID=4326;
    rotation=[1, 0, 0, 0]"}]} */
 </pre>
 				</li><li class="listitem"><a name="tposechainarr_asGeoPose"></a>
-					<a class="indexterm" name="id12790"></a>
+					<a class="indexterm" name="id12842"></a>
 					<p>Write an OGC GeoPose Composite Graph document</p>
 					<pre class="programlisting syntax">
 asGeoPose(tposechain[],maxdecimaldigits integer=15) → text

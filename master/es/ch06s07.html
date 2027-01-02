@@ -2,10 +2,10 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_tAdd"></a>
-				<a class="indexterm" name="id4921"></a>
-				<a class="indexterm" name="id4924"></a>
-				<a class="indexterm" name="id4927"></a>
-				<a class="indexterm" name="id4930"></a>
+				<a class="indexterm" name="id4973"></a>
+				<a class="indexterm" name="id4976"></a>
+				<a class="indexterm" name="id4979"></a>
+				<a class="indexterm" name="id4982"></a>
 				<p>Adición, resta, multiplicación y división temporal</p>
 				<pre class="programlisting syntax">
 {number,tnumber} {+, -, *, /} {number,tnumber} → tnumber
@@ -54,7 +54,7 @@ SELECT tfloat '[-1@2001-01-04, 1@2001-01-05]' / tfloat '[-1@2001-01-01, 1@2001-0
 -- [-2@2001-01-04, 1@2001-01-05]
 </pre>
 			</li><li class="listitem"><a name="tnumber_abs"></a>
-				<a class="indexterm" name="id4942"></a>
+				<a class="indexterm" name="id4994"></a>
 				<p>Devuelve el valor absoluto del número temporal</p>
 				<pre class="programlisting syntax">
 abs(tnumber) → tnumber
@@ -66,8 +66,8 @@ SELECT abs(tint '[1@2001-01-01, -1@2001-01-03, 1@2001-01-05]');
 -- [1@2001-01-01, 1@2001-01-05]
 </pre>
 			</li><li class="listitem"><a name="tnumber_floor"></a>
-				<a class="indexterm" name="id4949"></a>
-				<a class="indexterm" name="id4952"></a>
+				<a class="indexterm" name="id5001"></a>
+				<a class="indexterm" name="id5004"></a>
 				<p>Redondea al entero inferior o superior</p>
 				<pre class="programlisting syntax">
 floor(tfloat) → tfloat
@@ -80,7 +80,7 @@ SELECT ceil(tfloat '[0.5@2001-01-01, 0.6@2001-01-02, 0.7@2001-01-03]');
 -- [1@2001-01-01, 1@2001-01-03]
 </pre>
 			</li><li class="listitem"><a name="tnumber_round"></a>
-				<a class="indexterm" name="id4959"></a>
+				<a class="indexterm" name="id5011"></a>
 				<p>Redondea a un número de posiciones decimales</p>
 				<pre class="programlisting syntax">
 round(tfloat,integer=0) → tfloat
@@ -90,8 +90,8 @@ SELECT round(tfloat '[0.785398163397448@2001-01-01, 2.356194490192345@2001-01-02
 -- [0.79@2001-01-01, 2.36@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tnumber_degrees"></a>
-				<a class="indexterm" name="id4966"></a>
-				<a class="indexterm" name="id4969"></a>
+				<a class="indexterm" name="id5018"></a>
+				<a class="indexterm" name="id5021"></a>
 				<p>Convierte a grados o radianes</p>
 				<pre class="programlisting syntax">
 degrees({float,tfloat},normalize boolean=false) → tfloat
@@ -110,7 +110,7 @@ SELECT radians(tfloat '[45@2001-01-01, 135@2001-01-02]');
 -- [0.785398163397448@2001-01-01, 2.356194490192345@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tnumber_deltaValue"></a>
-				<a class="indexterm" name="id4978"></a>
+				<a class="indexterm" name="id5030"></a>
 				<p>Devuelve la diferencia de valor entre instantes consectivos del número temporal</p>
 				<pre class="programlisting syntax">
 deltaValue(tnumber) → tnumber
@@ -124,7 +124,7 @@ SELECT deltaValue(tfloat '{[1.5@2001-01-01, 2@2001-01-02, 1@2001-01-03],
    [0@2001-01-04, 0@2001-01-05)} */
 </pre>
 			</li><li class="listitem"><a name="tfloat_trend"></a>
-				<a class="indexterm" name="id4985"></a>
+				<a class="indexterm" name="id5037"></a>
 				<p>Devuelve la tendencia de un flotante temporal con interpolación lineal, que indica si su valor es creciente, constante o decreciente, representado, respectivamente, por 1, 0 y -1</p>
 				<pre class="programlisting syntax">
 trend(tfloat) → tint
@@ -138,7 +138,7 @@ SELECT trend(tfloat '[1@2001-01-01]');
 -- NULL
 </pre>
 			</li><li class="listitem"><a name="tnumber_derivative"></a>
-				<a class="indexterm" name="id4993"></a>
+				<a class="indexterm" name="id5045"></a>
 				<p>Devuelve la derivada sobre el tiempo del número flotante temporal en unidades por segundo</p>
 				<pre class="programlisting syntax">
 derivative(tfloat) → tfloat
@@ -153,7 +153,7 @@ SELECT derivative(tfloat 'Interp=Step;[0@2001-01-01, 10@2001-01-02, 5@2001-01-03
 -- ERROR:  The temporal value must have linear interpolation
 </pre>
 			</li><li class="listitem"><a name="tnumber_integral"></a>
-				<a class="indexterm" name="id5003"></a>
+				<a class="indexterm" name="id5055"></a>
 				<p>Devuelve el área bajo la curva</p>
 				<pre class="programlisting syntax">
 integral(tnumber) → float
@@ -165,7 +165,7 @@ SELECT integral(tfloat '[1@2001-01-01,2@2001-01-02]') / (24 * 3600 * 1e6);
 -- 1.5
 </pre>
 			</li><li class="listitem"><a name="tnumber_twAvg"></a>
-				<a class="indexterm" name="id5010"></a>
+				<a class="indexterm" name="id5062"></a>
 				<p>Devuelve el promedio ponderado en el tiempo</p>
 				<pre class="programlisting syntax">
 twAvg(tnumber) → float
@@ -175,8 +175,8 @@ SELECT twAvg(tfloat '{[1@2001-01-01, 2@2001-01-03), [2@2001-01-04, 2@2001-01-06)
 -- 1.75
 </pre>
 			</li><li class="listitem"><a name="tnumber_ln"></a>
-				<a class="indexterm" name="id5017"></a>
-				<a class="indexterm" name="id5020"></a>
+				<a class="indexterm" name="id5069"></a>
+				<a class="indexterm" name="id5072"></a>
 				<p>Devuelve el logaritmo natural y el logaritmo base 10 de un número flotante temporal</p>
 				<pre class="programlisting syntax">
 ln(tfloat) → tfloat
@@ -193,7 +193,7 @@ SELECT log10(tfloat 'Interp=Step;[-10@2001-01-01, 10@2001-01-02]');
 -- ERROR:  Cannot take logarithm of zero or a negative number
 </pre>
 			</li><li class="listitem"><a name="tnumber_exp"></a>
-				<a class="indexterm" name="id5028"></a>
+				<a class="indexterm" name="id5080"></a>
 				<p>Devuelve el exponencial (e elevado a la potencia dada) de un número flotante temporal</p>
 				<pre class="programlisting syntax">
 exp(tfloat) → tfloat
@@ -208,9 +208,9 @@ SELECT exp(tfloat '{-10@2001-01-01, 0@2001-01-02, 10@2001-01-03}');
 -- {0.000045399929762@2001-01-01, 1@2001-01-02, 22026.465794806718@2001-01-03}
 </pre>
 			</li><li class="listitem"><a name="tnumber_sin"></a>
-				<a class="indexterm" name="id5036"></a>
-				<a class="indexterm" name="id5039"></a>
-				<a class="indexterm" name="id5042"></a>
+				<a class="indexterm" name="id5088"></a>
+				<a class="indexterm" name="id5091"></a>
+				<a class="indexterm" name="id5094"></a>
 				<p>Devuelve el seno, coseno o tangente de un número flotante temporal (argumento en radianes)</p>
 				<pre class="programlisting syntax">
 sin(tfloat) → tfloat

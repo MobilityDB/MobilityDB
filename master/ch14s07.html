@@ -4,8 +4,8 @@
 		<p>These functions report the motion of a temporal rigid geometry along the trajectory of the position of its pose.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_length"></a>
-				<a class="indexterm" name="id13080"></a>
-				<a class="indexterm" name="id13083"></a>
+				<a class="indexterm" name="id13132"></a>
+				<a class="indexterm" name="id13135"></a>
 				<p>Return the total length traversed by the position of the pose, or its cumulative length over time</p>
 				<pre class="programlisting syntax">
 length(trgeometry) → float
@@ -17,7 +17,7 @@ SELECT length(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- 5
 </pre>
 			</li><li class="listitem"><a name="trgeometry_speed"></a>
-				<a class="indexterm" name="id13090"></a>
+				<a class="indexterm" name="id13142"></a>
 				<p>Return the speed of the position of the pose as a temporal float</p>
 				<pre class="programlisting syntax">
 speed(trgeometry) → tfloat
@@ -28,7 +28,7 @@ SELECT speed(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- Interp=Step;[0.000115740740741@2001-01-01, 0.000115740740741@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_angular_speed"></a>
-				<a class="indexterm" name="id13097"></a>
+				<a class="indexterm" name="id13149"></a>
 				<p>Return the angular speed as a temporal float</p>
 				<pre class="programlisting syntax">
 angularSpeed(trgeometry) → tfloat
@@ -40,7 +40,7 @@ SELECT asText(angularSpeed(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- Interp=Step;[0.000011574074074@2001-01-01, 0.000011574074074@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_twcentroid"></a>
-				<a class="indexterm" name="id13105"></a>
+				<a class="indexterm" name="id13157"></a>
 				<p>Return the time-weighted centroid of the trajectory of the position of the pose as a geometry</p>
 				<pre class="programlisting syntax">
 twCentroid(trgeometry) → geometry

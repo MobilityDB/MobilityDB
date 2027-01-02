@@ -1,108 +1,301 @@
-<html><head><meta charset="UTF-8"><title>4.7. Constructors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch04.html" title="Chapter 4. Temporal Types (Part 1)"><link rel="prev" href="ch04s06.html" title="4.6. Input and Output"><link rel="next" href="ch04s08.html" title="4.8. Conversions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">4.7. Constructors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch04s06.html">Prev</a> </td><th width="60%" align="center">Chapter 4. Temporal Types (Part 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch04s08.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_constructors"></a>4.7. Constructors</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>4.7. Input and Output</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch04.html" title="Chapter 4. Temporal Types (Part 1)"><link rel="prev" href="ch04s06.html" title="4.6. Notation"><link rel="next" href="ch04s08.html" title="4.8. Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">4.7. Input and Output</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch04s06.html">Prev</a> </td><th width="60%" align="center">Chapter 4. Temporal Types (Part 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch04s08.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_input_output"></a>4.7. Input and Output</h2></div></div></div>
 		
+			<p>
+				MobilityDB generalizes Open Geospatial Consortium's Well-Known Text (WKT), Well-Known Binary (WKB), and Moving Features JSON (MF-JSON) input and output format for all temporal types. We start by describing the WKT format.
+			</p>
 
 		<p>
-			We give next the constructor functions for the various subtypes. Using the constructor function is frequently more convenient than writing a literal constant.
+			An <span class="emphasis"><em>instant value</em></span> is a couple of the form <code class="varname">v@t</code>, where <code class="varname">v</code> is a value of the base type and <code class="varname">t</code> is a <code class="varname">timestamptz</code> value. The temporal extent of an instant value is a single timestamp. Examples of instant values are as follows:
+		</p>
+		<pre class="programlisting">
+SELECT tbool 'true@2001-01-01 08:00:00';
+SELECT tint '1@2001-01-01 08:00:00';
+SELECT tbigint '5@2001-01-01 08:00:00';
+SELECT tfloat '1.5@2001-01-01 08:00:00';
+SELECT ttext 'AAA@2001-01-01 08:00:00';
+SELECT tgeompoint 'Point(0 0)@2017-01-01 08:00:05';
+SELECT tgeogpoint 'Point(0 0)@2017-01-01 08:00:05';
+SELECT tgeometry 'Linestring(0 0,1 1)@2017-01-01 08:00:05';
+SELECT tgeography 'Polygon((0 0,1 1,2 0,0 0))@2017-01-01 08:00:05';
+</pre>
+		<p>
+			A <span class="emphasis"><em>sequence value</em></span> is a set of values <code class="varname">v1@t1,...,vn@tn</code> delimited by lower and upper bounds, which can be inclusive (represented by ‘<code class="varname">[</code>’ and ‘<code class="varname">]</code>’) or exclusive (represented by ‘<code class="varname">(</code>’ and ‘<code class="varname">)</code>’). A sequence value composed of a single couple <code class="varname">v@t</code> is called an <span class="emphasis"><em>instantaneous sequence</em></span>. Sequence values have an associated <span class="emphasis"><em>interpolation function</em></span> which may be discrete, linear, or step. By definition, the lower and upper bounds of an instantaneous sequence or of a sequence value with discrete interpolation are inclusive. The temporal extent of a sequence value with discrete interpolation is a timestamp set. Examples of sequence values with discrete interpolation are as follows.
+		</p>
+		<pre class="programlisting">
+SELECT tbool '{true@2001-01-01 08:00:00, false@2001-01-03 08:00:00}';
+SELECT tint '{1@2001-01-01 08:00:00, 2@2001-01-03 08:00:00}';
+SELECT tbigint '{1@2001-01-01 08:00:00}'; -- Instantaneous sequence
+SELECT tfloat '{1.0@2001-01-01 08:00:00, 2.0@2001-01-03 08:00:00}';
+SELECT ttext '{AAA@2001-01-01 08:00:00, BBB@2001-01-03 08:00:00}';
+SELECT tgeompoint '{Point(0 0)@2017-01-01 08:00:00, Point(0 1)@2017-01-02 08:05:00}';
+SELECT tgeogpoint '{Point(0 0)@2017-01-01 08:00:00, Point(0 1)@2017-01-02 08:05:00}';
+SELECT tgeometry '{Point(0 0)@2017-01-01 08:00:00,
+  Linestring(0 0,0 1)@2017-01-02 08:05:00}';
+SELECT tgeography '{Point(0 0)@2017-01-01 08:00:00,
+  Polygon((0 0,1 1,2 0,0 0))@2017-01-02 08:05:00}';
+</pre>
+		<p>
+			The temporal extent of a sequence value with linear or step interpolation is a period defined by the first and last instants as well as the lower and upper bounds. Examples of sequence values with linear interpolation are as follows:
+		</p>
+		<pre class="programlisting">
+SELECT tbool '[true@2001-01-01 08:00:00, true@2001-01-03 08:00:00]';
+SELECT tint '[1@2001-01-01 08:00:00, 1@2001-01-03 08:00:00]';
+SELECT tfloat '[2.5@2001-01-01 08:00:00, 3@2001-01-03 08:00:00, 1@2001-01-04 08:00:00]';
+SELECT tfloat '[1.5@2001-01-01 08:00:00]'; -- Instantaneous sequence
+SELECT ttext '[BBB@2001-01-01 08:00:00, BBB@2001-01-03 08:00:00]';
+SELECT tgeompoint '[Point(0 0)@2017-01-01 08:00:00, Point(0 0)@2017-01-01 08:05:00)';
+SELECT tgeogpoint '[Point(0 0)@2017-01-01 08:00:00, Point(0 1)@2017-01-01 08:05:00,
+  Point(0 0)@2017-01-01 08:10:00)';
+SELECT tgeometry '[Point(0 0)@2017-01-01 08:00:00,
+  Linestring(0 0,0 1)@2017-01-02 08:05:00]';
+SELECT tgeography '[Point(0 0)@2017-01-01 08:00:00,
+  Polygon((0 0,1 1,2 0,0 0))@2017-01-02 08:05:00]';
+</pre>
+		<p>
+			Sequence values whose base type is continuous may specify that the interpolation is step with the prefix <code class="varname">Interp=Step</code>. If this is not specified, it is supposed that the interpolation is linear by default. Example of sequence values with step interpolation are given next:
+		</p>
+		<pre class="programlisting">
+SELECT tfloat 'Interp=Step;[2.5@2001-01-01 08:00:00, 3@2001-01-01 08:10:00]';
+SELECT tgeompoint 'Interp=Step;[Point(0 0)@2017-01-01 08:00:00,
+  Point(1 1)@2017-01-01 08:05:00, Point(1 1)@2017-01-01 08:10:00)';
+SELECT tgeompoint 'Interp=Step;[Point(0 0)@2017-01-01 08:00:00,
+ Point(1 1)@2017-01-01 08:05:00, Point(0 0)@2017-01-01 08:10:00)';
+ERROR:  Invalid end value for temporal sequence with step interpolation
+SELECT tgeogpoint 'Interp=Step;
+  [Point(0 0)@2017-01-01 08:00:00, Point(1 1)@2017-01-01 08:10:00]';
+</pre>
+		<p>
+			The last two instants of a sequence value with discrete interpolation and exclusive upper bound must have the same base value, as shown in the second and third examples above.
+		</p>
+		<p>
+			The prefix <code class="varname">Interp=Linear</code> states the default linear interpolation explicitly. A temporal type whose values cannot be interpolated linearly, such as <code class="varname">tint</code> or <code class="varname">tgeometry</code>, refuses this prefix, as shown next:
+		</p>
+		<pre class="programlisting">
+SELECT tfloat 'Interp=Linear;[2.5@2001-01-01 08:00:00, 3@2001-01-01 08:10:00]';
+-- [2.5@2001-01-01 08:00:00+01, 3@2001-01-01 08:10:00+01]
+SELECT tgeometry 'Interp=Linear;[Point(0 0)@2017-01-01 08:00:00,
+  Linestring(0 0,0 1)@2017-01-02 08:05:00]';
+ERROR:  The temporal type cannot have linear interpolation
+</pre>
+		<p>
+			A <span class="emphasis"><em>sequence set value</em></span> is a set <code class="varname">{v1,...,vn}</code> where every <code class="varname">vi</code> is a sequence value. The interpolation of sequence set values can only be linear or step, not discrete. All sequences composing a sequence set value must have the same interpolation. The temporal extent of a sequence set value is a set of periods. Examples of sequence set values with linear interpolation are as follows:
+		</p>
+		<pre class="programlisting">
+SELECT tbool '{[false@2001-01-01 08:00:00, false@2001-01-03 08:00:00),
+  [true@2001-01-03 08:00:00], (false@2001-01-04 08:00:00, false@2001-01-06 08:00:00]}';
+SELECT tint '{[1@2001-01-01 08:00:00, 1@2001-01-03 08:00:00),
+  [2@2001-01-04 08:00:00, 3@2001-01-05 08:00:00, 3@2001-01-06 08:00:00]}';
+SELECT tfloat '{[1@2001-01-01 08:00:00, 2@2001-01-03 08:00:00, 2@2001-01-04 08:00:00,
+  3@2001-01-06 08:00:00]}';
+SELECT ttext '{[AAA@2001-01-01 08:00:00, BBB@2001-01-03 08:00:00,
+  BBB@2001-01-04 08:00:00), [CCC@2001-01-05 08:00:00, CCC@2001-01-06 08:00:00]}';
+SELECT tgeompoint '{[Point(0 0)@2017-01-01 08:00:00, Point(0 1)@2017-01-01 08:05:00),
+  [Point(0 1)@2017-01-01 08:10:00, Point(1 1)@2017-01-01 08:15:00)}';
+SELECT tgeogpoint '{[Point(0 0)@2017-01-01 08:00:00, Point(0 1)@2017-01-01 08:05:00),
+  [Point(0 1)@2017-01-01 08:10:00, Point(1 1)@2017-01-01 08:15:00)}';
+SELECT tgeometry '{[Point(0 0)@2017-01-01 08:00:00,
+  Linestring(0 0,1 1)@2017-01-01 08:05:00),
+  [Point(0 1)@2017-01-01 08:10:00, Point(1 1)@2017-01-01 08:15:00)}';
+SELECT tgeography '{[Point(0 0)@2017-01-01 08:00:00,
+  Polygon((0 0,1 1,2 0,0 0))@2017-01-01 08:05:00),
+  [Point(0 1)@2017-01-01 08:10:00, Linestring(0 0,1 1)@2017-01-01 08:15:00)}';
+</pre>
+		<p>
+			Sequence set values whose base type is continuous may specify that the interpolation is step with the prefix <code class="varname">Interp=Step</code>. If this is not specified, it is supposed that the interpolation is linear by default. Example of sequence set values with step interpolation are given next:
+		</p>
+		<pre class="programlisting">
+SELECT tfloat 'Interp=Step;{[1@2001-01-01 08:00:00, 2@2001-01-03 08:00:00,
+  2@2001-01-04 08:00:00, 3@2001-01-06 08:00:00]}';
+SELECT tgeompoint 'Interp=Step;
+  {[Point(0 0)@2017-01-01 08:00:00, Point(0 1)@2017-01-01 08:05:00],
+  [Point(0 1)@2017-01-01 08:10:00, Point(0 1)@2017-01-01 08:15:00)}';
+SELECT tgeogpoint 'Interp=Step;
+  {[Point(0 0)@2017-01-01 08:00:00, Point(0 1)@2017-01-01 08:05:00],
+  [Point(0 1)@2017-01-01 08:10:00, Point(0 1)@2017-01-01 08:15:00)}';
+</pre>
+
+		<p>
+			For temporal geometries, it is possible to specify the spatial reference identifier (SRID) using the Extended Well-Known Text (EWKT) representation as follows:
+		</p>
+		<pre class="programlisting">
+SELECT tgeompoint 'SRID=5435;[Point(0 0)@2001-01-01,Point(0 1)@2001-01-02]'
+SELECT tgeography 'SRID=7844;[Point(0 0)@2001-01-01,Linestring(1 0,0 1)@2001-01-02]';
+</pre>
+		<p>
+			All component geometries of a temporal geometry will then be of the given SRID. Furthermore, each component geometry can specify its SRID with the EWKT format as in the following example
+		</p>
+		<pre class="programlisting">
+SELECT tgeompoint '[SRID=5435;Point(0 0)@2001-01-01,SRID=5435;Point(0 1)@2001-01-02]';
+</pre>
+		<p>
+			An error is raised if the component geometries are not all in the same SRID or if the SRID of a component geometry is different from the one of the temporal point, as shown below.
+		</p>
+		<pre class="programlisting">
+SELECT tgeompoint '[SRID=5435;Point(0 0)@2001-01-01,SRID=4326;Point(0 1)@2001-01-02]';
+-- ERROR: Geometry SRID (4326) does not match temporal type SRID (5435)
+SELECT tgeography 'SRID=7844;
+  [SRID=4326;Point(0 0)@2001-01-01, SRID=4326;Linestring(1 0,0 1)@2001-01-02]';
+-- ERROR: Geometry SRID (4326) does not match temporal type SRID (7844)
+</pre>
+		<p>
+			If not specified, the default SRID for temporal geometric points is 0 (unknown) and for temporal geographies is 4326 (WGS 84). Temporal geometries with step interpolation may also specify the SRID, as shown next.
+		</p>
+		<pre class="programlisting">
+SELECT tgeompoint 'SRID=5435,Interp=Step;[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]';
+SELECT tgeogpoint 'Interp=Step;
+  [SRID=4326;Point(0 0)@2001-01-01, SRID=4326;Point(0 1)@2001-01-02]';
+</pre>
+		<p>
+			We give below the input and output functions in Well-Known Text (WKT), Well-Known Binary (WKB), and Moving Features JSON (MF-JSON) format for temporal alphanumeric types. The corresponding functions for temporal geometries are detailed in <a class="xref" href="ch07s04.html" title="7.4. Input and Output">Section 7.4</a>.  The default output format of all temporal alphanumeric types is the Well-Known Text format. The function <code class="varname">asText</code> given next enables to determine the output of temporal float values.
 		</p>
 
-		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_const"></a>
-				<a class="indexterm" name="id4434"></a>
-				<p>Constructors for temporal types having a constant value</p>
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_asText"></a>
+				<a class="indexterm" name="id4392"></a>
+				<p>Return the Well-Known Text (WKT) representation</p>
 				<pre class="programlisting syntax">
-ttype(base,timestamptz) → ttypeInst
-ttype(base,tstzset) → ttypeDiscSeq
-ttype(base,tstzspan,interp text='linear') → ttypeContSeq
-ttype(base,tstzspanset,interp text='linear') → ttypeSeqSet
+asText(ttype,maxdecimaldigits integer=15) → text
 </pre>
-				<p>These contructors have two arguments, a base type and a time value, where the latter is a <code class="varname">timestamptz</code>, a <code class="varname">tstzset</code>, a <code class="varname">tstzspan</code>, or a <code class="varname">tstzspanset</code> value for constructing, respectively, an instant, a sequence with discrete interpolation, a sequence with linear or step interpolation, or a sequence set value. The functions for sequence or sequence set values with continuous base type have an optional third argument stating whether the resulting temporal value has linear or step interpolation. Linear interpolation is assumed by default if the argument is not specified.</p>
+					<p>The <code class="varname">maxdecimaldigits</code> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15).</p>
 				<pre class="programlisting">
-SELECT tbool(true, timestamptz '2001-01-01');
-SELECT tint(1, timestamptz '2001-01-01');
-SELECT tfloat(1.5, tstzset '{2001-01-01, 2001-01-02}');
-SELECT ttext('AAA', tstzset '{2001-01-01, 2001-01-02}');
-SELECT tfloat(1.5, tstzspan '[2001-01-01, 2001-01-02]');
-SELECT tfloat(1.5, tstzspan '[2001-01-01, 2001-01-02]', 'step');
-SELECT tgeompoint('Point(0 0)', tstzspan '[2001-01-01, 2001-01-02]');
-SELECT tgeography('SRID=7844;Point(0 0)',
-  tstzspanset '{[2001-01-01, 2001-01-02], [2001-01-03, 2001-01-04]}', 'step');
+SELECT asText(tfloat '[10.55@2001-01-01, 25.55@2001-01-02]', 0);
+-- [11@2001-01-01, 26@2001-01-02]
+SELECT asText(tgeometry '[Point(1.55 1.55)@2001-01-01,
+  Linestring(1.55 1.55,3.55 3.55)@2001-01-02]', 0);
+-- [POINT(1 1)@2001-01-01, LINESTRING(1 1,3 3)@2001-01-02]
 </pre>
-			</li><li class="listitem"><a name="ttypeSeq"></a>
-				<a class="indexterm" name="id4446"></a>
-				<p>Constructors for temporal types of sequence subtype</p>
+			</li><li class="listitem"><a name="ttype_asMFJSON"></a>
+				<a class="indexterm" name="id4401"></a>
+				<p>Return the Moving Features JSON (MF-JSON) representation</p>
 				<pre class="programlisting syntax">
-ttypeSeq(ttypeInst[],interp text={'step','linear'},lowerInc boolean=true,
-  upperInc boolean=true) → ttypeSeq
+asMFJSON(ttype,options integer=0,flags integer=0,maxdecimaldigits integer=15) → bytea
 </pre>
-				<p>These contructors have a first mandatory argument, which is an array of values of the corresponding instant values and additional optional arguments. The second argument states the interpolation. If the argument is not given, it is by default step for discrete base types such as integer, and linear for continuous base types such as float. An error is raised when linear interpolation is stated for temporal values with discrete base types. For continuous sequences, the third and fourth arguments are Boolean values stating, respectively, whether the left and right bounds are inclusive or exclusive. These arguments are assumed to be true by default if they are not specified.</p>
+				<p>The <code class="varname">options</code> argument can be used to add a bounding box in the MFJSON output:</p>
+				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: circle; "><li class="listitem"><p>0: means no option (default value)</p></li><li class="listitem"><p>1: MFJSON BBOX</p></li></ul></div>
+				<p>The <code class="varname">flags</code> argument can be used to customize the JSON output, for example, to produce an easy-to-read (for human readers) JSON output. Refer to the documentation of the <code class="varname">json-c</code> library for the possible values. Typical values are as follows:</p>
+				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: circle; "><li class="listitem"><p>0: means no option (default value)</p></li><li class="listitem"><p>1: JSON_C_TO_STRING_SPACED</p></li><li class="listitem"><p>2: JSON_C_TO_STRING_PRETTY</p></li></ul></div>
+				<p>The <code class="varname">maxdecimaldigits</code> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15).</p>
 				<pre class="programlisting">
-SELECT tboolSeq(ARRAY[tbool 'true@2001-01-01 08:00:00','false@2001-01-01 08:05:00'],
-  'discrete');
-SELECT tintSeq(ARRAY[tint '1@2001-01-01 08:00:00', '2@2001-01-01 08:05:00']);
-SELECT tintSeq(ARRAY[tint '1@2001-01-01 08:00:00', '2@2001-01-01 08:05:00'], 'linear');
--- ERROR:  The temporal type cannot have linear interpolation
-SELECT tfloatSeq(ARRAY[tfloat '1.0@2001-01-01 08:00:00', '2.0@2001-01-01 08:05:00'],
-  'step', false, true);
-SELECT ttextSeq(ARRAY[ttext 'AAA@2001-01-01 08:00:00', 'BBB@2001-01-01 08:05:00']);
-SELECT tgeompointSeq(ARRAY[tgeompoint 'Point(0 0)@2001-01-01 08:00:00',
-  'Point(0 1)@2001-01-01 08:05:00', 'Point(1 1)@2001-01-01 08:10:00'], 'discrete');
-SELECT tgeographySeq(ARRAY[tgeography 'Point(1 1)@2001-01-01 08:00:00',
-  'Point(2 2)@2001-01-01 08:05:00']);
+SELECT asMFJSON(tbool 't@2001-01-01 18:00:00', 1);
+/* {"type":"MovingBoolean","period":{"begin":"2001-01-01T18:00:00",
+   "end":"2001-01-01T18:00:00","lowerInc":true,"upperInc":true},
+   "values":[true],"datetimes":["2001-01-01T18:00:00"],"interpolation":"None"} */
+SELECT asMFJSON(tint '{10@2001-01-01 18:00:00, 25@2001-01-01 18:10:00}', 1);
+/* {"type":"MovingInteger","bbox":[10,25],"period":{"begin":"2001-01-01T18:00:00",
+   "end":"2001-01-01T18:10:00"},"values":[10,25],"datetimes":["2001-01-01T18:00:00",
+   "2001-01-01T18:10:00"],"lowerInc":true,"upperInc":true, "interpolation":"Discrete"} */
+SELECT asMFJSON(tfloat '[10.5@2001-01-01 18:00:00+02, 25.5@2001-01-01 18:10:00+02]');
+/* {"type":"MovingFloat","values":[10.5,25.5],"datetimes":["2001-01-01T17:00:00",
+   "2001-01-01T17:10:00"],"lowerInc":true,"upperInc":true,"interpolation":"Linear"} */
+SELECT asMFJSON(ttext '{[walking@2001-01-01 18:00:00+02,
+  driving@2001-01-01 18:10:00+02]}');
+/* {"type":"MovingText","sequences":[{"values":["walking","driving"],
+   "datetimes":["2001-01-01T17:00:00","2001-01-01T17:10:00"],
+   "lowerInc":true,"upperInc":true}],"interpolation":"Step"} */
+SELECT asMFJSON(tgeometry '{[Point(1 1)@2001-01-01 18:00:00+02,
+  Linestring(1 1,2 2)@2001-01-01 18:10:00+02]}');
+/* {"type":"MovingGeometry","sequences":[{"values":[{"type":"Point",
+   "coordinates":[1,1]},{"type":"LineString","coordinates":[[1,1],[2,2]]}],
+   "datetimes":["2001-01-01T17:00:00","2001-01-01T17:10:00"],
+   "lower_inc":true,"upper_inc":true}],"interpolation":"Step"} */
 </pre>
-			</li><li class="listitem"><a name="ttypeSeqSet"></a>
-				<a class="indexterm" name="id4454"></a>
-				<a class="indexterm" name="id4457"></a>
-				<p>Constructors for temporal types of sequence set subtype</p>
+			</li><li class="listitem"><a name="ttype_asBinary"></a>
+				<a class="indexterm" name="id4427"></a>
+				<a class="indexterm" name="id4430"></a>
+				<p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</p>
 				<pre class="programlisting syntax">
-ttypeSeqSet(ttypeContSeq[]) → ttypeSeqSet
-ttypeSeqSetGaps(ttypeInst[],maxt interval=NULL,maxdist float=NULL,
-  interp text='linear') → ttypeSeqSet
+asBinary(ttype,endian text='') → bytea
+asHexWKB(ttype,endian text='') → text
 </pre>
-				<p>A first set of contructors have a single argument, which is an array of values of the corresponding <span class="emphasis"><em>sequence</em></span> values. The interpolation of the resulting temporal value depends on the interpolation of the composing sequences. An error is raised if the sequences composing the array have different interpolation.</p>
+				<p>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</p>
 				<pre class="programlisting">
-SELECT tboolSeqSet(ARRAY[tbool '[false@2001-01-01 08:00:00, false@2001-01-01 08:05:00)',
-  '[true@2001-01-01 08:05:00]','(false@2001-01-01 08:05:00, false@2001-01-01 08:10:00)']);
-SELECT tintSeqSet(ARRAY[tint '[1@2001-01-01 08:00:00, 2@2001-01-01 08:05:00,
-  2@2001-01-01 08:10:00, 2@2001-01-01 08:15:00)']);
-SELECT tfloatSeqSet(ARRAY[tfloat '[1.0@2001-01-01 08:00:00, 2.0@2001-01-01 08:05:00,
-  2.0@2001-01-01 08:10:00]', '[2.0@2001-01-01 08:15:00, 3.0@2001-01-01 08:20:00)']);
-SELECT tfloatSeqSet(ARRAY[tfloat 'Interp=Step;
-  [1.0@2001-01-01 08:00:00, 2.0@2001-01-01 08:05:00, 2.0@2001-01-01 08:10:00]',
-  'Interp=Step;[3.0@2001-01-01 08:15:00, 3.0@2001-01-01 08:20:00)']);
-SELECT ttextSeqSet(ARRAY[ttext '[AAA@2001-01-01 08:00:00, AAA@2001-01-01 08:05:00)',
-  '[BBB@2001-01-01 08:10:00, BBB@2001-01-01 08:15:00)']);
-SELECT tgeompointSeqSet(ARRAY[tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
-  Point(0 1)@2001-01-01 08:05:00, Point(0 1)@2001-01-01 08:10:00)',
-  '[Point(0 1)@2001-01-01 08:15:00, Point(0 0)@2001-01-01 08:20:00)']);
-SELECT tgeographySeqSet(ARRAY[tgeography '[Point(0 0)@2001-01-01 08:00:00,
-  Point(0 0)@2001-01-01 08:05:00)',
-  '[Point(1 1)@2001-01-01 08:10:00, Point(1 1)@2001-01-01 08:15:00)']);
-SELECT tfloatSeqSet(ARRAY[tfloat 'Interp=Step;
-  [1.0@2001-01-01 08:00:00, 2.0@2001-01-01 08:05:00, 2.0@2001-01-01 08:10:00]',
-  '[3.0@2001-01-01 08:15:00, 3.0@2001-01-01 08:20:00)']);
--- ERROR:  The temporal values must have the same interpolation
+SELECT asBinary(tbool 'true@2001-01-01');
+-- \x011a000101009c57d3c11c0000
+SELECT asBinary(tfloat '1.5@2001-01-01');
+-- \x01210001000000000000f83f009c57d3c11c0000
+SELECT asHexWKB(tint '1@2001-01-01', 'XDR');
+-- 000023010000000100001CC1D3579C00
+SELECT asHexWKB(ttext 'AAA@2001-01-01');
+-- 01290001040000000000000041414100009C57D3C11C0000
 </pre>
-				<p>Another set of constructors for sequence set values have as first argument an array of the corresponding <span class="emphasis"><em>instant</em></span> values, and two optional arguments stating a maximum time interval and a maximum distance such that a gap is introduced between sequences of the result whenever two consecutive input instants have a time gap or a distance greater than these values. For temporal geometries, the distance is specified in units of the coordinate system. When none of the gap arguments are given, the resulting value will be a singleton sequence set. In addition, when the base type is continuous, an additional last argument states whether the interpolation is step or linear. It this argument is not specified it is assumed to be linear by default.</p>
-				<p>The parameters of the function depend on the temporal type. For example, the interpolation parameter is not allowed for temporal types with discrete subtype such as <code class="varname">tint</code>. Similarly, the parameter <code class="varname">maxdist</code> is not allowed for scalar types such as <code class="varname">ttext</code> that do not have a standard distance function.</p>
+			</li><li class="listitem"><a name="ttypeFromText"></a>
+				<a class="indexterm" name="id4438"></a>
+				<p>Input from the Well-Known Text (WKT) representation</p>
+				<pre class="programlisting syntax">
+ttypeFromText(text) → ttype
+</pre>
+				<p>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <code class="varname">tbool</code>, <code class="varname">tint</code>, <code class="varname">tfloat</code> or <code class="varname">ttext</code> in the examples below. The function is the inverse of <code class="varname">asText</code>: it reads the text a literal of the type is written in, from a constant or from a <code class="varname">text</code> column alike, so that <code class="literal">tintFromText(col)</code> and <code class="literal">col::tint</code> give the same value. The function of a spatiotemporal type is given in <a class="link" href="ch07s04.html#tspatialFromText"><code class="varname">tspatialFromText</code></a> and that of <code class="varname">tjsonb</code> in <a class="link" href="ch15s05.html#tjsonbFromText"><code class="varname">tjsonbFromText</code></a>.</p>
 				<pre class="programlisting">
-SELECT tintSeqSetGaps(ARRAY[tint '1@2001-01-01', '3@2001-01-02', '4@2001-01-03',
-  '5@2001-01-05']);
--- {[1@2001-01-01, 3@2001-01-02, 4@2001-01-03, 5@2001-01-05]}
-  SELECT tbigintSeqSetGaps(ARRAY[tbigint '1@2001-01-01', '3@2001-01-02', '4@2001-01-03',
-    '5@2001-01-05'], '1 day', 1);
--- {[1@2001-01-01], [3@2001-01-02, 4@2001-01-03], [5@2001-01-05]}
-SELECT ttextSeqSetGaps(ARRAY[ttext 'AA@2001-01-01', 'BB@2001-01-02', 'AA@2001-01-03',
-  'CC@2001-01-05'], '1 day');
--- {["AA"@2001-01-01, "BB"@2001-01-02, "AA"@2001-01-03], ["CC"@2001-01-05]}
-SELECT asText(tgeometrySeqSetGaps(ARRAY[tgeometry 'Point(1 1)@2001-01-01',
-  'Linestring(2 2,3 3)@2001-01-02', 'Point(4 2)@2001-01-03',
-  'Polygon((5 0,6 1,7 0,5 0))@2001-01-05'], '1 day', 1));
-/* {[POINT(1 1)@2001-01-01], [LINESTRING(2 2,3 3)@2001-01-02], 
-   [POINT(4 2)@2001-01-03], [POLYGON((5 0,6 1,7 0,5 0))@2001-01-05]} */
-SELECT asText(tgeompointSeqSetGaps(ARRAY[tgeompoint 'Point(1 1)@2001-01-01',
-  'Point(2 2)@2001-01-02', 'Point(3 2)@2001-01-03', 'Point(3 2)@2001-01-05'], '1 day', 1,
-  'step'));
-/* Interp=Step;{[POINT(1 1)@2001-01-01], [POINT(2 2)@2001-01-02, POINT(3 2)@2001-01-03],
-   [POINT(3 2)@2001-01-05]} */
+SELECT tboolFromText('[true@2001-01-01, false@2001-01-03]');
+-- [t@2001-01-01, f@2001-01-03]
+SELECT tintFromText('[1@2001-01-01, 2@2001-01-02]');
+-- [1@2001-01-01, 2@2001-01-02]
+SELECT tfloatFromText('Interp=Step;[1.5@2001-01-01, 2.5@2001-01-02]');
+-- Interp=Step;[1.5@2001-01-01, 2.5@2001-01-02]
+SELECT ttextFromText('{"walk"@2001-01-01, "bus"@2001-01-02}');
+-- {"walk"@2001-01-01, "bus"@2001-01-02}
+SELECT tintFromText(t) FROM (VALUES (text '[1@2001-01-01, 2@2001-01-02]')) v(t);
+-- [1@2001-01-01, 2@2001-01-02]
+</pre>
+			</li><li class="listitem"><a name="ttypeFromMFJSON"></a>
+				<a class="indexterm" name="id4459"></a>
+				<p>Input from the Moving Features JSON (MF-JSON) representation</p>
+				<pre class="programlisting syntax">
+ttypeFromMFJSON(text) → ttype
+</pre>
+				<p>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <code class="varname">tbool</code> or <code class="varname">tint</code> in the examples below.</p>
+				<pre class="programlisting">
+SELECT tboolFromMFJSON(text '{"type":"MovingBoolean",
+  "period":{"begin":"2001-01-01T18:00:00+01", "end":"2001-01-01T18:00:00+01",
+  "lowerInc":true,"upperInc":true}, "values":[true],
+  "datetimes":["2001-01-01T18:00:00+01"],"interpolation":"None"}');
+-- t@2001-01-01 18:00:00
+SELECT tintFromMFJSON(text '{"type":"MovingInteger","bbox":[10,25],
+  "period":{"begin":"2001-01-01T18:00:00+01", "end":"2001-01-01T18:10:00+01"},
+  "values":[10,25],"datetimes":["2001-01-01T18:00:00+01", "2001-01-01T18:10:00+01"],
+  "lowerInc":true,"upperInc":true, "interpolation":"Discrete"}');
+-- {10@2001-01-01 18:00:00, 25@2001-01-01 18:10:00}
+SELECT tfloatFromMFJSON(text '{"type":"MovingFloat","values":[10.5,25.5],
+  "datetimes":["2001-01-01T17:00:00+01", "2001-01-01T17:10:00+01"],"lowerInc":true,
+  "upperInc":true, "interpolation":"Linear"}');
+-- [10.5@2001-01-01 18:00:00, 25.5@2001-01-01 18:10:00]'
+SELECT ttextFromMFJSON(text '{"type":"MovingText",
+  "sequences":[{"values":["walking","driving"],
+  "datetimes":["2001-01-01T17:00:00+01","2001-01-01T17:10:00+01"], "lowerInc":true,
+  "upperInc":true}],"interpolation":"Step"}');
+-- {["walking"@2001-01-01 18:00:00, "driving"@2001-01-01 18:10:00]}');
+SELECT asText(tgeometryFromMFJSON(text '{"type":"MovingGeometry",
+  "sequences":[{"values":[{"type":"Point", "coordinates":[1,1]},
+  {"type":"LineString","coordinates":[[1,1],[2,2]]}],
+  "datetimes":["2001-01-01T17:00:00+01","2001-01-01T17:10:00+01"], "lower_inc":true,
+  "upper_inc":true}],"interpolation":"Step"}'));
+-- {[POINT(1 1)@2001-01-01 17:00:00, LINESTRING(1 1,2 2)@2001-01-01 17:10:00]}
+</pre>
+			</li><li class="listitem"><a name="ttypeFromBinary"></a>
+				<a class="indexterm" name="id4469"></a>
+				<a class="indexterm" name="id4472"></a>
+				<p>Input from the Well-Known Binary (WKB) or from the Hexadecimal Well-Known Binary (HexWKB) representation</p>
+				<pre class="programlisting syntax">
+ttypeFromBinary(bytea) → ttype
+ttypeFromHexWKB(text) → ttype
+</pre>
+				<p>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <code class="varname">tbool</code> or <code class="varname">tint</code> in the examples below. A function reads the values of its type only.</p>
+				<pre class="programlisting">
+SELECT tboolFromBinary('\x011a000101009c57d3c11c0000');
+-- t@2001-01-01
+SELECT tintFromBinary('\x000023010000000100001cc1d3579c00');
+-- 1@2001-01-01
+SELECT tfloatFromBinary('\x01210001000000000000f83f009c57d3c11c0000');
+-- 1.5@2001-01-01
+SELECT ttextFromBinary('\x01290001040000000000000041414100009c57d3c11c0000');
+-- "AAA"@2001-01-01
+SELECT tboolFromHexWKB('011A000101009C57D3C11C0000');
+-- t@2001-01-01
+SELECT tintFromHexWKB('000023010000000100001CC1D3579C00');
+-- 1@2001-01-01
+SELECT tfloatFromHexWKB('01210001000000000000F83F009C57D3C11C0000');
+-- 1.5@2001-01-01
+SELECT ttextFromHexWKB('01290001040000000000000041414100009C57D3C11C0000');
+-- "AAA"@2001-01-01
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch04s06.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch04.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch04s08.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">4.6. Input and Output </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 4.8. Conversions</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch04s06.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch04.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch04s08.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">4.6. Notation </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 4.8. Constructors</td></tr></table></div></body></html>

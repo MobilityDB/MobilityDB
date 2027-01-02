@@ -1,7 +1,7 @@
 <html><head><meta charset="UTF-8"><title>13.9. Accessors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s08.html" title="13.8. Conversions"><link rel="next" href="ch13s10.html" title="13.10. Transformations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">13.9. Accessors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s08.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s10.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_accessors"></a>13.9. Accessors</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_getValues"></a>
-				<a class="indexterm" name="id11845"></a>
+				<a class="indexterm" name="id11897"></a>
 				<p>Return the values</p>
 				<pre class="programlisting syntax">
 getValues(ttype) → {poseset,posechainset}
@@ -15,7 +15,7 @@ SELECT asEWKT(getValues(tpose 'SRID=5676;
 -- SRID=5676;{"Pose(POINT(1 1),0.3)"}
 </pre>
 			</li><li class="listitem"><a name="tpose_points"></a>
-				<a class="indexterm" name="id11852"></a>
+				<a class="indexterm" name="id11904"></a>
 				<p>Return the points</p>
 				<pre class="programlisting syntax">
 points(tpose) → geomset
@@ -26,7 +26,7 @@ SELECT asEWKT(points(tpose 'SRID=5676;
 -- SRID=5676;{POINT(1 1), POINT(3 3)}
 </pre>
 			</li><li class="listitem"><a name="tpose_trajectory"></a>
-				<a class="indexterm" name="id11859"></a>
+				<a class="indexterm" name="id11911"></a>
 				<p>Return the trajectory</p>
 				<pre class="programlisting syntax">
 trajectory(tpose) → geometry
@@ -41,7 +41,7 @@ SELECT ST_AsText(trajectory(tpose 'Interp=Step;
 -- MULTIPOINT((1 1),(3 3))
 </pre>
 			</li><li class="listitem"><a name="tpose_valueAtTimestamp"></a>
-				<a class="indexterm" name="id11867"></a>
+				<a class="indexterm" name="id11919"></a>
 				<p>Return the value at a timestamp</p>
 				<pre class="programlisting syntax">
 valueAtTimestamp(tpose,timestamptz) → pose
@@ -56,7 +56,7 @@ SELECT asText(valueAtTimestamp(tpose
 -- Pose(POINT Z (2 2 2),0.866025,0.288675,0.288675,0.288675)
 </pre>
 			</li><li class="listitem"><a name="tpose_speed"></a>
-				<a class="indexterm" name="id11874"></a>
+				<a class="indexterm" name="id11926"></a>
 				<p>Return the speed of a temporal pose as a temporal float, the magnitude of the position-component velocity (distance travelled per unit time)</p>
 				<pre class="programlisting syntax">
 speed(tpose) → tfloat
@@ -69,7 +69,7 @@ SELECT asText(speed(tpose '[Pose(Point(0 0), 0)@2001-01-01 08:00,
 </pre>
 				<p>The answer is given in the units of the SRID's CRS, which multiplied by 3600 in this case, corresponds to meters per hour.</p>
 			</li><li class="listitem"><a name="tpose_angular_speed"></a>
-				<a class="indexterm" name="id11884"></a>
+				<a class="indexterm" name="id11936"></a>
 				<p>Return the angular speed of a temporal pose as a step-interpolated temporal float (radians per unit time)</p>
 				<pre class="programlisting syntax">
 angularSpeed(tpose) → tfloat
@@ -82,9 +82,9 @@ SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,
 -- Interp=Step;[1.8181e-5@2001-01-01, 1.8181e-5@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tposechain_getValue"></a>
-				<a class="indexterm" name="id11896"></a>
-				<a class="indexterm" name="id11899"></a>
-				<a class="indexterm" name="id11902"></a>
+				<a class="indexterm" name="id11948"></a>
+				<a class="indexterm" name="id11951"></a>
+				<a class="indexterm" name="id11954"></a>
 				<p>Return the value of a temporal instant, the set of values, or the time span</p>
 				<pre class="programlisting syntax">
 getValue(ttype) → base

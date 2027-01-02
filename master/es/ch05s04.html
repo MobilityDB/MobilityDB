@@ -24,13 +24,13 @@ SELECT tgeography '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02]' =
 			</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_eq"></a>
-					<a class="indexterm" name="id4501"></a>
-					<a class="indexterm" name="id4504"></a>
-					<a class="indexterm" name="id4507"></a>
-				<a class="indexterm" name="id4510"></a>
-					<a class="indexterm" name="id4513"></a>
-				<a class="indexterm" name="id4516"></a>
-				<a class="indexterm" name="id4519"></a>
+					<a class="indexterm" name="id4553"></a>
+					<a class="indexterm" name="id4556"></a>
+					<a class="indexterm" name="id4559"></a>
+				<a class="indexterm" name="id4562"></a>
+					<a class="indexterm" name="id4565"></a>
+				<a class="indexterm" name="id4568"></a>
+				<a class="indexterm" name="id4571"></a>
 					<p>Comparaciones tradicionales</p>
 					<pre class="programlisting syntax">
 ttype {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} ttype → boolean
@@ -53,8 +53,8 @@ SELECT cmp(tfloat '[1@2001-01-01, 1@2001-01-04)', '[2@2001-01-03, 2@2001-01-05)'
 -- -1
 </pre>
 				</li><li class="listitem"><a name="ttype_hash"></a>
-					<a class="indexterm" name="id4526"></a>
-					<a class="indexterm" name="id4529"></a>
+					<a class="indexterm" name="id4578"></a>
+					<a class="indexterm" name="id4581"></a>
 					<p>Valores hash</p>
 					<pre class="programlisting syntax">
 hash(ttype) → integer
@@ -81,18 +81,18 @@ SELECT hashExtended(tint '[1@2001-01-01, 2@2001-01-02]', 0) &lt;&gt;
 			<p>Una posible generalización de los operadores de comparación tradicionales (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, etc.) a tipos temporales consiste en determinar si la comparación es alguna vez o siempre verdadera. En este caso, el resultado es un valor booleano. MobilityDB proporciona operadores para probar si la comparación de un valor temporal y un valor del tipo base or dos valores temporales es alguna vez o siempre verdadera. Estos operadores se indican anteponiendo los operadores de comparación tradicionales con, respectivamente, <code class="varname">?</code> (alguna vez) y <code class="varname">%</code> (siempre). Algunos ejemplos son <code class="varname">?=</code>, <code class="varname">%&lt;&gt;</code> o <code class="varname">?&lt;=</code>. La igualdad y la no igualdad alguna vez o siempre están disponibles para todos los tipos temporales, mientras que las desigualdades alguna vez o siempre sólo están disponibles para los tipos temporales cuyo tipo base tiene un orden total definido, es decir, <code class="varname">tint</code>, <code class="varname">tfloat</code> o <code class="varname">ttext</code>. Las comparaciones alguna vez y siempre son operadores inversos: por ejemplo, <code class="varname">?=</code> es el inverso de <code class="varname">%&lt;&gt;</code> y <code class="varname">?&gt;</code> es el inverso de <code class="varname">%&lt;=</code>.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_ever_always"></a>
-					<a class="indexterm" name="id4559"></a>
-					<a class="indexterm" name="id4562"></a>
-					<a class="indexterm" name="id4565"></a>
-					<a class="indexterm" name="id4568"></a>
-					<a class="indexterm" name="id4571"></a>
-					<a class="indexterm" name="id4574"></a>
-					<a class="indexterm" name="id4577"></a>
-					<a class="indexterm" name="id4580"></a>
-					<a class="indexterm" name="id4583"></a>
-					<a class="indexterm" name="id4586"></a>
-					<a class="indexterm" name="id4589"></a>
-					<a class="indexterm" name="id4592"></a>
+					<a class="indexterm" name="id4611"></a>
+					<a class="indexterm" name="id4614"></a>
+					<a class="indexterm" name="id4617"></a>
+					<a class="indexterm" name="id4620"></a>
+					<a class="indexterm" name="id4623"></a>
+					<a class="indexterm" name="id4626"></a>
+					<a class="indexterm" name="id4629"></a>
+					<a class="indexterm" name="id4632"></a>
+					<a class="indexterm" name="id4635"></a>
+					<a class="indexterm" name="id4638"></a>
+					<a class="indexterm" name="id4641"></a>
+					<a class="indexterm" name="id4644"></a>
 					<p>Comparaciones alguna vez y siempre</p>
 					<pre class="programlisting syntax">
 {base,ttype} {?=, ?&lt;&gt;, ?&lt;, ?&gt;, ?&lt;=, ?&gt;=} {base,ttype} → boolean
@@ -150,8 +150,8 @@ SELECT ttext '{[AAA@2001-01-01, AAA@2001-01-03),
 -- false
 </pre>
 				</li><li class="listitem"><a name="ttype_ever_always_overlaps"></a>
-					<a class="indexterm" name="id4605"></a>
-					<a class="indexterm" name="id4608"></a>
+					<a class="indexterm" name="id4657"></a>
+					<a class="indexterm" name="id4660"></a>
 					<p>Superposición alguna vez y siempre</p>
 					<pre class="programlisting syntax">
 {tstzspan,tstzspanset,tbool,ttext,tjsonb} ?&amp;&amp; {tstzspan,tstzspanset,tbool,ttext,tjsonb} → boolean
@@ -209,12 +209,12 @@ SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03]' ?&amp;&amp;
 			<p>Otra posible generalización de los operadores de comparación tradicionales (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, etc.) a tipos temporales consiste en determinar si la comparación es verdadera o falsa en cada instante. En este caso, el resultado es un booleano temporal. Los operadores de comparación temporal se indican anteponiendo los operadores de comparación tradicionales con <code class="varname">#</code>. Algunos ejemplos son <code class="varname">#=</code> o <code class="varname">#&lt;=</code>. La igualdad y no igualdad temporal están disponibles para todos los tipos temporales, mientras que las desigualdades temporales sólo están disponibles para los tipos temporales cuyo tipo base tiene un orden total definido, es decir, <code class="varname">tint</code>, <code class="varname">tfloat</code> o <code class="varname">ttext</code>.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_tcomp"></a>
-					<a class="indexterm" name="id4637"></a>
-					<a class="indexterm" name="id4640"></a>
-					<a class="indexterm" name="id4643"></a>
-					<a class="indexterm" name="id4646"></a>
-					<a class="indexterm" name="id4649"></a>
-					<a class="indexterm" name="id4652"></a>
+					<a class="indexterm" name="id4689"></a>
+					<a class="indexterm" name="id4692"></a>
+					<a class="indexterm" name="id4695"></a>
+					<a class="indexterm" name="id4698"></a>
+					<a class="indexterm" name="id4701"></a>
+					<a class="indexterm" name="id4704"></a>
 					<p>Comparaciones temporales</p>
 					<pre class="programlisting syntax">
 {base,ttype} {#=, #&lt;&gt;, #&lt;, #&gt;, #&lt;=, #&gt;=} {base,ttype} → boolean
