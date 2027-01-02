@@ -448,14 +448,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the bearing between two geography points. </p>
-<p >The formulae used are the following:</p><ul>
-<li>lat = sin(Δlong).cos(lat2)</li>
-<li>long = cos(lat1).sin(lat2) - sin(lat1).cos(lat2).cos(Δlong)</li>
-<li>θ = atan2(lat, long) <dl class="section note"><dt>Note</dt><dd>Derived from <a href="https://gist.github.com/jeromer/2005586">https://gist.github.com/jeromer/2005586</a> </dd>
-<dd>
-In PostGIS, for geodetic coordinates, X is longitude and Y is latitude </dd></dl>
-</li>
-</ul>
+<p >The bearing is the azimuth of the geodesic on the WGS 84 ellipsoid that joins the two points (<a class="el" href="tpoint__spatialfuncs_8c_aa356fc374d6f36568f609d90475ea606.html#aa356fc374d6f36568f609d90475ea606" title="Return the azimuth two geography points.">datum_geog_azimuth</a>), which the bearing extends to two equal points, whose azimuth is undefined, by the value 0 </p>
 
 </div>
 </div>
