@@ -28634,6 +28634,7 @@ lwpointarr_sort(LWPOINT **points, int count)
 
 /**
  * @brief Remove duplicates from an array of LWGEOM points
+ * @note The duplicates are released
  */
 LWGEOM **
 lwpointarr_remove_duplicates(LWGEOM **points, int count, int *newcount)
@@ -28644,8 +28645,12 @@ lwpointarr_remove_duplicates(LWGEOM **points, int count, int *newcount)
   lwpointarr_sort((LWPOINT **) newpoints, count);
   int count1 = 0;
   for (int i = 1; i < count; i++)
-    if (! lwpoint_same((LWPOINT *) newpoints[count1], (LWPOINT *) newpoints[i]))
+  {
+    if (lwpoint_same((LWPOINT *) newpoints[count1], (LWPOINT *) newpoints[i]))
+      lwgeom_free(newpoints[i]);
+    else
       newpoints[++ count1] = newpoints[i];
+  }
   *newcount = count1 + 1;
   return newpoints;
 }

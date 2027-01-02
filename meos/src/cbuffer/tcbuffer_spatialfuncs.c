@@ -42,6 +42,7 @@
 #include <meos_geo.h>
 #include <meos_internal.h>
 #include <meos_internal_geo.h>
+#include "temporal/type_util.h"
 #include "geo/geo_funcs.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "cbuffer/cbuffer.h"
@@ -247,6 +248,7 @@ geoarr_sort(GSERIALIZED **geoms, int count)
  * @brief Remove duplicates from an array of components of the traversed area
  * or a temporal circular buffer
  * @pre The array has been sorted before
+ * @note The duplicates are released
  * @note Since PostGIS does not provide function `lwgeom_eq`, we use the
  * function `lwgeom_same`
  */
@@ -256,8 +258,12 @@ geoarr_remove_duplicates(GSERIALIZED **geoms, int count)
   assert(count > 0);
   int newcount = 0;
   for (int i = 1; i < count; i++)
-    if (! geo_same(geoms[newcount], geoms[i]))
+  {
+    if (geo_same(geoms[newcount], geoms[i]))
+      pfree(geoms[i]);
+    else
       geoms[++ newcount] = geoms[i];
+  }
   return newcount + 1;
 }
 
@@ -546,7 +552,7 @@ tcbufferseq_traversed_area(const TSequence *seq, bool unary_union)
   geoarr_sort(geoms, count);
   int newcount = geoarr_remove_duplicates(geoms, count);
   result = geoarr_collect(geoms, newcount);
-  pfree(geoms);
+  pfree_array((void **) geoms, newcount);
   return result;
 }
 
@@ -640,7 +646,7 @@ tcbufferseqset_traversed_area(const TSequenceSet *ss, bool unary_union)
   geoarr_sort(geoms, count);
   int newcount = geoarr_remove_duplicates(geoms, count);
   result = geoarr_collect(geoms, newcount);
-  pfree(geoms);
+  pfree_array((void **) geoms, newcount);
   return result;
 }
 

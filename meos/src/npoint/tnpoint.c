@@ -1291,7 +1291,10 @@ tnpointseqset_linear_positions(const TSequenceSet *ss, int *count)
   Nsegment **result = segments;
   int count1 = ss->count;
   if (count1 > 1)
+  {
     result = nsegmentarr_normalize(segments, &count1);
+    pfree(segments);
+  }
   *count = count1;
   return result;
 }
