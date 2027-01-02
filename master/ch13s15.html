@@ -5,7 +5,7 @@
 			We present next the functions that compute distance operations for temporal poses and temporal pose chains. Notice that for these operations only the point component is considered, not the orientation. A temporal pose chain is measured by the temporal pose its composition gives, <code class="varname">tpose(tposechain)</code>, which is a step function for a chain of more than one link.
 		</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_nearestApproachDistance"></a>
-				<a class="indexterm" name="id12283"></a>
+				<a class="indexterm" name="id12284"></a>
 				<p>Return the smallest distance ever</p>
 				<pre class="programlisting syntax">
 {geo,pose,tpose,stbox} |=| {geo,pose,tpose,stbox} → float
@@ -27,7 +27,7 @@ SELECT tpose '[Pose(Point(1 1), 0.3)@2001-01-01,
 </pre>
 				<p>The operator <code class="varname">|=|</code>  can be used for doing nearest neightbor searches using GiST or SP-GiST indexes (see <a class="xref" href="ch10s02.html" title="10.2. Indexing">Section 10.2</a>).</p>
 			</li><li class="listitem"><a name="tpose_nearestApproachInstant"></a>
-				<a class="indexterm" name="id12293"></a>
+				<a class="indexterm" name="id12294"></a>
 				<p>Return the instant of the first temporal pose at which the two arguments are at the nearest distance</p>
 				<pre class="programlisting syntax">
 nearestApproachInstant({geo,pose,tpose},{geo,pose,tpose}) → tpose
@@ -42,7 +42,7 @@ SELECT asText(nearestApproachInstant(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
 -- Pose(POINT(2 2),0.3)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tpose_shortestLine"></a>
-				<a class="indexterm" name="id12300"></a>
+				<a class="indexterm" name="id12301"></a>
 				<p>Return the line connecting the nearest approach point</p>
 				<pre class="programlisting syntax">
 shortestLine({geo,pose,tpose},{geo,pose,tpose}) → geometry
@@ -58,7 +58,7 @@ SELECT ST_AsText(shortestLine(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
 -- LINESTRING(2 2,1 1)
 </pre>
 			</li><li class="listitem"><a name="tpose_tdistance"></a>
-				<a class="indexterm" name="id12308"></a>
+				<a class="indexterm" name="id12309"></a>
 				<p>Return the temporal distance</p>
 				<pre class="programlisting syntax">
 tDistance({geompoint,geogpoint,pose,tpose},{geompoint,geogpoint,pose,tpose}) → tfloat

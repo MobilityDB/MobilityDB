@@ -2,7 +2,7 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tjsonb_asText"></a>
-				<a class="indexterm" name="id13771"></a>
+				<a class="indexterm" name="id13772"></a>
 				<p>Devuelve la representación de texto conocido (WKT)</p>
 				<pre class="programlisting syntax">
 asText({tjsonb,tjsonb[],jsonb,jsonpath}) → {text,text[]}
@@ -25,8 +25,8 @@ SELECT asText(ARRAY[tjsonb '"{\"vehicleId\":1, \"location\": \"Point(1 1)\"}"@20
 </pre>
 		<p>Como puede verse arriba, para los arreglos de valores JSONB, los elementos deben encerrarse entre comillas y, por lo tanto, las comillas internas deben escaparse.</p>
 			</li><li class="listitem"><a name="tjsonb_asBinary"></a>
-				<a class="indexterm" name="id13782"></a>
-				<a class="indexterm" name="id13785"></a>
+				<a class="indexterm" name="id13783"></a>
+				<a class="indexterm" name="id13786"></a>
 				<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB)</p>
 				<pre class="programlisting syntax">
 asBinary(tjsonb,endian text='') → bytea
@@ -42,7 +42,7 @@ SELECT asHexWKB(tjsonb '"{\"vehicleId\": 1, \"location\": \"Point(1 2)\"}"@2001-
    6869636C654964506F696E7428312032290020000000008001000040EBA9C21C0000 */
 </pre>
 			</li><li class="listitem"><a name="tjsonb_asMFJSON"></a>
-				<a class="indexterm" name="id13793"></a>
+				<a class="indexterm" name="id13794"></a>
 				<p>Devuelve la representación JSON de características móviles (MF-JSON)</p>
 				<pre class="programlisting syntax">
 asMFJSON(text) → tjsonb
@@ -56,9 +56,9 @@ SELECT asMFJSON(tjsonb '[{"Position": "Point(1 1)"}@2001-01-01,
    "lower_inc":true,"upper_inc":true,"interpolation":"Step"} */
 </pre>
 			</li><li class="listitem"><a name="tjsonbFromText"></a>
-				<a class="indexterm" name="id13800"></a>
-				<a class="indexterm" name="id13803"></a>
-				<a class="indexterm" name="id13806"></a>
+				<a class="indexterm" name="id13801"></a>
+				<a class="indexterm" name="id13804"></a>
+				<a class="indexterm" name="id13807"></a>
 				<p>Entrada desde la representación de texto conocido (WKT)</p>
 				<pre class="programlisting syntax">
 tjsonbFromText(text) → tjsonb
@@ -77,8 +77,8 @@ SELECT tjsonbFromText(text '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-
    \"Point(2 2)\", \"vehicleId\": 1}"@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="tjsonbFromBinary"></a>
-				<a class="indexterm" name="id13817"></a>
-				<a class="indexterm" name="id13820"></a>
+				<a class="indexterm" name="id13818"></a>
+				<a class="indexterm" name="id13821"></a>
 				<p>Entrada desde la representación binaria conocida (WKB) o desde la representación hexadecimal binaria conocida (HexWKB)</p>
 				<pre class="programlisting syntax">
 tjsonbFromBinary(bytea) → tjsonb
@@ -93,7 +93,7 @@ SELECT tjsonbFromHexWKB(asHexWKB( tjsonb '[{"vehicleId": 1,
 -- ["{\"location\": \"Point(1 2)\", \"vehicleId\": 1}"@2001-01-01]
 </pre>
 			</li><li class="listitem"><a name="tjsonbFromMFJSON"></a>
-				<a class="indexterm" name="id13827"></a>
+				<a class="indexterm" name="id13828"></a>
 				<p>Entrada desde la representación JSON de características móviles (MF-JSON)</p>
 				<pre class="programlisting syntax">
 tjsonbFromMFJSON(text) → tjsonb

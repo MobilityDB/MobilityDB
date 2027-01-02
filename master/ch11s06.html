@@ -2,8 +2,8 @@
 		
 		<p>A temporal network point is written to and read from Moving-Features JSON. Each instant renders its network point as <code class="varname">{"route":&lt;route&gt;,"position":&lt;position&gt;}</code>, the route id as a JSON number and the position as a float in <code class="varname">[0, 1]</code>, matching the SQL accessor surface (<code class="varname">route</code>, <code class="varname">getPosition</code>).</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnpoint_asMFJSON"></a>
-				<a class="indexterm" name="id9810"></a>
-				<a class="indexterm" name="id9813"></a>
+				<a class="indexterm" name="id9811"></a>
+				<a class="indexterm" name="id9814"></a>
 				<p>Output a temporal network point as MF-JSON and read it back; the round trip is lossless</p>
 				<pre class="programlisting syntax">
 asMFJSON(tnpoint,options integer,flags integer,maxdecimaldigits integer) → text

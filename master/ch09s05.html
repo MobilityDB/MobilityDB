@@ -2,7 +2,7 @@
 		
 		<p>The reachability filter removes the reports of a moving object that it could not have reached: a report is kept when the last kept report could reach it at a maximum speed, given in units of the values per second, which are meters per second for a geography. The distance is the difference of two floats, the planar distance of two geometry points, or the distance of two geography points on the spheroid. The filter trusts its first report, so the walk starts from a seed, the earliest of the first eleven reports that a majority of them can reach, and walks the reports before the seed backwards from it. A value whose share of reports unreachable from the report before exceeds one half is dropped whole.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_reachabilityFilter"></a>
-				<a class="indexterm" name="id8399"></a>
+				<a class="indexterm" name="id8400"></a>
 				<p>Return a temporal float or temporal point with the instants the reachability filter keeps <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -23,7 +23,7 @@ SELECT reachabilityFilter(tgeompoint '[Point(0 0)@2001-01-01 00:00:00,
 -- true
 </pre>
 			</li><li class="listitem"><a name="ttype_reachabilityFilterAgg"></a>
-				<a class="indexterm" name="id8421"></a>
+				<a class="indexterm" name="id8422"></a>
 				<p>Return a temporal float or temporal point with the instants the reachability filter keeps among the instants of a group <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>

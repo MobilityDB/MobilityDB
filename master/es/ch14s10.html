@@ -6,10 +6,10 @@
 		<p>Un valor en interpolación lineal en dos dimensiones está en una región exactamente cuando se cumple <code class="varname">tIntersects</code>, para un cuerpo y un polígono de cualquier forma, un punto, una línea, una colección de ellos, o una caja, de modo que se leen un contacto en un único instante y una caja plana en una dimensión. El instante de un contacto se lee en su microsegundo más cercano. Los bordes superiores que una tesela excluye se leen mediante el recorte de las aristas del cuerpo, incluidas las de sus agujeros, frente a los vértices y segmentos de la tesela, de modo que también allí se lee un contacto en un único instante. Se produce un error para una región con curvas, y para un cuerpo que se desplaza y gira donde no se puede demostrar un contacto rasante o varios contactos en un mismo instante.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_atValue"></a>
-				<a class="indexterm" name="id12813"></a>
-				<a class="indexterm" name="id12816"></a>
-				<a class="indexterm" name="id12819"></a>
-				<a class="indexterm" name="id12822"></a>
+				<a class="indexterm" name="id12814"></a>
+				<a class="indexterm" name="id12817"></a>
+				<a class="indexterm" name="id12820"></a>
+				<a class="indexterm" name="id12823"></a>
 				<p>Restringe al (complemento de) una pose o un conjunto de poses</p>
 				<pre class="programlisting syntax">
 atValue(trgeometry,pose) → trgeometry
@@ -29,8 +29,8 @@ SELECT asText(minusValue(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
 </pre>
 				<p>El valor de restricción es una pose, el valor base que interpola una geometría rígida temporal. La geometría de referencia se conserva sin cambios, de modo que el resultado describe el mismo cuerpo.</p>
 			</li><li class="listitem"><a name="trgeometry_atGeometry"></a>
-				<a class="indexterm" name="id12830"></a>
-				<a class="indexterm" name="id12833"></a>
+				<a class="indexterm" name="id12831"></a>
+				<a class="indexterm" name="id12834"></a>
 				<p>Restringe una trgeometry a (el complemento de) una geometría</p>
 				<pre class="programlisting syntax">
 atGeometry(trgeometry,geometry) → trgeometry
@@ -48,8 +48,8 @@ SELECT getTime(minusGeometry( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 </pre>
 				<p>La restricción contra una geometría vacía devuelve NULL para <code class="varname">atGeometry</code> y la entrada original para <code class="varname">minusGeometry</code>.</p>
 			</li><li class="listitem"><a name="trgeometry_atStbox"></a>
-				<a class="indexterm" name="id12843"></a>
-				<a class="indexterm" name="id12846"></a>
+				<a class="indexterm" name="id12844"></a>
+				<a class="indexterm" name="id12847"></a>
 				<p>Restringe una trgeometry a (el complemento de) una caja espaciotemporal</p>
 				<pre class="programlisting syntax">
 atStbox(trgeometry,stbox[,border_inc boolean=true]) → trgeometry

@@ -2,12 +2,12 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_comp"></a>
-				<a class="indexterm" name="id13673"></a>
-				<a class="indexterm" name="id13676"></a>
-				<a class="indexterm" name="id13679"></a>
-				<a class="indexterm" name="id13682"></a>
-				<a class="indexterm" name="id13685"></a>
-				<a class="indexterm" name="id13688"></a>
+				<a class="indexterm" name="id13674"></a>
+				<a class="indexterm" name="id13677"></a>
+				<a class="indexterm" name="id13680"></a>
+				<a class="indexterm" name="id13683"></a>
+				<a class="indexterm" name="id13686"></a>
+				<a class="indexterm" name="id13689"></a>
 				<p>Traditional comparisons</p>
 				<pre class="programlisting syntax">
 trgeometry {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} trgeometry → boolean
@@ -25,10 +25,10 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- f
 </pre>
 			</li><li class="listitem"><a name="trgeometry_ever_always"></a>
-				<a class="indexterm" name="id13695"></a>
-				<a class="indexterm" name="id13698"></a>
-				<a class="indexterm" name="id13701"></a>
-				<a class="indexterm" name="id13704"></a>
+				<a class="indexterm" name="id13696"></a>
+				<a class="indexterm" name="id13699"></a>
+				<a class="indexterm" name="id13702"></a>
+				<a class="indexterm" name="id13705"></a>
 				<p>Ever and always comparisons</p>
 				<pre class="programlisting syntax">
 {geometry,trgeometry} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {geometry,trgeometry} → boolean
@@ -39,8 +39,8 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0.0)@2001-01
 -- t
 </pre>
 			</li><li class="listitem"><a name="trgeometry_ever_always_overlaps"></a>
-				<a class="indexterm" name="id13711"></a>
-				<a class="indexterm" name="id13714"></a>
+				<a class="indexterm" name="id13712"></a>
+				<a class="indexterm" name="id13715"></a>
 				<p>Ever and always overlaps</p>
 				<pre class="programlisting syntax">
 trgeometry {?&amp;&amp;, %&amp;&amp;} stbox → boolean
@@ -66,8 +66,8 @@ SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00
 -- false
 </pre>
 			</li><li class="listitem"><a name="trgeometry_tcomp"></a>
-				<a class="indexterm" name="id13725"></a>
-				<a class="indexterm" name="id13728"></a>
+				<a class="indexterm" name="id13726"></a>
+				<a class="indexterm" name="id13729"></a>
 				<p>Temporal comparisons</p>
 				<p>Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</p>
 				<p>The value of a temporal rigid geometry at an instant is its body placed by its pose, so two values with different bodies are equal where the placed bodies are equal: where the poses differ by the rigid motion that maps the first body onto the second. Bodies that no rigid motion maps onto each other are never equal. The motion is read from the vertices of the bodies, which therefore need two distinct vertices in 2D and three not on a line in 3D; other bodies raise an error. A geometry is a body held still, so a temporal rigid geometry and a geometry are equal where the pose places the body on the geometry; a geometry of another type than the body, or with M, is never equal to it. The ever and always comparisons read the values in the same way.</p>
