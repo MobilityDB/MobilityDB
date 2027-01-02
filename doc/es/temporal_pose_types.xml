@@ -773,16 +773,16 @@ asMFJSON(ttype) &#8594; text
 				<para>Una cadena se escribe como el arreglo de sus eslabones, en el orden que indica en el marco de quién se lee cada uno de ellos.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asMFJSON(tpose 'Pose(Point(1 2),0.5)@2001-01-01', 3);
-/* {"type":"MovingPose","bbox":[[1,2],[1,2]],"period":{"begin":"2001-01-01T00:00:00",
-   "end":"2001-01-01T00:00:00","lower_inc":true,"upper_inc":true},
-   "values":[{"position":{"lat":2,"lon":1},"yaw":0.5}],
-   "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
+/* {"type":"MovingPose","bbox":[[1,2],[1,2]],
+   "period":{"begin":"2001-01-01T00:00:00+00:00","end":"2001-01-01T00:00:00+00:00",
+   "lower_inc":true,"upper_inc":true},"values":[{"position":{"lat":2,"lon":1},
+   "yaw":0.5}],"datetimes":["2001-01-01T00:00:00+00:00"],"interpolation":"None"} */
 SELECT asMFJSON(tpose 'Pose(Point Z(1 2 3),1,0,0,0)@2001-01-01', 3);
 /* {"type":"MovingPose","bbox":[[1,2,3],[1,2,3]],
-   "period":{"begin":"2001-01-01T00:00:00","end":"2001-01-01T00:00:00",
-   "lower_inc":true,"upper_inc":true},
-   "values":[{"position":{"lat":2,"lon":1,"h":3},"quaternion":{"x":0,"y":0,"z":0,"w":1}}],
-   "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
+   "period":{"begin":"2001-01-01T00:00:00+00:00","end":"2001-01-01T00:00:00+00:00",
+   "lower_inc":true,"upper_inc":true},"values":[{"position":{"lat":2,"lon":1,
+   "h":3},"quaternion":{"x":0,"y":0,"z":0,"w":1}}],
+   "datetimes":["2001-01-01T00:00:00+00:00"],"interpolation":"None"} */
 </programlisting>
 			</listitem>
 
@@ -801,13 +801,13 @@ asHexEWKB(ttype,endian text='') &#8594; text
 				<para>El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(tpose 'Pose(Point(1 2),1)@2001-01-01');
--- \x0138000101000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
+-- \x0138000101000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000
 SELECT asEWKB(tpose 'SRID=7844;Pose(Point(1 2),1)@2001-01-01');
--- \x01380041a41e000001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
+-- \x01380041a41e000001000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000
 SELECT asHexWKB(tpose 'Pose(Point(1 2),1)@2001-01-01');
--- 0138000101000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
+-- 0138000101000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000
 SELECT asHexEWKB(tpose 'SRID=3812;Pose(Point(1 2),1)@2001-01-01');
--- 01380041E40E000001000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
+-- 01380041E40E000001000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000
 </programlisting>
 			</listitem>
 
@@ -880,13 +880,13 @@ tposechainFromHexEWKB(text) &#8594; tposechain
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(tposeFromBinary(
-  '\x013a0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
+  '\x0138000101000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000'));
 -- Pose(POINT(1 2),1)@2001-01-01
 SELECT asEWKT(tposeFromEWKB(
-  '\x013a0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
--- SRID=7844;Pose(POINT(1 1),2)@2001-01-01
+  '\x01380041a41e000001000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000'));
+-- SRID=7844;Pose(POINT(1 2),1)@2001-01-01
 SELECT asEWKT(tposeFromHexEWKB(
-  '013A0041E40E0000E40E0000000000000000F03F...40000000000000F03F009C57D3C11C0000'));
+  '01380041E40E000001000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000'));
 -- SRID=3812;Pose(POINT(1 2),1)@2001-01-01
 </programlisting>
 			</listitem>
