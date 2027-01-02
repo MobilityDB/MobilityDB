@@ -159,19 +159,14 @@ buffer_box_reaches(int e)
 }
 
 /** Seconds of processor time within which #buffer_returns asks a buffer to
- * return */
-#define RETURN_SECS        5.0
-/** Seconds within which it asks it where MEOS_TEST_SMALL is set, as a run
- * under valgrind sets it: valgrind runs the buffer about 25 times slower,
- * and more beside the other programs it runs, while a buffer whose signs
- * are not declined runs for minutes even without valgrind */
-#define RETURN_SECS_SMALL  60.0
-/** Seconds within which a buffer returns in this run */
-static double return_secs = RETURN_SECS;
+ * return. A buffer takes less than a second, six times as much on a machine
+ * whose processors are all busy and about 25 times as much under valgrind,
+ * while a buffer whose signs are not declined runs for minutes */
+#define RETURN_SECS  60.0
 
 /* The buffer of @p wkt by @p dist, at coordinates whose squares no
- * double holds, asserted to return within a
- * few seconds of processor time: there the products of the exact signs of
+ * double holds, asserted to return within
+ * #RETURN_SECS of processor time: there the products of the exact signs of
  * an arc meeting an offset pass 2^1000, and the signs are declined rather
  * than carried on in expansions that only grow. What answers the buffer
  * then is not judged here */
@@ -185,8 +180,8 @@ buffer_returns(const char *label, const char *wkt, double dist)
   GSERIALIZED *buf = geom_buffer(geo, dist, "");
   double secs = (double) (clock() - start) / CLOCKS_PER_SEC;
   printf("geom_buffer(%s): returned in %s %g s\n", label,
-    secs < return_secs ? "under" : "not under", return_secs);
-  assert(secs < return_secs);
+    secs < RETURN_SECS ? "under" : "not under", RETURN_SECS);
+  assert(secs < RETURN_SECS);
   meos_free(geo);
   if (buf)
     meos_free(buf);
@@ -237,8 +232,6 @@ main(void)
   meos_initialize();
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
-  if (getenv("MEOS_TEST_SMALL"))
-    return_secs = RETURN_SECS_SMALL;
 
   const char *square = "Polygon((0 0,10 0,10 10,0 10,0 0))";
   buffer_covers("an axis-aligned square", square, square);
