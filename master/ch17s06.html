@@ -10,8 +10,8 @@
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_inout"></a>17.6.1. Input and Output</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_asText"></a>
-					<a class="indexterm" name="id19095"></a>
-					<a class="indexterm" name="id19098"></a>
+					<a class="indexterm" name="id19096"></a>
+					<a class="indexterm" name="id19099"></a>
 					<p>Return the text representation of a tpcpatch, or of an array of them, with or without its SRID, and cast a tpcpatch to text</p>
 					<pre class="programlisting syntax">
 asText(tpcpatch) → text
@@ -31,10 +31,10 @@ SELECT left(asEWKT(tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- EC0100000100000000000000
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_asBinary"></a>
-					<a class="indexterm" name="id19109"></a>
-					<a class="indexterm" name="id19112"></a>
-					<a class="indexterm" name="id19115"></a>
-					<a class="indexterm" name="id19118"></a>
+					<a class="indexterm" name="id19110"></a>
+					<a class="indexterm" name="id19113"></a>
+					<a class="indexterm" name="id19116"></a>
+					<a class="indexterm" name="id19119"></a>
 					<p>Return the binary or hexadecimal well-known binary representation of a tpcpatch, with or without its SRID</p>
 					<pre class="programlisting syntax">
 asBinary(tpcpatch,endian text='') → bytea
@@ -49,12 +49,12 @@ FROM (SELECT tpcpatch(pcpatch(pcpoint(1, 1, 1, 1), pcpoint(1, 2, 2, 2)),
 -- t
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_fromText"></a>
-					<a class="indexterm" name="id19125"></a>
-					<a class="indexterm" name="id19128"></a>
-					<a class="indexterm" name="id19131"></a>
-					<a class="indexterm" name="id19134"></a>
-					<a class="indexterm" name="id19137"></a>
-					<a class="indexterm" name="id19140"></a>
+					<a class="indexterm" name="id19126"></a>
+					<a class="indexterm" name="id19129"></a>
+					<a class="indexterm" name="id19132"></a>
+					<a class="indexterm" name="id19135"></a>
+					<a class="indexterm" name="id19138"></a>
+					<a class="indexterm" name="id19141"></a>
 					<p>Return a tpcpatch from its text, binary, or hexadecimal well-known binary representation, with or without its SRID</p>
 					<pre class="programlisting syntax">
 tpcpatchFromText(text) → tpcpatch
@@ -75,8 +75,8 @@ SELECT tpcpatchFromEWKT('SRID=4326;' || asText(tpcpatch(pcpatch(pcpoint(1, 1, 1,
 -- ERROR:  The SRID of a pcpatch is the one its schema declares and cannot be set
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_asMFJSON"></a>
-					<a class="indexterm" name="id19149"></a>
-					<a class="indexterm" name="id19152"></a>
+					<a class="indexterm" name="id19150"></a>
+					<a class="indexterm" name="id19153"></a>
 					<p>Return the Moving Features JSON (MF-JSON) representation of a tpcpatch and read it back; the round trip is lossless</p>
 					<pre class="programlisting syntax">
 asMFJSON(tpcpatch,options integer=0,flags integer=0,maxdecimaldigits integer=15) → text
@@ -100,7 +100,7 @@ FROM (SELECT tpcpatch(pcpatch(pcpoint(1, 1, 1, 1), pcpoint(1, 2, 2, 2)),
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_constructors"></a>17.6.2. Constructors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_tpcpatch"></a>
-					<a class="indexterm" name="id19172"></a>
+					<a class="indexterm" name="id19173"></a>
 					<p>Constructor for temporal point cloud patches having a constant value</p>
 					<pre class="programlisting syntax">
 tpcpatch(pcpatch,timestamptz) → tpcpatchInst
@@ -117,7 +117,7 @@ SELECT tempSubtype(tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- Sequence
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_tpcpatchSeq"></a>
-					<a class="indexterm" name="id19179"></a>
+					<a class="indexterm" name="id19180"></a>
 					<p>Construct a temporal pcpatch of sequence subtype</p>
 					<pre class="programlisting syntax">
 tpcpatchSeq(tpcpatch[]) → tpcpatch
@@ -134,7 +134,7 @@ SELECT numInstants(tpcpatchSeq(ARRAY[
 -- 2 | Step
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_tpcpatchSeqSet"></a>
-					<a class="indexterm" name="id19186"></a>
+					<a class="indexterm" name="id19187"></a>
 					<p>Construct a temporal pcpatch of sequence-set subtype</p>
 					<pre class="programlisting syntax">
 tpcpatchSeqSet(tpcpatch[]) → tpcpatch
@@ -152,7 +152,7 @@ SELECT numSequences(tpcpatchSeqSet(ARRAY[tpcpatchSeq(ARRAY[
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_conversions"></a>17.6.3. Conversions</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_tgeometry"></a>
-					<a class="indexterm" name="id19196"></a>
+					<a class="indexterm" name="id19197"></a>
 					<p>Convert a temporal patch into the temporal geometry of the multipoints its patches occupy</p>
 					<pre class="programlisting syntax">
 tgeometry(tpcpatch) → tgeometry
@@ -165,8 +165,8 @@ SELECT asText(tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- MULTIPOINT Z ((1 1 1),(2 2 2))@2001-01-01
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_tpcbox"></a>
-					<a class="indexterm" name="id19205"></a>
-					<a class="indexterm" name="id19208"></a>
+					<a class="indexterm" name="id19206"></a>
+					<a class="indexterm" name="id19209"></a>
 					<p>Convert a temporal point cloud patch to its bounding box</p>
 					<pre class="programlisting syntax">
 tpcbox(tpcpatch) → tpcbox
@@ -184,8 +184,8 @@ SELECT tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_accessors"></a>17.6.4. Accessors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_startNumPoints"></a>
-					<a class="indexterm" name="id19220"></a>
-					<a class="indexterm" name="id19223"></a>
+					<a class="indexterm" name="id19221"></a>
+					<a class="indexterm" name="id19224"></a>
 					<p>Return the number of points in the patch carried by the first or last instant</p>
 					<pre class="programlisting syntax">
 startNumPoints(tpcpatch) → integer
@@ -197,7 +197,7 @@ SELECT startNumPoints(tpcpatch(pcpatch(pcpoint(1, 10.0, 20.0, 30.0)),
 -- 1
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_numPoints"></a>
-					<a class="indexterm" name="id19230"></a>
+					<a class="indexterm" name="id19231"></a>
 					<p>Return the total number of points across every instant's patch</p>
 					<pre class="programlisting syntax">
 numPoints(tpcpatch) → bigint
@@ -210,7 +210,7 @@ SELECT numPoints(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1.0, 1.0, 1.0),
 -- 3
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_points"></a>
-					<a class="indexterm" name="id19238"></a>
+					<a class="indexterm" name="id19239"></a>
 					<p>Set-returning function: emits one row per (instant timestamp, point) by walking each instant's patch and decomposing it through pgPointCloud's in-memory C API</p>
 					<pre class="programlisting syntax">
 points(tpcpatch) → setof (t timestamptz,point pcpoint)
@@ -231,9 +231,9 @@ SELECT t,
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_transformations"></a>17.6.5. Transformations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_tpcpatchInst"></a>
-					<a class="indexterm" name="id19249"></a>
-					<a class="indexterm" name="id19252"></a>
-					<a class="indexterm" name="id19255"></a>
+					<a class="indexterm" name="id19250"></a>
+					<a class="indexterm" name="id19253"></a>
+					<a class="indexterm" name="id19256"></a>
 					<p>Transform a tpcpatch to another subtype</p>
 					<pre class="programlisting syntax">
 tpcpatchInst(tpcpatch) → tpcpatch
@@ -247,7 +247,7 @@ SELECT tempSubtype(tpcpatchSeq(tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- Sequence
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_setInterp"></a>
-					<a class="indexterm" name="id19262"></a>
+					<a class="indexterm" name="id19263"></a>
 					<p>Transform a tpcpatch to another interpolation</p>
 					<pre class="programlisting syntax">
 setInterp(tpcpatch,interp text) → tpcpatch
@@ -265,8 +265,8 @@ SELECT interp(setInterp(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_modifications"></a>17.6.6. Modifications</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_insert"></a>
-					<a class="indexterm" name="id19272"></a>
-					<a class="indexterm" name="id19275"></a>
+					<a class="indexterm" name="id19273"></a>
+					<a class="indexterm" name="id19276"></a>
 					<p>Insert a tpcpatch into another one, or update another one with it</p>
 					<pre class="programlisting syntax">
 insert(tpcpatch,tpcpatch,connect boolean=true) → tpcpatch
@@ -282,7 +282,7 @@ SELECT numInstants(insert(tpcpatchSeq(ARRAY[
 -- 3
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_deleteTime"></a>
-					<a class="indexterm" name="id19282"></a>
+					<a class="indexterm" name="id19283"></a>
 					<p>Delete a time selector (timestamp, set, period, or spanset) from a tpcpatch</p>
 					<pre class="programlisting syntax">
 deleteTime(tpcpatch,times,connect boolean=true) → tpcpatch
@@ -299,8 +299,8 @@ SELECT numInstants(deleteTime(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1, 
 -- 4
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_appendInstant"></a>
-					<a class="indexterm" name="id19289"></a>
-					<a class="indexterm" name="id19292"></a>
+					<a class="indexterm" name="id19290"></a>
+					<a class="indexterm" name="id19293"></a>
 					<p>Append an instant or a sequence to a tpcpatch</p>
 					<pre class="programlisting syntax">
 appendInstant(tpcpatch,tpcpatch) → tpcpatch
@@ -315,7 +315,7 @@ SELECT numInstants(appendInstant(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 
 -- 3
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_merge"></a>
-					<a class="indexterm" name="id19299"></a>
+					<a class="indexterm" name="id19300"></a>
 					<p>Merge the temporal values</p>
 					<pre class="programlisting syntax">
 merge(tpcpatch,tpcpatch) → tpcpatch
@@ -337,10 +337,10 @@ SELECT numInstants(merge(ARRAY[tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)), '2001-01-0
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_restrictions"></a>17.6.7. Restrictions</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_atValue"></a>
-					<a class="indexterm" name="id19309"></a>
-					<a class="indexterm" name="id19312"></a>
-					<a class="indexterm" name="id19315"></a>
-					<a class="indexterm" name="id19318"></a>
+					<a class="indexterm" name="id19310"></a>
+					<a class="indexterm" name="id19313"></a>
+					<a class="indexterm" name="id19316"></a>
+					<a class="indexterm" name="id19319"></a>
 					<p>Restrict a tpcpatch to (the complement of) a pcpatch value or a set of pcpatch values</p>
 					<pre class="programlisting syntax">
 atValue(tpcpatch,pcpatch) → tpcpatch
@@ -363,8 +363,8 @@ SELECT numInstants(minusValue(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1, 
 -- 1
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_atTpcbox"></a>
-					<a class="indexterm" name="id19325"></a>
-					<a class="indexterm" name="id19328"></a>
+					<a class="indexterm" name="id19326"></a>
+					<a class="indexterm" name="id19329"></a>
 					<p>Restrict a tpcpatch to the instants whose patch extent overlaps the tpcbox, or remove them</p>
 					<pre class="programlisting syntax">
 atTpcbox(tpcpatch,tpcbox,border_inc boolean=true) → tpcpatch
@@ -388,8 +388,8 @@ SELECT numInstants(minusTpcbox(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1,
 -- 2
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_atTpcboxFine"></a>
-					<a class="indexterm" name="id19337"></a>
-					<a class="indexterm" name="id19340"></a>
+					<a class="indexterm" name="id19338"></a>
+					<a class="indexterm" name="id19341"></a>
 					<p>Restrict a tpcpatch to the points of each instant that the tpcbox holds, or remove them</p>
 					<pre class="programlisting syntax">
 atTpcboxFine(tpcpatch,tpcbox,border_inc boolean=true) → tpcpatch
@@ -405,8 +405,8 @@ SELECT numInstants(atTpcboxFine(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1
 -- 1
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_atGeometry"></a>
-					<a class="indexterm" name="id19348"></a>
-					<a class="indexterm" name="id19351"></a>
+					<a class="indexterm" name="id19349"></a>
+					<a class="indexterm" name="id19352"></a>
 					<p>Restrict a tpcpatch to the points whose XY projection intersects (or does not intersect, for minus) a 2D geometry</p>
 					<pre class="programlisting syntax">
 atGeometry(tpcpatch,geometry) → tpcpatch
@@ -428,8 +428,8 @@ SELECT numInstants(minusGeometry(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 
 -- 1
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_beforeTimestamp"></a>
-					<a class="indexterm" name="id19360"></a>
-					<a class="indexterm" name="id19363"></a>
+					<a class="indexterm" name="id19361"></a>
+					<a class="indexterm" name="id19364"></a>
 					<p>Restrict a tpcpatch to the instants before or after a timestamp</p>
 					<pre class="programlisting syntax">
 beforeTimestamp(tpcpatch,timestamptz,strict boolean=true) → tpcpatch
@@ -456,7 +456,7 @@ SELECT timeSpan(afterTimestamp(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1,
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_splitting"></a>17.6.8. Splitting Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_unnest"></a>
-					<a class="indexterm" name="id19374"></a>
+					<a class="indexterm" name="id19375"></a>
 					<p>Return the distinct values of a tpcpatch with the span set on which each of them is taken</p>
 					<pre class="programlisting syntax">
 unnest(tpcpatch) → {(value,time)}
@@ -471,7 +471,7 @@ SELECT (un).time FROM (SELECT unnest(tpcpatchSeq(ARRAY[
 -- {[2024-01-01, 2024-01-02), [2024-01-03, 2024-01-03]}
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_timeSplit"></a>
-					<a class="indexterm" name="id19381"></a>
+					<a class="indexterm" name="id19382"></a>
 					<p>Split a tpcpatch into fragments, one per time bin</p>
 					<pre class="programlisting syntax">
 timeSplit(tpcpatch,duration interval,
@@ -491,7 +491,7 @@ SELECT (ts).time, numInstants((ts).temp) FROM (SELECT timeSplit(tpcpatchSeq(ARRA
 -- 2024-01-03 | 1
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_spans"></a>
-					<a class="indexterm" name="id19390"></a>
+					<a class="indexterm" name="id19391"></a>
 					<p>Return the array of time spans of a tpcpatch's segments</p>
 					<pre class="programlisting syntax">
 spans(tpcpatch) → tstzspan[]
@@ -505,7 +505,7 @@ SELECT spans(tpcpatchSeq(ARRAY[tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- {"[2024-01-01, 2024-01-02]","[2024-01-02, 2024-01-03]"}
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_tpcboxes"></a>
-					<a class="indexterm" name="id19397"></a>
+					<a class="indexterm" name="id19398"></a>
 					<p>Return the array of point cloud boxes of the instants or segments of a tpcpatch</p>
 					<pre class="programlisting syntax">
 tpcboxes(tpcpatch) → tpcbox[]
@@ -519,8 +519,8 @@ SELECT tpcboxes(tpcpatchSeq(ARRAY[tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- {"TPCBOX(ZT(((1,1,1),(6,6,6)),[2024-01-01, 2024-01-02]), 1)","TPCBOX(ZT(((1,1,1),(6,6,6)),[2024-01-02, 2024-01-03]), 1)"}
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_splitNSpans"></a>
-					<a class="indexterm" name="id19404"></a>
-					<a class="indexterm" name="id19407"></a>
+					<a class="indexterm" name="id19405"></a>
+					<a class="indexterm" name="id19408"></a>
 					<p>Return the time spans of a tpcpatch split into a given number of bins, or with a given number of segments per bin</p>
 					<pre class="programlisting syntax">
 splitNSpans(tpcpatch,integer) → tstzspan[]
@@ -535,8 +535,8 @@ SELECT splitNSpans(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- {"[2024-01-01, 2024-01-02]","[2024-01-02, 2024-01-03]"}
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_mergeNSpans"></a>
-					<a class="indexterm" name="id19414"></a>
-					<a class="indexterm" name="id19417"></a>
+					<a class="indexterm" name="id19415"></a>
+					<a class="indexterm" name="id19418"></a>
 					<p>Return the time spans of a tpcpatch merged into a given number of spans, or until a span holds on average a given number of segments, each time the consecutive pair whose union adds the least size to theirs</p>
 					<pre class="programlisting syntax">
 mergeNSpans(tpcpatch,integer) → tstzspan[]
@@ -551,8 +551,8 @@ SELECT mergeNSpans(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- {"[2024-01-01, 2024-01-02]","[2024-01-02, 2024-01-03]"}
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_splitNTpcboxes"></a>
-					<a class="indexterm" name="id19424"></a>
-					<a class="indexterm" name="id19427"></a>
+					<a class="indexterm" name="id19425"></a>
+					<a class="indexterm" name="id19428"></a>
 					<p>Return the point cloud boxes of a tpcpatch split into a given number of bins, or with a given number of instants or segments per bin</p>
 					<pre class="programlisting syntax">
 splitNTpcboxes(tpcpatch,integer) → tpcbox[]
@@ -573,8 +573,8 @@ SELECT splitEachNTpcboxes(tpcpatchSeq(ARRAY[tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)
 -- {"TPCBOX(ZT(((1,1,1),(6,6,6)),[2024-01-01, 2024-01-03]), 1)"}
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_mergeNTpcboxes"></a>
-					<a class="indexterm" name="id19434"></a>
-					<a class="indexterm" name="id19437"></a>
+					<a class="indexterm" name="id19435"></a>
+					<a class="indexterm" name="id19438"></a>
 					<p>Return the point cloud boxes of a tpcpatch merged into a given number of boxes, or until a box holds on average a given number of instants or segments, each time the consecutive pair whose union adds the least size to theirs</p>
 					<pre class="programlisting syntax">
 mergeNTpcboxes(tpcpatch,integer) → tpcbox[]
@@ -596,8 +596,8 @@ SELECT mergeEachNTpcboxes(tpcpatchSeq(ARRAY[tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)
 -- {"TPCBOX(ZT(((1,1,1),(6,6,6)),[2024-01-01, 2024-01-03]), 1)"}
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_mergeQueryTpcboxes"></a>
-					<a class="indexterm" name="id19444"></a>
-					<a class="indexterm" name="id19447"></a>
+					<a class="indexterm" name="id19445"></a>
+					<a class="indexterm" name="id19448"></a>
 					<p>Return the point cloud boxes or the time spans of a tpcpatch merged into those a query of the extents of a query box is expected to read least: the widths of the query box are the extents of a query, its position is not read, and a dimension it lacks restricts no query</p>
 					<pre class="programlisting syntax">
 mergeQueryTpcboxes(tpcpatch,tpcbox) → tpcbox[]
@@ -618,7 +618,7 @@ SELECT mergeQueryTpcboxes(tpcpatchSeq(ARRAY[tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_spatial"></a>17.6.9. Spatial Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_swath"></a>
-					<a class="indexterm" name="id19457"></a>
+					<a class="indexterm" name="id19458"></a>
 					<p>Return the swath of a temporal patch, the region of the plane its patches sweep</p>
 					<pre class="programlisting syntax">
 swath(tpcpatch,maxt interval=NULL) → geometry
@@ -645,11 +645,11 @@ SELECT ST_NumGeometries(swath(tpcpatchSeq(ARRAY[
 			
 			<p>The same bbox operator surface as <a class="xref" href="ch17s05.html#tpcpoint_bbox_ops" title="17.5.9. Bounding Box Operations">Section 17.5.9</a> applies to <code class="varname">tpcpatch</code>. The predicate evaluates against the value's <code class="varname">tpcbox</code>, whose X and Y extent per instant is the patch's embedded <code class="varname">PCBOUNDS</code> and whose Z extent is the one the points of the patch state.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_topo"></a>
-					<a class="indexterm" name="id19477"></a>
-					<a class="indexterm" name="id19480"></a>
-					<a class="indexterm" name="id19483"></a>
-					<a class="indexterm" name="id19486"></a>
-					<a class="indexterm" name="id19489"></a>
+					<a class="indexterm" name="id19478"></a>
+					<a class="indexterm" name="id19481"></a>
+					<a class="indexterm" name="id19484"></a>
+					<a class="indexterm" name="id19487"></a>
+					<a class="indexterm" name="id19490"></a>
 					<p>Topological operators</p>
 					<pre class="programlisting syntax">
 {tstzspan,tpcbox,tpcpatch} {&amp;&amp;, @&gt;, &lt;@, ~=, -|-} {tstzspan,tpcbox,tpcpatch} → boolean
@@ -662,14 +662,14 @@ SELECT tpcpatchSeq(ARRAY[
 -- true
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_pos"></a>
-					<a class="indexterm" name="id19496"></a>
-					<a class="indexterm" name="id19499"></a>
-					<a class="indexterm" name="id19502"></a>
-					<a class="indexterm" name="id19505"></a>
-					<a class="indexterm" name="id19508"></a>
-					<a class="indexterm" name="id19511"></a>
-					<a class="indexterm" name="id19514"></a>
-					<a class="indexterm" name="id19517"></a>
+					<a class="indexterm" name="id19497"></a>
+					<a class="indexterm" name="id19500"></a>
+					<a class="indexterm" name="id19503"></a>
+					<a class="indexterm" name="id19506"></a>
+					<a class="indexterm" name="id19509"></a>
+					<a class="indexterm" name="id19512"></a>
+					<a class="indexterm" name="id19515"></a>
+					<a class="indexterm" name="id19518"></a>
 					<p>Position operators</p>
 					<pre class="programlisting syntax">
 {tpcbox,tpcpatch} {&lt;&lt;, &gt;&gt;, &lt;&lt;|, |&gt;&gt;, &lt;&lt;/, /&gt;&gt;} {tpcbox,tpcpatch} → boolean
@@ -687,7 +687,7 @@ SELECT tpcpatchSeq(ARRAY[
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_distance_ops"></a>17.6.11. Distance Operations</h3></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_nearestApproachDistance"></a>
-						<a class="indexterm" name="id19527"></a>
+						<a class="indexterm" name="id19528"></a>
 						<p>Return the smallest distance ever</p>
 						<pre class="programlisting syntax">
 nearestApproachDistance(tpcpatch,{tpcbox,tpcpatch}) → float
@@ -705,18 +705,18 @@ SELECT round(nearestApproachDistance(tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_spatialrels"></a>17.6.12. Ever and Always Relationships</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_eIntersects"></a>
-					<a class="indexterm" name="id19537"></a>
-					<a class="indexterm" name="id19540"></a>
-					<a class="indexterm" name="id19543"></a>
-					<a class="indexterm" name="id19546"></a>
-					<a class="indexterm" name="id19549"></a>
-					<a class="indexterm" name="id19552"></a>
-					<a class="indexterm" name="id19555"></a>
-					<a class="indexterm" name="id19558"></a>
-					<a class="indexterm" name="id19561"></a>
-					<a class="indexterm" name="id19564"></a>
-					<a class="indexterm" name="id19567"></a>
-					<a class="indexterm" name="id19570"></a>
+					<a class="indexterm" name="id19538"></a>
+					<a class="indexterm" name="id19541"></a>
+					<a class="indexterm" name="id19544"></a>
+					<a class="indexterm" name="id19547"></a>
+					<a class="indexterm" name="id19550"></a>
+					<a class="indexterm" name="id19553"></a>
+					<a class="indexterm" name="id19556"></a>
+					<a class="indexterm" name="id19559"></a>
+					<a class="indexterm" name="id19562"></a>
+					<a class="indexterm" name="id19565"></a>
+					<a class="indexterm" name="id19568"></a>
+					<a class="indexterm" name="id19571"></a>
 					<p>Return true iff at least one point in any of the tpcpatch's instants intersects the geometry (XY only)</p>
 					<pre class="programlisting syntax">
 eIntersects(tpcpatch,geometry) → boolean
@@ -736,12 +736,12 @@ SELECT eIntersects(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 			
 			<p>The <span class="emphasis"><em>temporal</em></span> relationships compute the topological or distance relationship at each instant and result in a <code class="varname">tbool</code>. A patch reaches the geometry engine through the <code class="varname">tgeometry</code> conversion above, so one point of a patch inside the argument is enough for the patch to intersect it. A tpcpatch carries the Z its schema declares, and <code class="varname">tContains</code>, <code class="varname">tCovers</code> and <code class="varname">tTouches</code> are planar relationships that refuse a Z dimension, so the type answers the three that a Z-carrying value can.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_tDisjoint"></a>
-					<a class="indexterm" name="id19596"></a>
-					<a class="indexterm" name="id19599"></a>
-					<a class="indexterm" name="id19602"></a>
-					<a class="indexterm" name="id19605"></a>
-					<a class="indexterm" name="id19608"></a>
-					<a class="indexterm" name="id19611"></a>
+					<a class="indexterm" name="id19597"></a>
+					<a class="indexterm" name="id19600"></a>
+					<a class="indexterm" name="id19603"></a>
+					<a class="indexterm" name="id19606"></a>
+					<a class="indexterm" name="id19609"></a>
+					<a class="indexterm" name="id19612"></a>
 					<p>Temporal spatial relationships</p>
 					<pre class="programlisting syntax">
 tDisjoint({geometry,tpcpatch},{geometry,tpcpatch}) → tbool
@@ -775,8 +775,8 @@ SELECT tIntersects(tpcpatchSeq(ARRAY[
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpatch_comparisons"></a>17.6.14. Comparisons</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpatch_ever_eq"></a>
-					<a class="indexterm" name="id19626"></a>
-					<a class="indexterm" name="id19629"></a>
+					<a class="indexterm" name="id19627"></a>
+					<a class="indexterm" name="id19630"></a>
 					<p>Ever and always comparisons</p>
 					<pre class="programlisting syntax">
 {pcpatch,tpcpatch} {?=, %=, ?&lt;&gt;, %&lt;&gt;} {pcpatch,tpcpatch} → boolean
@@ -793,8 +793,8 @@ SELECT tpcpatchSeq(ARRAY[tpcpatch(pcpatch(pcpoint(1, 1, 1, 1), pcpoint(1, 2, 2, 
 -- f
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_ever_always_overlaps"></a>
-					<a class="indexterm" name="id19636"></a>
-					<a class="indexterm" name="id19639"></a>
+					<a class="indexterm" name="id19637"></a>
+					<a class="indexterm" name="id19640"></a>
 					<p>Ever and always overlaps</p>
 					<pre class="programlisting syntax">
 tpcpatch {?&amp;&amp;, %&amp;&amp;} tpcbox → boolean
@@ -812,7 +812,7 @@ SELECT tpcbox 'TPCBOX(XT(((3,3),(5,5)),[2024-01-01, 2024-01-02]), 1)' ?&amp;&amp
 -- f
 </pre>
 				</li><li class="listitem"><a name="tpcpatch_temporal_eq"></a>
-					<a class="indexterm" name="id19648"></a>
+					<a class="indexterm" name="id19649"></a>
 					<p>Temporal comparisons</p>
 					<pre class="programlisting syntax">
 {pcpatch,tpcpatch} {#=, #&lt;&gt;} {pcpatch,tpcpatch} → tbool

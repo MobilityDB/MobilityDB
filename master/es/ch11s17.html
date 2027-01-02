@@ -4,7 +4,7 @@
 		<p>Las tres funciones agregadas para puntos de red temporales se ilustran a continuación.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnpoint_tCount"></a>
-				<a class="indexterm" name="id9614"></a>
+				<a class="indexterm" name="id9615"></a>
 				<p>Conteo temporal</p>
 				<pre class="programlisting syntax">
 tCount(tnpoint) → {tintSeq,tintSeqSet}
@@ -18,7 +18,7 @@ SELECT tCount(Temp) FROM Temp;
 -- {[1@2001-01-01, 2@2001-01-02, 1@2001-01-04, 1@2001-01-05)}
 </pre>
 			</li><li class="listitem"><a name="tnpoint_wCount"></a>
-				<a class="indexterm" name="id9621"></a>
+				<a class="indexterm" name="id9622"></a>
 				<p>Conteo de ventana</p>
 				<pre class="programlisting syntax">
 wCount(tnpoint) → {tintSeq,tintSeqSet}
@@ -33,7 +33,7 @@ SELECT wCount(Temp, '1 day') FROM Temp;
    1@2001-01-06)} */
 </pre>
 			</li><li class="listitem"><a name="tnpoint_tCentroid"></a>
-				<a class="indexterm" name="id9628"></a>
+				<a class="indexterm" name="id9629"></a>
 				<p>Centroide temporal</p>
 				<pre class="programlisting syntax">
 tCentroid(tnpoint) → tgeompoint

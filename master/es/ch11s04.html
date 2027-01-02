@@ -1,9 +1,9 @@
 <html><head><meta charset="UTF-8"><title>11.4. Constructores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch11.html" title="Capítulo 11. Puntos de red temporales"><link rel="prev" href="ch11s03.html" title="11.3. Validez de los puntos de red temporal"><link rel="next" href="ch11s05.html" title="11.5. Conversión de tipos"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">11.4. Constructores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch11s03.html">Anterior</a> </td><th width="60%" align="center">Capítulo 11. Puntos de red temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch11s05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tnpoint_constructors"></a>11.4. Constructores</h2></div></div></div>
 		
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnpoint_const"></a>
-					<a class="indexterm" name="id9176"></a>
-					<a class="indexterm" name="id9179"></a>
-					<a class="indexterm" name="id9182"></a>
+					<a class="indexterm" name="id9177"></a>
+					<a class="indexterm" name="id9180"></a>
+					<a class="indexterm" name="id9183"></a>
 					<p>Constructor para puntos de red temporales con valor constante</p>
 					<pre class="programlisting syntax">
 tnpoint(npoint,timestamptz) → tnpointInst
@@ -22,7 +22,7 @@ SELECT tnpointSeqSet('Npoint(1, 0.2)', tstzspanset '{[2001-01-01, 2001-01-03]}',
 -- Interp=Step;{[NPoint(1,0.2)@2001-01-01, NPoint(1,0.2)@2001-01-03]}
 </pre>
 				</li><li class="listitem"><a name="tnpointSeq"></a>
-					<a class="indexterm" name="id9189"></a>
+					<a class="indexterm" name="id9190"></a>
 					<p>Constructor para puntos de red temporal de subtipo secuencia</p>
 					<pre class="programlisting syntax">
 tnpointSeq(tnpointInst[],interp text={'step','linear'},lower_inc boolean=true,
@@ -37,8 +37,8 @@ SELECT tnpointSeq(ARRAY[tnpoint 'Npoint(1, 0.2)@2001-01-01', 'Npoint(1, 0.4)@200
 -- [NPoint(1,0.2)@2001-01-01, NPoint(1,0.4)@2001-01-02, NPoint(1,0.5)@2001-01-03]
 </pre>
 				</li><li class="listitem"><a name="tnpointSeqSet"></a>
-					<a class="indexterm" name="id9196"></a>
-					<a class="indexterm" name="id9199"></a>
+					<a class="indexterm" name="id9197"></a>
+					<a class="indexterm" name="id9200"></a>
 					<p>Constructor para puntos de red temporal de subtipo conjunto de secuencias</p>
 					<pre class="programlisting syntax">
 tnpointSeqSet(tnpoint[]) → tnpointSeqSet
