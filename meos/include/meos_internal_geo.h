@@ -412,6 +412,7 @@ extern Temporal *tpoint_linear_dwithin_geom(const Temporal *temp, const GSERIALI
 extern Temporal *tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctx, double dist);
 extern Temporal *tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs);
 extern Temporal *tpoint_linear_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfunc);
+extern Temporal *tpoint_linear_restrict_geom3d(const Temporal *temp, const GSERIALIZED *gs, bool atfunc);
 extern int geom_meos_coverage(const LWGEOM *geom);
 
 /*****************************************************************************/
