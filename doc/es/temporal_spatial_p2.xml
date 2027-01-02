@@ -488,7 +488,7 @@ SELECT ST_AsText(shortestLine(tgeompoint 'Interp=Step;
 SELECT ST_AsText(shortestLine(tgeometry
   '[Linestring(0 0 0,1 1 1)@2001-01-01, Point(0 0 0)@2001-01-03]', tgeometry
   '[Point(2 0 0)@2001-01-02, Point(1 1 1)@2001-01-04, Point(2 2 2)@2001-01-06]'));
--- LINESTRING Z (0 0 0,2 0 0)
+-- LINESTRING Z (0.666666666666667 0.666666666666667 0.666666666666667,2 0 0)
 SELECT ST_AsText(shortestLine(tgeogpoint '{Point(0 1)@2001-01-01,
   Point(0.998 0)@2001-01-02}', geography 'Linestring(0 0,0 -0.5)'));
 -- LINESTRING(0 1,0 0)
@@ -537,8 +537,8 @@ SELECT tgeompoint '[Point(0 1)@2001-01-01, Point(0 0)@2001-01-03)' &lt;-&gt;
   tgeompoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-03)';
 -- [1@2001-01-01, 0.707106781186548@2001-01-02, 1@2001-01-03)
 SELECT tgeometry '[Point(0 0)@2001-01-01, Linestring(0 0,1 1)@2001-01-02]' &lt;-&gt;
-  tgeometry '[Point(0 1)@2001-01-01, Point(1 0)@2001-01-02)';
--- Interp=Step;[1@2001-01-01, 1@2001-01-02]
+  tgeometry '[Point(0 1)@2001-01-01, Point(1 0)@2001-01-02]';
+-- Interp=Step;[1@2001-01-01, 0.707106781186548@2001-01-02]
 SELECT round(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]' &lt;-&gt;
   geography 'Point(0 0)', 3);
 -- [110574.389@2001-01-01, 221149.453@2001-01-02]
