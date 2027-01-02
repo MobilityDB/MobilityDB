@@ -33,7 +33,7 @@ asHexEWKB(tpcbox,endian text='') → text
 					<p>The result is the representation <code class="varname">asBinary</code> and <code class="varname">asHexWKB</code> write with the SRID of the box, the one the schema of its <code class="varname">pcid</code> states, as every spatial type writes its SRID in its extended representation.</p>
 					<pre class="programlisting">
 SELECT asHexEWKB(tpcboxX(0, 0, 10, 10, 1));
--- 01500001000000000000000000000000000024400000000000000000000000000000244001000000
+/* 01500041E6100000000000000000000000000000000024400000000000000000000000000000244001000000 */
 SELECT asHexEWKB(tpcboxX(0, 0, 10, 10, 5), 'XDR');
 -- 00005041000010E6000000000000000040240000000000000000000000000000402400000000000000000005
 </pre>
@@ -47,7 +47,7 @@ tpcboxFromHexWKB(text) → tpcbox
 </pre>
 					<p>The SRID of the result is the one the schema of its <code class="varname">pcid</code> states, which the plain representation does not write.</p>
 					<pre class="programlisting">
-SELECT asText(tpcboxFromBinary(asBinary(tpcboxX(0, 0, 10, 10, 5))));
+SELECT asEWKT(tpcboxFromBinary(asBinary(tpcboxX(0, 0, 10, 10, 5))));
 -- SRID=4326;TPCBOX(X((0,0),(10,10)), 5)
 </pre>
 				</li><li class="listitem"><a name="tpcboxFromEWKB"></a>
@@ -61,7 +61,7 @@ tpcboxFromHexEWKB(text) → tpcbox
 					<p>The SRID the input states must be the one the schema of its <code class="varname">pcid</code> states, when that schema states one.</p>
 					<pre class="programlisting">
 SELECT tpcboxFromHexEWKB(asHexEWKB(tpcboxX(0, 0, 10, 10, 1)));
--- TPCBOX(X((0,0),(10,10)), 1)
+-- SRID=4326;TPCBOX(X((0,0),(10,10)), 1)
 SELECT tpcboxFromHexEWKB(replace(asHexEWKB(tpcboxX(0, 0, 10, 10, 5)), 'E6100000', '110F0000'));
 -- ERROR:  Could not parse tpcbox value: The value states SRID 3857 and the schema of pcid 5 states SRID 4326
 </pre>
@@ -100,7 +100,7 @@ tpcboxFromText(text) → tpcbox
 					<p>The function is the inverse of <code class="varname">asText</code>: it reads the text a literal of the type is written in, from a constant or from a <code class="varname">text</code> column alike.</p>
 					<pre class="programlisting">
 SELECT tpcboxFromText('TPCBOX(ZT(((0,0,0),(10,10,10)),[2024-01-01, 2024-01-02]), 1)');
--- TPCBOX(ZT(((0,0,0),(10,10,10)),[2024-01-01, 2024-01-02]), 1)
+-- SRID=4326;TPCBOX(ZT(((0,0,0),(10,10,10)),[2024-01-01, 2024-01-02]), 1)
 </pre>
 				</li><li class="listitem"><a name="tpcboxFromEWKT"></a>
 					<a class="indexterm" name="id18144"></a>
@@ -138,9 +138,9 @@ tpcboxZT(xmin float,ymin float,zmin float,xmax float,ymax float,zmax float,
 					<p>The SRID is not a parameter: it is read from the schema the pcid names, and a pcid naming no registered schema is an error</p>
 					<pre class="programlisting">
 SELECT tpcboxX(0, 0, 10, 10, 1);
--- TPCBOX(X((0,0),(10,10)), 1)
+-- SRID=4326;TPCBOX(X((0,0),(10,10)), 1)
 SELECT tpcboxZT(0, 0, 0, 10, 10, 10, tstzspan '[2024-01-01, 2024-01-02]', 1);
--- TPCBOX(ZT(((0,0,0),(10,10,10)),[2024-01-01, 2024-01-02]), 1)
+-- SRID=4326;TPCBOX(ZT(((0,0,0),(10,10,10)),[2024-01-01, 2024-01-02]), 1)
 </pre>
 				</li></ul></div>
 		</div>
@@ -155,7 +155,7 @@ tpcbox(pcpoint) → tpcbox
 </pre>
 					<pre class="programlisting">
 SELECT tpcbox(pcpoint(1, 10.0, 20.0, 30.0));
--- TPCBOX(Z((10,20,30),(10,20,30)), 1)
+-- SRID=4326;TPCBOX(Z((10,20,30),(10,20,30)), 1)
 </pre>
 				</li><li class="listitem"><a name="tpcbox_tpcbox_pcpatch"></a>
 					<a class="indexterm" name="id18186"></a>
@@ -166,7 +166,7 @@ tpcbox(pcpatch) → tpcbox
 					<p>The X and Y extent of the result is the PCBOUNDS the patch embeds, and its Z extent, where the schema the pcid names holds a Z dimension, is the one the points of the patch state. The SRID is the one the schema the pcid names states.</p>
 					<pre class="programlisting">
 SELECT tpcbox(pcpatch(pcpoint(1, 10.0, 20.0, 30.0)));
--- TPCBOX(Z((10,20,30),(10,20,30)), 1)
+-- SRID=4326;TPCBOX(Z((10,20,30),(10,20,30)), 1)
 </pre>
 				</li></ul></div>
 		</div>
@@ -247,7 +247,7 @@ round(tpcbox,integer=0) → tpcbox
 </pre>
 					<pre class="programlisting">
 SELECT round(tpcboxX(0.123456, 1.234567, 2.345678, 3.456789, 1), 2);
--- TPCBOX(X((0.12,1.23),(2.35,3.46)), 1)
+-- SRID=4326;TPCBOX(X((0.12,1.23),(2.35,3.46)), 1)
 </pre>
 				</li><li class="listitem"><a name="tpcbox_transform"></a>
 					<a class="indexterm" name="id18262"></a>
@@ -277,9 +277,9 @@ tpcbox {+, *} tpcbox → tpcbox
 					<p>Both operands must share the same <code class="varname">pcid</code> and the same dimensions. As for the other box types, the union raises an error when the two boxes are disjoint, since their union is not a box, and the intersection is NULL.</p>
 					<pre class="programlisting">
 SELECT tpcboxX(0, 0, 5, 5, 1) + tpcboxX(3, 3, 10, 10, 1);
--- TPCBOX(X((0,0),(10,10)), 1)
+-- SRID=4326;TPCBOX(X((0,0),(10,10)), 1)
 SELECT tpcboxX(0, 0, 5, 5, 1) * tpcboxX(3, 3, 10, 10, 1);
--- TPCBOX(X((3,3),(5,5)), 1)
+-- SRID=4326;TPCBOX(X((3,3),(5,5)), 1)
 </pre>
 				</li></ul></div>
 			<p>Note: a generic box-vs-box <code class="varname">minus</code> is not provided, mirroring the convention for <code class="varname">stbox</code> and <code class="varname">tbox</code>: the difference of two boxes is not generally a box.</p>

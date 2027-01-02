@@ -38,7 +38,7 @@ tpcpoint::text → text
 SELECT asText(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
 -- 0101000000640000006400000064000000@2001-01-01
 SELECT asEWKT(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
--- 0101000000640000006400000064000000@2001-01-01
+-- SRID=4326;0101000000640000006400000064000000@2001-01-01
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_asMFJSON"></a>
 					<a class="indexterm" name="id17872"></a>
@@ -51,7 +51,8 @@ tpcpointFromMFJSON(text) → tpcpoint
 					<p>Un <code class="varname">tpcpoint</code> se emite como <code class="varname">{"type":"MovingPCPoint", … "coordinates":[[X,Y,Z], …], "values":[{"pcid":N,"pt":[…]}, …], "datetimes":[…]}</code>. Las coordenadas son las X, Y y Z de cada instante leídas de su <code class="varname">pcpoint</code> mediante la caché de esquemas, y un esquema que no indica ni X ni Y deja vacío el array de coordenadas de ese instante. Los valores son la forma de texto de pgPointCloud de cada punto, cada dimensión de su esquema en el orden en que el esquema las indica y en la forma decimal más corta que se lee de vuelta como el mismo double, sea cual sea el valor de <code class="varname">maxdecimaldigits</code>. <code class="varname">tpcpointFromMFJSON</code> reconstruye cada punto a partir de sus valores mediante el esquema de su <code class="varname">pcid</code>, de modo que una dimensión entera escalada se lee de vuelta como el entero que almacena.</p>
 					<pre class="programlisting">
 SELECT asMFJSON(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
-/* {"type":"MovingPCPoint","coordinates":[[1,1,1]],"values":[{"pcid":1,"pt":[1,1,1]}],
+/* {"type":"MovingPCPoint","crs":{"type":"Name","properties":{"name":"EPSG:4326"}},
+   "coordinates":[[1,1,1]],"values":[{"pcid":1,"pt":[1,1,1]}],
    "datetimes":["2001-01-01T00:00:00+00:00"],"interpolation":"None"} */
 SELECT tpcpointFromMFJSON(asMFJSON(t)) = t
 FROM (SELECT tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) AS t) s;
@@ -95,9 +96,9 @@ tpcpointFromHexEWKB(text) → tpcpoint
 SELECT tpcpointFromText(asText(t)) = t
 FROM (SELECT tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) AS t) s;
 -- t
-SELECT tpcpointFromEWKT('SRID=4326;' ||
+SELECT tpcpointFromEWKT('SRID=3857;' ||
   asText(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz)));
--- ERROR:  The SRID of a pcpoint is the one its schema declares and cannot be set
+-- ERROR:  The SRID of the pcpoint (4326) does not match the SRID of the tpcpoint (3857)
 </pre>
 				</li></ul></div>
 			<p><code class="varname">asText</code> no toma un argumento <code class="varname">maxdecimaldigits</code>, ya que un <code class="varname">pcpoint</code> se imprime como el hexadecimal de su WKB de pgPointCloud, el texto que escribe la función de salida del tipo de pgPointCloud, que no tiene decimales que redondear. MF-JSON lleva una clave <code class="varname">"bbox"</code> cuando <code class="varname">options</code> es 1, un objeto JSON TPCBox que añade un campo <code class="varname">"pcid"</code> junto al array <code class="varname">"bbox"</code> con forma de stbox estándar.</p>
@@ -118,7 +119,8 @@ tpcpoint(pcpoint,tstzspanset) → tpcpointSeqSet
 SELECT asText(tpcpoint(pcpoint(1, 1, 1, 1), timestamptz '2001-01-01'));
 -- 0101000000640000006400000064000000@2001-01-01
 SELECT asText(tpcpoint(pcpoint(1, 1, 1, 1), tstzspan '[2001-01-01, 2001-01-02]'));
--- [0101000000640000…64000000@2001-01-01, 0101000000640000…64000000@2001-01-02]
+/* [0101000000640000006400000064000000@2001-01-01,
+   0101000000640000006400000064000000@2001-01-02] */
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_tpcpointSeq"></a>
 					<a class="indexterm" name="id17947"></a>
@@ -177,7 +179,7 @@ tpcpoint::tpcbox
 					<p>La caja es la que responde la extensión del valor: la extensión espacial de sus puntos, su intervalo temporal, el SRID que indica su esquema y su <code class="varname">pcid</code>.</p>
 					<pre class="programlisting">
 SELECT tpcpoint(pcpoint(1, 10.0, 20.0, 30.0), '2024-01-01'::timestamptz)::tpcbox;
--- TPCBOX(ZT(((10,20,30),(10,20,30)),[2024-01-01, 2024-01-01]), 1)
+-- SRID=4326;TPCBOX(ZT(((10,20,30),(10,20,30)),[2024-01-01, 2024-01-01]), 1)
 </pre>
 				</li></ul></div>
 		</div>
@@ -203,9 +205,9 @@ SRID({ttype,tpcpatch}) → integer
 					<pre class="programlisting">
 -- The SRID is that of the schema registered for the pcid.
 SELECT SRID(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
--- 0
+-- 4326
 SELECT SRID(tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)), '2001-01-01'::timestamptz));
--- 0
+-- 4326
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_transform"></a>
 					<a class="indexterm" name="id18009"></a>
@@ -246,7 +248,7 @@ getDim(tpcpoint,text) → tfloat
 					<pre class="programlisting">
 SELECT getDim(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)]), 'X');
--- Interp=Step;[1@2001-01-01, 2@2001-01-02]
+-- [1@2001-01-01, 2@2001-01-02]
 </pre>
 				</li></ul></div>
 		</div>
@@ -304,9 +306,10 @@ update(tpcpoint,tpcpoint,connect boolean=true) → tpcpoint
 </pre>
 					<pre class="programlisting">
 SELECT numInstants(insert(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
-  '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)]),
+  '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)],
+  'step'),
   tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)])));
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)], 'step')));
 -- 3
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_deleteTime"></a>
@@ -321,7 +324,8 @@ deleteTime(tpcpoint,times,connect boolean=true) → tpcpoint
 -- four instants.
 SELECT numInstants(deleteTime(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]), timestamptz '2001-01-02'));
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)],
+  'step'), timestamptz '2001-01-02', false));
 -- 4
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_appendInstant"></a>
@@ -334,7 +338,8 @@ appendSequence(tpcpoint,tpcpoint) → tpcpoint
 </pre>
 					<pre class="programlisting">
 SELECT numInstants(appendInstant(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
-  '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)]),
+  '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)],
+  'step'),
   tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)));
 -- 3
 </pre>
@@ -347,9 +352,9 @@ merge(tpcpoint[]) → tpcpoint
 </pre>
 					<pre class="programlisting">
 SELECT numInstants(merge(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
-  tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)]),
+  tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)], 'step'),
   tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)])));
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)], 'step')));
 -- 3
 SELECT numInstants(merge(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]));
@@ -377,7 +382,8 @@ minusValues(tpcpoint,pcpointset) → tpcpoint
 -- closing bound is stored as a second instant.
 SELECT numInstants(atValue(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]), pcpoint(1, 1, 1, 1)));
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)],
+  'step'), pcpoint(1, 1, 1, 1)));
 -- 2
 SELECT numInstants(minusValue(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
@@ -421,7 +427,7 @@ SELECT numInstants(atTpcbox(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 -- The box does not intersect the tpcpoint, so nothing is removed.
 SELECT numInstants(minusTpcbox(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]),
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)], 'step'),
   tpcboxZT(10, 10, 10, 12, 12, 12, tstzspan '[2001-01-01, 2001-01-03]', 1)));
 -- 3
 </pre>
@@ -458,7 +464,7 @@ unnest(tpcpoint) → {(value,time)}
 					<pre class="programlisting">
 SELECT (un).time FROM (SELECT unnest(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2024-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-03'::timestamptz)])) AS un) t;
+  tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-03'::timestamptz)], 'step')) AS un) t;
 -- {[2024-01-01, 2024-01-02), [2024-01-03, 2024-01-03]}
 -- {[2024-01-02, 2024-01-03)}
 </pre>
@@ -490,7 +496,7 @@ spans(tpcpoint) → tstzspan[]
 					<pre class="programlisting">
 SELECT spans(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]));
+  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)], 'step'));
 -- {"[2024-01-01, 2024-01-02]","[2024-01-02, 2024-01-03]"}
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_tpcboxes"></a>
@@ -502,8 +508,9 @@ tpcboxes(tpcpoint) → tpcbox[]
 					<pre class="programlisting">
 SELECT tpcboxes(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]));
--- {"TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01, 2024-01-02]), 1)","TPCBOX(ZT(((2,2,2),(3,3,3)),[2024-01-02, 2024-01-03]), 1)"}
+  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)], 'step'));
+/* {"SRID=4326;TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01, 2024-01-02]), 1)",
+   "SRID=4326;TPCBOX(ZT(((2,2,2),(3,3,3)),[2024-01-02, 2024-01-03]), 1)"} */
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_splitNSpans"></a>
 					<a class="indexterm" name="id18187"></a>
@@ -516,7 +523,7 @@ splitEachNSpans(tpcpoint,integer) → tstzspan[]
 					<pre class="programlisting">
 SELECT splitNSpans(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2024-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]), 2);
+  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)], 'step'), 2);
 -- {"[2024-01-01, 2024-01-02]","[2024-01-02, 2024-01-03]"}
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_mergeNSpans"></a>
@@ -530,7 +537,7 @@ mergeEachNSpans(tpcpoint,integer) → tstzspan[]
 					<pre class="programlisting">
 SELECT mergeNSpans(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2024-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]), 2);
+  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)], 'step'), 2);
 -- {"[2024-01-01, 2024-01-02]","[2024-01-02, 2024-01-03]"}
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_splitNTpcboxes"></a>
@@ -544,12 +551,13 @@ splitEachNTpcboxes(tpcpoint,integer) → tpcbox[]
 					<pre class="programlisting">
 SELECT splitNTpcboxes(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]), 2);
--- {"TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01, 2024-01-02]), 1)","TPCBOX(ZT(((2,2,2),(3,3,3)),[2024-01-02, 2024-01-03]), 1)"}
+  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)], 'step'), 2);
+/* {"SRID=4326;TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01, 2024-01-02]), 1)",
+   "SRID=4326;TPCBOX(ZT(((2,2,2),(3,3,3)),[2024-01-02, 2024-01-03]), 1)"} */
 SELECT splitEachNTpcboxes(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]), 2);
--- {"TPCBOX(ZT(((1,1,1),(3,3,3)),[2024-01-01, 2024-01-03]), 1)"}
+  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)], 'step'), 2);
+-- {"SRID=4326;TPCBOX(ZT(((1,1,1),(3,3,3)),[2024-01-01, 2024-01-03]), 1)"}
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_mergeNTpcboxes"></a>
 					<a class="indexterm" name="id18217"></a>
@@ -562,13 +570,13 @@ mergeEachNTpcboxes(tpcpoint,integer) → tpcbox[]
 					<pre class="programlisting">
 SELECT mergeNTpcboxes(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]), 2);
-/* {"TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01, 2024-01-02]), 1)",
-   "TPCBOX(ZT(((2,2,2),(3,3,3)),[2024-01-02, 2024-01-03]), 1)"} */
+  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)], 'step'), 2);
+/* {"SRID=4326;TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01, 2024-01-02]), 1)",
+   "SRID=4326;TPCBOX(ZT(((2,2,2),(3,3,3)),[2024-01-02, 2024-01-03]), 1)"} */
 SELECT mergeEachNTpcboxes(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]), 2);
--- {"TPCBOX(ZT(((1,1,1),(3,3,3)),[2024-01-01, 2024-01-03]), 1)"}
+  tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)], 'step'), 2);
+-- {"SRID=4326;TPCBOX(ZT(((1,1,1),(3,3,3)),[2024-01-01, 2024-01-03]), 1)"}
 </pre>
 				</li><li class="listitem"><a name="tpcpoint_mergeQueryTpcboxes"></a>
 					<a class="indexterm" name="id18227"></a>
@@ -581,11 +589,11 @@ mergeQuerySpans(tpcpoint,tstzspan) → tstzspan[]
 					<pre class="programlisting">
 SELECT mergeQueryTpcboxes(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1),
   '2024-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 9, 9, 9), '2024-01-03'::timestamptz)]),
+  tpcpoint(pcpoint(1, 9, 9, 9), '2024-01-03'::timestamptz)], 'step'),
   tpcbox(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-01'::timestamptz),
-  tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz)])));
-/* {"TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01, 2024-01-02]), 1)",
-   "TPCBOX(ZT(((2,2,2),(9,9,9)),[2024-01-02, 2024-01-03]), 1)"} */
+  tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz)], 'step')));
+/* {"SRID=4326;TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01, 2024-01-02]), 1)",
+   "SRID=4326;TPCBOX(ZT(((2,2,2),(9,9,9)),[2024-01-02, 2024-01-03]), 1)"} */
 SELECT mergeQuerySpans(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1),
   '2024-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2024-01-02'::timestamptz),
   tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]), tstzspan '[2024-01-01, 2024-01-08]');
@@ -680,7 +688,8 @@ nearestApproachInstant({geometry,ttype},{geometry,ttype}) → tpcpoint
 						<pre class="programlisting">
 SELECT asText(nearestApproachInstant(tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
-  tpcpoint(pcpoint(1, 4, 4, 4), '2001-01-02'::timestamptz)]), geometry 'Point Z(5 5 5)'));
+  tpcpoint(pcpoint(1, 4, 4, 4), '2001-01-02'::timestamptz)]),
+  geometry 'SRID=4326;Point Z(5 5 5)'));
 -- 0101000000900100009001000090010000@2001-01-02
 </pre>
 					</li><li class="listitem"><a name="tpcpoint_shortestLine"></a>
@@ -692,7 +701,8 @@ shortestLine({geometry,ttype},{geometry,ttype}) → geometry
 						<pre class="programlisting">
 SELECT ST_AsText(shortestLine(tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
-  tpcpoint(pcpoint(1, 4, 4, 4), '2001-01-02'::timestamptz)]), geometry 'Point Z(5 5 5)'));
+  tpcpoint(pcpoint(1, 4, 4, 4), '2001-01-02'::timestamptz)]),
+  geometry 'SRID=4326;Point Z(5 5 5)'));
 -- LINESTRING Z (4 4 4,5 5 5)
 </pre>
 					</li><li class="listitem"><a name="tpcpoint_tDistance"></a>
@@ -704,7 +714,7 @@ SELECT ST_AsText(shortestLine(tpcpointSeq(ARRAY[
 						<pre class="programlisting">
 SELECT round(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 4, 4, 4), '2001-01-02'::timestamptz)]) &lt;-&gt;
-  geometry 'Point Z(5 5 5)', 4);
+  geometry 'SRID=4326;Point Z(5 5 5)', 4);
 -- [6.9282@2001-01-01, 1.7321@2001-01-02]
 </pre>
 					</li></ul></div>
@@ -745,16 +755,18 @@ aTouches(tpcpoint,geometry) → boolean
 </pre>
 					<p>Un punto en movimiento ni contiene ni cubre una geometría, y dos puntos en movimiento no se tocan, por lo que <code class="varname">eContains</code>, <code class="varname">eCovers</code> y sus gemelas always toman primero la geometría, y <code class="varname">eTouches</code> y <code class="varname">aTouches</code> leen cualquiera de los dos órdenes pero no dos puntos. Son relaciones planares, por lo que un punto cuyo esquema indica una dimensión Z encuentra el rechazo <code class="varname">The tgeompoint cannot have Z dimension</code>.</p>
 					<pre class="programlisting">
-SELECT eContains(geometry 'Polygon((0 0,0 4,4 4,4 0,0 0))',
+SELECT eContains(geometry 'SRID=4326;Polygon((0 0,0 4,4 4,4 0,0 0))',
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
 -- ERROR:  The tgeompoint cannot have Z dimension
 SELECT eIntersects(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]), geometry 'POINT Z (1 1 1)');
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]),
+  geometry 'SRID=4326;POINT Z (1 1 1)');
 -- t
 SELECT aIntersects(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]), geometry 'POINT Z (1 1 1)');
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]),
+  geometry 'SRID=4326;POINT Z (1 1 1)');
 -- f
 SELECT eIntersects(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
@@ -765,20 +777,24 @@ SELECT eIntersects(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 -- t
 SELECT eDisjoint(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]), geometry 'POINT Z (1 1 1)');
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]),
+  geometry 'SRID=4326;POINT Z (1 1 1)');
 -- t
 SELECT aDisjoint(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]), geometry 'POINT Z (1 1 1)');
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]),
+  geometry 'SRID=4326;POINT Z (1 1 1)');
 -- f
 SELECT eDwithin(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]), geometry 'POINT Z (5 5 5)',
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]),
+  geometry 'SRID=4326;POINT Z (5 5 5)',
   4);
 -- t
 SELECT aDwithin(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]), geometry 'POINT Z (5 5 5)',
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]),
+  geometry 'SRID=4326;POINT Z (5 5 5)',
   4);
 -- f
 </pre>
@@ -808,22 +824,22 @@ tTouches(tpcpoint,geometry) → tbool
 					<p>Un punto de nube de puntos temporal declara las relaciones que declara su destino de conversión, de modo que <code class="varname">tContains</code> y <code class="varname">tCovers</code> toman la geometría en primer lugar únicamente y <code class="varname">tTouches</code> no tiene dirección entre dos puntos de nube de puntos. Las tres son relaciones planares: un esquema cuyas dimensiones no incluyen Z las responde, y uno que lleva Z encuentra el rechazo <code class="varname">The tgeompoint cannot have Z dimension</code>.</p>
 					<pre class="programlisting">
 SELECT tIntersects(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
-  geometry 'Polygon((0 0,0 2,2 2,2 0,0 0))');
+  geometry 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))');
 -- t@2001-01-01
 SELECT tDisjoint(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
-  geometry 'Polygon((0 0,0 2,2 2,2 0,0 0))');
+  geometry 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))');
 -- f@2001-01-01
 SELECT tDisjoint(tpcpoint(pcpoint(1, 9, 9, 9), '2001-01-02'::timestamptz),
-  geometry 'Polygon((0 0,0 2,2 2,2 0,0 0))');
+  geometry 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))');
 -- t@2001-01-02
 SELECT tDisjoint(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 9, 9, 9), '2001-01-01'::timestamptz));
 -- t@2001-01-01
 SELECT tDwithin(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
-  geometry 'Point(1 2)', 2.0);
+  geometry 'SRID=4326;Point(1 2)', 2.0);
 -- t@2001-01-01
 SELECT tDwithin(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
-  geometry 'Point(1 5)', 2.0);
+  geometry 'SRID=4326;Point(1 5)', 2.0);
 -- f@2001-01-01
 </pre>
 				</li></ul></div>
@@ -912,7 +928,8 @@ SELECT tpcpointSeq(ARRAY[
 					<pre class="programlisting">
 SELECT tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
-  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)]) #= pcpoint(1, 1, 1, 1);
+  tpcpoint(pcpoint(1, 3, 3, 3), '2001-01-03'::timestamptz)],
+  'step') #= pcpoint(1, 1, 1, 1);
 -- [t@2001-01-01, f@2001-01-02, f@2001-01-03]
 </pre>
 				</li></ul></div>
