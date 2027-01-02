@@ -109,8 +109,8 @@ SELECT tfloat '{[1@2001-01-01, 3@2001-01-05), [3@2001-01-05]}';
 SELECT asText(tgeompoint '{[Point(0 0)@2001-01-01 08:00:00,
   Point(1 1)@2001-01-01 08:05:00, Point(1 1)@2001-01-01 08:10:00),
   [Point(1 1)@2001-01-01 08:10:00, Point(1 1)@2001-01-01 08:15:00)}');
-/* {[[Point(0 0)@2001-01-01 08:00:00, Point(1 1)@2001-01-01 08:05:00,
-   Point(1 1)@2001-01-01 08:15:00)} */
+/* {[POINT(0 0)@2001-01-01 08:00:00, POINT(1 1)@2001-01-01 08:05:00,
+   POINT(1 1)@2001-01-01 08:15:00)} */
 SELECT asText(tgeompoint '{[Point(1 1)@2001-01-01 08:00:00,
   Point(2 2)@2001-01-01 08:05:00),
   [Point(2 2)@2001-01-01 08:05:00, Point(3 3)@2001-01-01 08:10:00]}');
@@ -615,7 +615,7 @@ SELECT asText(tfloat '[10.55@2001-01-01, 25.55@2001-01-02]', 0);
 -- [11@2001-01-01, 26@2001-01-02]
 SELECT asText(tgeometry '[Point(1.55 1.55)@2001-01-01,
   Linestring(1.55 1.55,3.55 3.55)@2001-01-02]', 0);
--- [POINT(1 1)@2001-01-01, LINESTRING(1 1,3 3)@2001-01-02]
+-- [POINT(2 2)@2001-01-01, LINESTRING(2 2,4 4)@2001-01-02]
 </programlisting>
 			</listitem>
 
@@ -948,7 +948,7 @@ tempBasetype(ttype) → text
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT tempBasetype(tint '[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]');
--- integer
+-- int4
 SELECT tempBasetype(tgeompoint 'Point(1 1)@2001-01-01');
 -- geometry
 </programlisting>
@@ -1113,7 +1113,7 @@ lowerInc(ttype) → boolean
 upperInc(ttype) → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT lowerInc(tint '[1@2001-01-01, 2@2001-01-02)');
+SELECT lowerInc(tfloat '[1@2001-01-01, 2@2001-01-02)');
 -- true
 SELECT upperInc(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-03)}');
 -- false
