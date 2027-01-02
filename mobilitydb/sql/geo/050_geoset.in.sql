@@ -471,15 +471,6 @@ CREATE AGGREGATE setUnion(geogset) (
   PARALLEL = safe
 );
 
-/*****************************************************************************
- * Selectivity functions
- *****************************************************************************/
-
--- CREATE FUNCTION spatialset_sel(internal, oid, internal, integer)
-  -- RETURNS float
-  -- AS 'MODULE_PATHNAME', 'Spatialset_sel'
-  -- LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-
 /******************************************************************************
  * Comparison functions and B-tree indexing
  ******************************************************************************/
