@@ -139,13 +139,13 @@ asMFJSON(tcell) → text
 SELECT asEWKT(th3index '831c02fffffffff@2001-01-01');
 -- SRID=4326;831c02fffffffff@2001-01-01
 SELECT asHexEWKB(th3index '831c02fffffffff@2001-01-01');
--- 01460061E6100000FFFFFFFF2FC031080060885EC91C0000
+-- 01460061E6100000FFFFFFFF2FC031080040EBA9C21C0000
 SELECT asHexWKB(th3index '831c02fffffffff@2001-01-01');
--- 01460021FFFFFFFF2FC031080060885EC91C0000
+-- 01460021FFFFFFFF2FC031080040EBA9C21C0000
 SELECT asHexWKB(tquadbin '48a6227affffffff@2001-01-01');
--- 01490001FFFFFFFF7A22A6480060885EC91C0000
+-- 01490001FFFFFFFF7A22A6480040EBA9C21C0000
 SELECT asHexWKB(ts2cell '47c3c@2001-01-01');
--- 015700210000000000C0C3470060885EC91C0000
+-- 015700210000000000C0C3470040EBA9C21C0000
 SELECT asMFJSON(tquadbin '48a6227affffffff@2001-01-01');
 /* {"type":"MovingQuadbin","crs":{"type":"Name","properties":{"name":"EPSG:4326"}},
    "values":["48a6227affffffff"],"datetimes":["2001-01-01T00:00:00+00:00"],
@@ -1417,10 +1417,10 @@ coverCells(s2cellset,integer) → s2cellset
 				<para>La cobertura contiene las celdas que contienen un punto de la celda, cada punto asignado a su celda como lo asigna <varname>geoToH3Cell</varname>, que es lo que <varname>geoToH3Set</varname> establece para una geometría. Una trayectoria que pasa por la celda toma por tanto allí una celda de la cobertura, de modo que leer así los valores de una celda temporal establece una cobertura de su trayectoria en una resolución en la que sus valores no están almacenados, sin volver a leer la trayectoria. La resolución es la propia de la celda o una más gruesa, y una más fina produce un error. Una tesela QUADBIN y una celda S2 son cada una exactamente la unión de sus cuatro hijos, de modo que su cobertura en una resolución más gruesa es su ancestro en ella (<varname>cellToParent</varname>). El padre de una celda H3 no es su cobertura: los hijos de un hexágono no lo teselan, de modo que una celda H3 puede alcanzar celdas distintas de su padre.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT cellToCover(h3index '8c1f005018733ff', 10);
--- {"8a1f00501877fff"}
+-- {"8a1f00501847fff", "8a1f00501857fff", "8a1f00501877fff"}
 SELECT coverCells(getValues(th3index '{8c1f005018733ff@2001-01-01,
   8c1f005018731ff@2001-01-02}'), 10);
--- {"8a1f00501877fff"}
+-- {"8a1f00501847fff", "8a1f00501857fff", "8a1f00501877fff"}
 SELECT cellToCover(quadbin '48a6227affffffff', 7);
 -- {"4876227fffffffff"}
 SELECT coverCells(getValues(tquadbin '{48a6227affffffff@2001-01-01,
@@ -1478,8 +1478,8 @@ SELECT getResolution(ts2cell(tgeompoint
   'SRID=4326;POINT(-73.96 40.78)@2001-01-01', 9));
 -- 9@2001-01-01
 SELECT numInstants(ts2cell(tgeompoint
-  'SRID=4326;[POINT(-15 44.5)@2001-01-01, POINT(15 44.5)@2001-01-02]', 0));
--- 4
+  'SRID=4326;[POINT(-15 44.5)@2001-01-01, POINT(15 44.5)@2001-01-02]', 1));
+-- 7
 </programlisting>
 				<para>Las celdas que una trayectoria cruza entre dos de sus instantes no contienen ninguno de sus instantes, como las celdas naranjas de la <xref linkend="figcellcover"/>. Las halla el recorrido y no los instantes solos.</para>
 				<figure xml:id="figcellcover" floatstyle="[htbp]">
@@ -1526,8 +1526,10 @@ h3Split(tpoint,integer,borderInc boolean=true) → {(cell,tpoint)}
 SELECT (s).cell, asText((s).tpoint, 6) AS tpoint
 FROM (SELECT h3Split(tgeompoint
   'SRID=4326;[Point(-0.1 51.5)@2001-01-01, Point(0.1 51.5)@2001-01-02]', 4) AS s) t;
--- 84194adffffffff | {[POINT(-0.1 51.5)@2001-01-01, POINT(0.004068 51.5)@2001-01-01 12:29:17.362145)}
--- 84194e7ffffffff | {[POINT(0.004068 51.5)@2001-01-01 12:29:17.362145, POINT(0.1 51.5)@2001-01-02]}
+/* 84194adffffffff | {[POINT(-0.1 51.5)@2001-01-01,
+   POINT(0.00378 51.5)@2001-01-01 12:27:12.810291]} */
+/* 84194e7ffffffff | {(POINT(0.00378 51.5)@2001-01-01 12:27:12.810291,
+   POINT(0.1 51.5)@2001-01-02]} */
 SELECT count(*) FROM h3Split(tgeogpoint
   '[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-02]', 2);
 -- 14
@@ -1775,9 +1777,9 @@ cellArea(tcell) → tfloat
 				<para>La unidad es el metro cuadrado, fijada por la ranura <varname>cell_area</varname> del descriptor <varname>DggsCellOps</varname> al que se conecta cada cuadrícula, de modo que <varname>cellArea</varname> responde la misma cantidad sea cual sea la cuadrícula que contiene la celda. La función <varname>h3_cell_area</varname> de h3-pg responde kilómetros cuadrados salvo que se le pida otra unidad, de modo que para una celda H3 <varname>cellArea</varname> responde un millón de veces su valor por defecto.</para>
 							<programlisting language="sql" xml:space="preserve">
 SELECT cellArea(th3index '871fa44a8ffffff@2001-01-01');
--- 4441914.270110932@2001-01-01
+-- 4441914.2701056935@2001-01-01
 SELECT cellArea(tquadbin '48a6227affffffff@2001-01-01');
--- 609209287.1146417@2001-01-01
+-- 609209287.1146674@2001-01-01
 SELECT cellArea(ts2cell '47c3c@2001-01-01');
 -- 4145164039.0857196@2001-01-01
 </programlisting>
@@ -2399,7 +2401,7 @@ th3EdgeLength(th3index) → tfloat
 							<programlisting language="sql" xml:space="preserve">
 SELECT th3EdgeLength(th3CellsToDirectedEdge(th3index '871fa44a8ffffff@2001-01-01',
     th3index '871fa44aeffffff@2001-01-01'));
--- 1.272084901305088@2001-01-01
+-- 1272.0849013036918@2001-01-01
 </programlisting>
 			</listitem>
 			<listitem xml:id="tcell_h3_great_circle_distance">
@@ -2411,7 +2413,7 @@ greatCircleDistance(tgeogpoint,tgeogpoint) → tfloat
 							<programlisting language="sql" xml:space="preserve">
 SELECT greatCircleDistance(tgeogpoint 'Point(0 0)@2001-01-01',
   tgeogpoint 'Point(1 0)@2001-01-01');
--- 111.19505197522943@2001-01-01
+-- 111195.05197522943@2001-01-01
 </programlisting>
 			</listitem>
 			<listitem xml:id="tcell_h3_are_neighbor_cells">
@@ -2712,7 +2714,7 @@ SELECT ts2cell(geoToS2Cell(geography 'Point(0 0)', 30),
     timestamptz '2001-01-01') &lt;-&gt;
   ts2cell(geoToS2Cell(geography 'Point(180 0)', 30),
     timestamptz '2001-01-01');
--- 2147483648@2001-01-01
+-- 2147483649@2001-01-01
 </programlisting>
 			</listitem>
 			<listitem xml:id="tcell_s2_common_ancestor">
@@ -3146,9 +3148,9 @@ WITH rast AS (
 SELECT rasterValue(tgeompoint 'SRID=4326;[POINT(0.5 2.5)@2001-01-01,
   POINT(2.5 2.5)@2001-01-02, POINT(0.5 0.5)@2001-01-03]', depth - 8.5)::text
 FROM rast;
--- Interp=Step;[1.5@2001-01-01 00:00:00+00, 11.5@2001-01-01 06:00:00+00,
---   21.5@2001-01-01 18:00:00+00, 41.5@2001-01-02 06:00:00+00,
---   61.5@2001-01-02 18:00:00+00, 61.5@2001-01-03 00:00:00+00]
+/* Interp=Step;{[1.5@2001-01-01, 11.5@2001-01-01 06:00:00, 21.5@2001-01-01 18:00:00,
+   51.5@2001-01-02 06:00:00], (41.5@2001-01-02 06:00:00, 71.5@2001-01-02 18:00:00],
+   (61.5@2001-01-02 18:00:00, 61.5@2001-01-03]} */
 </programlisting>
 			</listitem>
 

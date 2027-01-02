@@ -764,6 +764,14 @@ A function that takes a tolerance as an argument, such as
   the walk of the rigid body computes in doubles.
 - **Pose chains.** Between two instants, a joint composed of more than one link
   is held at its value of the first instant, where the chain itself moves it.
+- **Arcs around a circle beyond the doubles.** Three points so nearly on one
+  line that the centre or the radius of their circle lies past `DBL_MAX`, as
+  `(0 0)`, `(3 0)` and `(1 5e-324)`, draw an arc no finite coordinates follow,
+  as do two points farther apart than `2 DBL_MAX` the whole circle on them, and
+  an operation reading the centre and the radius of that circle in doubles
+  raises `MEOS_ERR_FEATURE_NOT_SUPPORTED`: the relationships and the overlays,
+  and the centroid. An operation reading the three points alone, as a distance
+  does, is answered, and a height is read along the chord of such an arc.
 - **Values that are not finite.** NaN and infinity are not numbers MEOS holds
   (see [Finite Values](meos-finite-values.md)); the exact answer is defined
   for finite doubles.
