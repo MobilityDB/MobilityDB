@@ -1762,7 +1762,12 @@ set_round(const Set *s, int maxdd)
   }
   for (int i = 0; i < s->count; i++)
     values[i] = func(SET_VAL_N(s, i), size);
-  return set_make_free(values, s->count, s->basetype, ORDER);
+  /* The set copies the rounded values */
+  Set *result = set_make(values, s->count, s->basetype, ORDER);
+  for (int i = 0; i < s->count; i++)
+    DATUM_FREE(values[i], s->basetype);
+  pfree(values);
+  return result;
 }
 
 /*****************************************************************************/
