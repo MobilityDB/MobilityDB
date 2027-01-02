@@ -18,8 +18,7 @@ row: its commit on master, its pull request and its branch.
 One line for each branch not yet merged, naming the branch, the word `rewrites` and the commit for
 each commit it rewrites, and the lines it is approved for.
 
-- `fix/buffer-curves-touching` rewrites `f269514e77` (11 and 10 moved), rewrites `1597979084` (4), rewrites `64baeb970f` (3), rewrites `2e5ae9c74b` (2), rewrites `cff0d387cb` (1), rewrites `f2eb3e2f0c` (1 and 2 moved), rewrites `bd372bf0f2` (9): 31 lines rewritten and 12 moved, which place the meetings of the offsets of curves.
-- `geo/buffer-curve-joins` rewrites `2e5ae9c74b` (26 and 27 moved), rewrites `a332ba87f5` (5 and 3 moved), rewrites `afc094d22f` (4), rewrites `f269514e77` (1), rewrites `bd372bf0f2` (15): 51 lines rewritten and 30 moved, which offset a curve with round joins.
+- `geo/buffer-curve-joins` rewrites `2e5ae9c74b` (26 and 27 moved), rewrites `a332ba87f5` (5 and 3 moved), rewrites `afc094d22f` (4), rewrites `f269514e77` (1), rewrites `bd372bf0f2` (15), rewrites `1146ffabf9` (5 and 2 moved): 55 lines rewritten and 32 moved, which offset a curve with round joins and a surface winding around no point.
 - `fix/arc-height-past-doubles` rewrites `de9bf39a43`: 1 line of it (#4223) in `arc_ordinates_at` of `geo_funcs.c`, which tells the arc whose height is read along its chord.
 - `fix/ever-excluded-bounds` rewrites `6ebbb2b7ec` (6), rewrites `96a4b889dd` (2): 8 lines rewritten, which read the ever and always distances at a bound.
 - `fix/trgeometry-distance-between-microseconds` rewrites `02eaa09cfa` (7), rewrites `5297c3b9f5` (3): 10 lines rewritten in `trgeo_distance.c`, which set the distance at each instant to a geometry of several parts, and their comments.
@@ -554,3 +553,5 @@ each commit it rewrites, and the lines it is approved for.
 | `c1d6c7c9fb` | #4523 | `fix/buffer-negative-curve-surfaces` |
 | `bd372bf0f2` | #4508 | `geo/buffer-line-joins` |
 | `41427e5012` | #4527 | `fix/arc-past-doubles` |
+| `1146ffabf9` | #4533 | `fix/buffer-flat-polygon` |
+| `48759a35c3` | #4535 | `fix/buffer-curves-touching` |
