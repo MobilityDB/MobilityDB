@@ -903,10 +903,10 @@ merge(tcbuffer[]) → tcbuffer
 merge(tcbuffer) → tcbuffer
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT asText(merge(tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
-  Cbuffer(Point(1 1), 0.3)@2001-01-03]',
-  '[Cbuffer(Point(1 1), 0.3)@2001-01-03, Cbuffer(Point(1 1), 0.5)@2001-01-05]'));
--- [Cbuffer(POINT(1 1),0.1)@2001-01-01, Cbuffer(POINT(1 1),0.5)@2001-01-05]
+SELECT asText(merge(tcbuffer '[Cbuffer(Point(1 1), 0.25)@2001-01-01,
+  Cbuffer(Point(1 1), 0.5)@2001-01-03]',
+  '[Cbuffer(Point(1 1), 0.5)@2001-01-03, Cbuffer(Point(1 1), 0.75)@2001-01-05]'));
+-- [Cbuffer(POINT(1 1),0.25)@2001-01-01, Cbuffer(POINT(1 1),0.75)@2001-01-05]
 SELECT asText(merge(ARRAY[tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
   Cbuffer(Point(1 1), 0.2)@2001-01-02]',
   '[Cbuffer(Point(1 1), 0.2)@2001-01-02, Cbuffer(Point(1 1), 0.3)@2001-01-03]']));
@@ -1365,10 +1365,10 @@ SELECT tDwithin(tcbuffer '[Cbuffer(Point(1 1), 0.3)@2001-01-01,
 tcbuffer {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tcbuffer → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.1)@2001-01-01, 
-  Cbuffer(Point(1 1), 0.3)@2001-01-02),
-  [Cbuffer(Point(1 1), 0.3)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]}' =
-  tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-03]';
+SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.25)@2001-01-01, 
+  Cbuffer(Point(1 1), 0.5)@2001-01-02),
+  [Cbuffer(Point(1 1), 0.5)@2001-01-02, Cbuffer(Point(1 1), 0.75)@2001-01-03]}' =
+  tcbuffer '[Cbuffer(Point(1 1), 0.25)@2001-01-01, Cbuffer(Point(1 1), 0.75)@2001-01-03]';
 -- true
 SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.1)@2001-01-01,
   Cbuffer(Point(1 1), 0.5)@2001-01-03]}' &lt;&gt;
