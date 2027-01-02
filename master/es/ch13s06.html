@@ -18,7 +18,7 @@ SELECT asEWKT(tpose 'SRID=4326;
   [Pose(Point(0 0),1)@2001-01-01, Pose(Point(1 1),2)@2001-01-02)');
 -- SRID=4326;[Pose(POINT(0 0),1)@2001-01-01, Pose(POINT(1 1),2)@2001-01-02)
 SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1 1),2)']);
--- {"Pose(SRID=5676;POINT(0 0),1)","Pose(SRID=5676;POINT(1 1),2))"}
+-- {"SRID=5676;Pose(POINT(0 0),1)","SRID=5676;Pose(POINT(1 1),2)"}
 </pre>
 			</li><li class="listitem"><a name="tpose_asMFJSON"></a>
 				<a class="indexterm" name="id11196"></a>

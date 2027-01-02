@@ -12,10 +12,10 @@
 tcbuffer {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tcbuffer → boolean
 </pre>
 				<pre class="programlisting">
-SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.1)@2001-01-01, 
-  Cbuffer(Point(1 1), 0.3)@2001-01-02),
-  [Cbuffer(Point(1 1), 0.3)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]}' =
-  tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-03]';
+SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.25)@2001-01-01, 
+  Cbuffer(Point(1 1), 0.5)@2001-01-02),
+  [Cbuffer(Point(1 1), 0.5)@2001-01-02, Cbuffer(Point(1 1), 0.75)@2001-01-03]}' =
+  tcbuffer '[Cbuffer(Point(1 1), 0.25)@2001-01-01, Cbuffer(Point(1 1), 0.75)@2001-01-03]';
 -- true
 SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.1)@2001-01-01,
   Cbuffer(Point(1 1), 0.5)@2001-01-03]}' &lt;&gt;

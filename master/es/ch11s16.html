@@ -12,16 +12,16 @@
 tnpoint {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tnpoint → boolean
 </pre>
 				<pre class="programlisting">
-SELECT tnpoint '{[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.3)@2001-01-02),
-  [NPoint(1, 0.3)@2001-01-02, NPoint(1, 0.5)@2001-01-03]}' =
-  tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]';
+SELECT tnpoint '{[NPoint(1, 0.25)@2001-01-01, NPoint(1, 0.5)@2001-01-02),
+  [NPoint(1, 0.5)@2001-01-02, NPoint(1, 0.75)@2001-01-03]}' =
+  tnpoint '[NPoint(1, 0.25)@2001-01-01, NPoint(1, 0.75)@2001-01-03]';
 -- true
 SELECT tnpoint '{[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]}' &lt;&gt;
   tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]';
 -- false
 SELECT tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]' &lt;
   tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.6)@2001-01-03]';
--- true
+-- false
 </pre>
 			</li><li class="listitem"><a name="tnpoint_ever_always"></a>
 				<a class="indexterm" name="id9568"></a>

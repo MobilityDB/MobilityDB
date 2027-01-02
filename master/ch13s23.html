@@ -58,7 +58,7 @@ SELECT asEWKT(round(applyPose(poseInverse(pose(ST_Point(10,5), pi()/2)),
   pose(ST_Point(10,5), pi()/2)), 6));
 -- Pose(POINT(0 0),0)
 SELECT asEWKT(round(poseInverse(pose 'Pose(Point(1 0 0), 0, 0, 0, 1)'), 6));
--- Pose(POINT Z (1 0 0),0,0,0,-1)
+-- Pose(POINT Z (1 0 0),0,0,0,1)
 </pre>
 				</li></ul></div>
 		</div>
@@ -116,11 +116,11 @@ yaw(tpose) → tfloat
 pitch(tpose) → tfloat
 roll(tpose) → tfloat
 </pre>
-					<p>The result carries step interpolation, since an angle read from a rotation does not vary linearly between two poses.</p>
+					<p>The yaw of a two-dimensional pose is the angle it stores and varies linearly between two poses. For a three-dimensional pose the result carries step interpolation, since an angle read from a rotation does not vary linearly between two poses.</p>
 					<pre class="programlisting">
 SELECT round(yaw(tpose '[Pose(Point(0 0),0.5)@2001-01-01,
   Pose(Point(1 1),1.5)@2001-01-02]'), 6);
--- Interp=Step;[0.5@2001-01-01, 1.5@2001-01-02]
+-- [0.5@2001-01-01, 1.5@2001-01-02]
 SELECT round(pitch(tpose 'Pose(Point(0 0 0),1,0,0,0)@2001-01-01'), 6);
 -- 0@2001-01-01
 </pre>

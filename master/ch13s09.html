@@ -65,7 +65,8 @@ speed(tpose) → tfloat
 				<pre class="programlisting">
 SELECT asText(speed(tpose '[Pose(Point(0 0), 0)@2001-01-01 08:00,
   Pose(Point(1 1), 0.5)@2001-01-02 08:00]') * 3600);
--- Interp=Step;[1.414213562373095@2001-01-01, 1.414213562373095@2001-01-02]
+/* Interp=Step;[0.058925565098879@2001-01-01 08:00:00,
+   0.058925565098879@2001-01-02 08:00:00] */
 </pre>
 				<p>The answer is given in the units of the SRID's CRS, which multiplied by 3600 in this case, corresponds to meters per hour.</p>
 			</li><li class="listitem"><a name="tpose_angular_speed"></a>
@@ -79,7 +80,7 @@ angularSpeed(tpose) → tfloat
 -- 90-degree yaw rotation over one day -&gt; pi/2 rad / 86400 s
 SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,
   Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865475)@2001-01-02]'));
--- Interp=Step;[1.8181e-5@2001-01-01, 1.8181e-5@2001-01-02]
+-- Interp=Step;[0.000018180513042@2001-01-01, 0.000018180513042@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tposechain_getValue"></a>
 				<a class="indexterm" name="id11949"></a>

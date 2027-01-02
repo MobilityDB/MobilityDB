@@ -12,9 +12,9 @@ cellArea(tcell) → tfloat
 				<p>La unidad es el metro cuadrado, fijada por la ranura <code class="varname">cell_area</code> del descriptor <code class="varname">DggsCellOps</code> al que se conecta cada cuadrícula, de modo que <code class="varname">cellArea</code> responde la misma cantidad sea cual sea la cuadrícula que contiene la celda. La función <code class="varname">h3_cell_area</code> de h3-pg responde kilómetros cuadrados salvo que se le pida otra unidad, de modo que para una celda H3 <code class="varname">cellArea</code> responde un millón de veces su valor por defecto.</p>
 							<pre class="programlisting">
 SELECT cellArea(th3index '871fa44a8ffffff@2001-01-01');
--- 4441914.270110932@2001-01-01
+-- 4441914.2701056935@2001-01-01
 SELECT cellArea(tquadbin '48a6227affffffff@2001-01-01');
--- 609209287.1146417@2001-01-01
+-- 609209287.1146674@2001-01-01
 SELECT cellArea(ts2cell '47c3c@2001-01-01');
 -- 4145164039.0857196@2001-01-01
 </pre>

@@ -38,8 +38,8 @@ SELECT getResolution(ts2cell(tgeompoint
   'SRID=4326;POINT(-73.96 40.78)@2001-01-01', 9));
 -- 9@2001-01-01
 SELECT numInstants(ts2cell(tgeompoint
-  'SRID=4326;[POINT(-15 44.5)@2001-01-01, POINT(15 44.5)@2001-01-02]', 0));
--- 4
+  'SRID=4326;[POINT(-15 44.5)@2001-01-01, POINT(15 44.5)@2001-01-02]', 1));
+-- 7
 </pre>
 				<p>The cells a trajectory crosses between two of its instants hold none of its instants, as the orange cells of <a class="xref" href="ch16s12.html#figcellcover" title="Figure 16.3. The H3 cells of a pilot vessel returning to its berth at resolution 8 (a) and, for the excerpt outlined in black, at resolution 9 (b). The blue cells hold a reported position, a dark dot, and the orange ones are crossed between two reports. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.">Figure 16.3</a>. They are found by the traversal and not by the instants alone.</p>
 				<div class="figure-float"><div class="figure"><a name="figcellcover"></a><div class="figure-contents">

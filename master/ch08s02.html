@@ -37,7 +37,7 @@ transformPipeline(geo,pipeline text,srid integer,
 				<p>The SRID of the input temporal point is ignored, and the SRID of the output temporal point will be set to zero unless a value is provided via the optional <code class="varname">srid</code> parameter. As stated by the last parameter, the pipeline is executed by default in a forward direction; by setting the parameter to false, the pipeline is executed in the inverse direction.</p>
 				<pre class="programlisting">
 SELECT asEWKT(transform(tgeompoint 'SRID=4326;Point(4.35 50.85)@2001-01-01', 3812));
--- SRID=3812;POINT(648679.018035303 671067.055638114)@2001-01-01
+-- SRID=3812;POINT(648679.0180353033 671067.0556381135)@2001-01-01
 SELECT ST_AsText(transformPipeline(geometry 'SRID=4326;Point(2 49)',
   'urn:ogc:def:coordinateOperation:EPSG::16031'), 3);
 -- POINT(426857.988 5427937.523)

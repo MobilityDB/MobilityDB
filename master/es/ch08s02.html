@@ -37,7 +37,7 @@ transformPipeline(geo,pipeline text,srid integer,
 				<p>El SRID del punto temporal de entrada se ignora y el SRID del punto temporal de salida se establecerá en cero a menos que se proporcione un valor a través del parámetro opcional <code class="varname">srid</code>. Como se indica en el último parámetro, la canalización se ejecuta de forma predeterminada en dirección hacia adelante; al establecer el parámetro en falso, la canalización se ejecuta en la dirección inversa.</p>
 				<pre class="programlisting">
 SELECT asEWKT(transform(tgeompoint 'SRID=4326;Point(4.35 50.85)@2001-01-01', 3812));
--- SRID=3812;POINT(648679.018035303 671067.055638114)@2001-01-01
+-- SRID=3812;POINT(648679.0180353033 671067.0556381135)@2001-01-01
 SELECT ST_AsText(transformPipeline(geometry 'SRID=4326;Point(2 49)',
   'urn:ogc:def:coordinateOperation:EPSG::16031'), 3);
 -- POINT(426857.988 5427937.523)

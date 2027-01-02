@@ -39,10 +39,10 @@ coverCells(s2cellset,integer) → s2cellset
 				<p>La cobertura contiene las celdas que contienen un punto de la celda, cada punto asignado a su celda como lo asigna <code class="varname">geoToH3Cell</code>, que es lo que <code class="varname">geoToH3Set</code> establece para una geometría. Una trayectoria que pasa por la celda toma por tanto allí una celda de la cobertura, de modo que leer así los valores de una celda temporal establece una cobertura de su trayectoria en una resolución en la que sus valores no están almacenados, sin volver a leer la trayectoria. La resolución es la propia de la celda o una más gruesa, y una más fina produce un error. Una tesela QUADBIN y una celda S2 son cada una exactamente la unión de sus cuatro hijos, de modo que su cobertura en una resolución más gruesa es su ancestro en ella (<code class="varname">cellToParent</code>). El padre de una celda H3 no es su cobertura: los hijos de un hexágono no lo teselan, de modo que una celda H3 puede alcanzar celdas distintas de su padre.</p>
 				<pre class="programlisting">
 SELECT cellToCover(h3index '8c1f005018733ff', 10);
--- {"8a1f00501877fff"}
+-- {"8a1f00501847fff", "8a1f00501857fff", "8a1f00501877fff"}
 SELECT coverCells(getValues(th3index '{8c1f005018733ff@2001-01-01,
   8c1f005018731ff@2001-01-02}'), 10);
--- {"8a1f00501877fff"}
+-- {"8a1f00501847fff", "8a1f00501857fff", "8a1f00501877fff"}
 SELECT cellToCover(quadbin '48a6227affffffff', 7);
 -- {"4876227fffffffff"}
 SELECT coverCells(getValues(tquadbin '{48a6227affffffff@2001-01-01,

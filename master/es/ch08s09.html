@@ -87,7 +87,7 @@ tDisjointPairs(tgeo[],tgeo[]) → setof(i integer,j integer,periods tstzspanset)
 					<pre class="programlisting">
 SELECT tDisjoint(geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04)');
--- {[t@2001-01-01, f@2001-01-02, f@2001-01-03], (t@2001-01-03, t@2001-01-04]}
+-- {[t@2001-01-01, f@2001-01-02, f@2001-01-03], (t@2001-01-03, t@2001-01-04)}
 SELECT tDisjoint(tgeompoint '[Point(0 3)@2001-01-01, Point(3 0)@2001-01-05)',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-05)');
 -- {[t@2001-01-01, f@2001-01-03], (t@2001-01-03, t@2001-01-05)}
@@ -120,11 +120,11 @@ SELECT tDwithin(tgeompoint '[Point(1 0)@2001-01-01, Point(1 4)@2001-01-05]',
 -- {[f@2001-01-01, t@2001-01-02, t@2001-01-04], (f@2001-01-04, t@2001-01-05]}
 SELECT tDwithin(geography 'Point(1 0.1)',
   tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', 15000);
-/* {[f@2001-01-01, t@2001-01-01 21:48:53.195554, t@2001-01-02 02:11:06.804445],
+/* {[f@2001-01-01, t@2001-01-01 21:48:53.195555, t@2001-01-02 02:11:06.804445],
    (f@2001-01-02 02:11:06.804445, f@2001-01-03]} */
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]',
   tgeogpoint '[Point(1 1)@2001-01-01, Point(1 -1)@2001-01-03]', 20000, false);
-/* {[f@2001-01-01, t@2001-01-01 20:56:51.37512, t@2001-01-02 03:03:08.624879],
+/* {[f@2001-01-01, t@2001-01-01 20:56:51.375121, t@2001-01-02 03:03:08.624879],
    (f@2001-01-02 03:03:08.624879, f@2001-01-03]} */
 SELECT tDwithin(tgeography '[Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-01,
   Point(3 3)@2001-01-02, Polygon((2 2,4 2,4 4,2 4,2 2))@2001-01-03]',
@@ -155,8 +155,8 @@ tIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer,periods tstzspanse
 					<pre class="programlisting">
 SELECT tIntersects(geometry 'MultiPoint(1 1,2 2)',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04)');
-/* {[f@2001-01-01, t@2001-01-02], (f@2001-01-02, t@2001-01-03],
-   (f@2001-01-03, f@2001-01-04]} */
+/* {[f@2001-01-01, t@2001-01-02], (f@2001-01-02, t@2001-01-03], (f@2001-01-03,
+   f@2001-01-04)} */
 SELECT tIntersects(tgeompoint '[Point(0 3)@2001-01-01, Point(3 0)@2001-01-05)',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-05)');
 -- {[f@2001-01-01, t@2001-01-03], (f@2001-01-03, f@2001-01-05)}
@@ -192,7 +192,7 @@ tTouchesPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer,periods tst
 					<pre class="programlisting">
 SELECT tTouches(geometry 'Polygon((1 0,1 2,2 2,2 0,1 0))',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 0)@2001-01-04)');
--- {[f@2001-01-01, t@2001-01-02, t@2001-01-03], (f@2001-01-03, f@2001-01-04]}
+-- {[f@2001-01-01, t@2001-01-02, t@2001-01-03], (f@2001-01-03, f@2001-01-04)}
 SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
   tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-03]');
 -- {[f@2001-01-01, t@2001-01-02], (f@2001-01-02, f@2001-01-03]}

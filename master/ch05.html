@@ -98,8 +98,8 @@ SELECT asText(update(tgeompoint '{[Point(1 1 1)@2001-01-01, Point(3 3 3)@2001-01
 SELECT asText(update( tgeometry '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03,
   Point(1 1)@2001-01-05]',
   tgeometry '[Linestring(2 2,3 3)@2001-01-02, Linestring(3 3,2 2)@2001-01-04]'));
-/* [POINT(1 1)@2001-01-01, LINESTRING(2 2,3 3)@2001-01-02, 
-   LINESTRING(3 3,2 2)@2001-01-04], (POINT(3 3)@2001-01-04, POINT(1 1)@2001-01-05] */
+/* {[POINT(1 1)@2001-01-01, LINESTRING(2 2,3 3)@2001-01-02,
+   LINESTRING(3 3,2 2)@2001-01-04], (POINT(3 3)@2001-01-04, POINT(1 1)@2001-01-05]} */
 </pre>
 				</li><li class="listitem"><a name="ttype_deleteTime"></a>
 				<a class="indexterm" name="id4905"></a>

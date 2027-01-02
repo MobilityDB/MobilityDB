@@ -57,7 +57,7 @@ SELECT asEWKT(round(applyPose(poseInverse(pose(ST_Point(10,5), pi()/2)),
   pose(ST_Point(10,5), pi()/2)), 6));
 -- Pose(POINT(0 0),0)
 SELECT asEWKT(round(poseInverse(pose 'Pose(Point(1 0 0), 0, 0, 0, 1)'), 6));
--- Pose(POINT Z (1 0 0),0,0,0,-1)
+-- Pose(POINT Z (1 0 0),0,0,0,1)
 </pre>
 				</li></ul></div>
 		</div>
@@ -115,11 +115,11 @@ yaw(tpose) → tfloat
 pitch(tpose) → tfloat
 roll(tpose) → tfloat
 </pre>
-					<p>El resultado lleva interpolación de pasos, ya que un ángulo leído de una rotación no varía linealmente entre dos poses.</p>
+					<p>La guiñada de una pose bidimensional es el ángulo que almacena y varía linealmente entre dos poses. Para una pose tridimensional el resultado lleva interpolación de pasos, ya que un ángulo leído de una rotación no varía linealmente entre dos poses.</p>
 					<pre class="programlisting">
 SELECT round(yaw(tpose '[Pose(Point(0 0),0.5)@2001-01-01,
   Pose(Point(1 1),1.5)@2001-01-02]'), 6);
--- Interp=Step;[0.5@2001-01-01, 1.5@2001-01-02]
+-- [0.5@2001-01-01, 1.5@2001-01-02]
 SELECT round(pitch(tpose 'Pose(Point(0 0 0),1,0,0,0)@2001-01-01'), 6);
 -- 0@2001-01-01
 </pre>

@@ -38,8 +38,8 @@ SELECT getResolution(ts2cell(tgeompoint
   'SRID=4326;POINT(-73.96 40.78)@2001-01-01', 9));
 -- 9@2001-01-01
 SELECT numInstants(ts2cell(tgeompoint
-  'SRID=4326;[POINT(-15 44.5)@2001-01-01, POINT(15 44.5)@2001-01-02]', 0));
--- 4
+  'SRID=4326;[POINT(-15 44.5)@2001-01-01, POINT(15 44.5)@2001-01-02]', 1));
+-- 7
 </pre>
 				<p>Las celdas que una trayectoria cruza entre dos de sus instantes no contienen ninguno de sus instantes, como las celdas naranjas de la <a class="xref" href="ch16s12.html#figcellcover" title="Figura 16.3. Las celdas H3 de un buque de prácticos que vuelve a su atraque, en la resolución 8 (a) y, para el extracto delineado en negro, en la resolución 9 (b). Las celdas azules contienen una posición comunicada, un punto oscuro, y las naranjas se cruzan entre dos posiciones comunicadas. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.">Figura 16.3</a>. Las halla el recorrido y no los instantes solos.</p>
 				<div class="figure-float"><div class="figure"><a name="figcellcover"></a><div class="figure-contents">

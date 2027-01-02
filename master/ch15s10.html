@@ -42,7 +42,7 @@ SELECT ttext '{[{"unit": "km", "speed": 10}@2001-01-01,
 -- {["10"@2001-01-01, "20"@2001-01-02]}
 SELECT tjsonb '[{"position":"Point(1 1)", "speed":10}@2001-01-01,
   {"position":"Point(2 2)", "speed":20}@2001-01-03]' -&gt;&gt; text 'position';
--- {["Point(1 1)"@2001-01-01, "Point(2 2)"@2001-01-03]}
+-- ["Point(1 1)"@2001-01-01, "Point(2 2)"@2001-01-03]
 SELECT ttext '{[{"unit": "km", "speed": 10}@2001-01-01, {"unit": "km"}@2001-01-02,
   {"unit": "km", "speed": 10}@2001-01-03]}' -&gt; text 'speed';
 -- {["10"@2001-01-01, "null"@2001-01-02, "10"@2001-01-03]}
@@ -104,7 +104,7 @@ SELECT tjsonArrayElement(ttext '[["Grand Place", "La Bourse"]@2001-01-01,
 -- {["\"Grand Place\""@2001-01-01, "\"Palais Royal\""@2001-01-02]}
 SELECT tjsonbArrayElement(tjsonb '[["Grand Place", "La Bourse"]@2001-01-01,
   ["Palais Royal", "Manneken Pis"]@2001-01-02]', 1);
--- {["\"La Bourse\""@2001-01-01, "\"Manneken Pis\""@2001-01-02]}
+-- ["\"La Bourse\""@2001-01-01, "\"Manneken Pis\""@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tjsonb_talphanum"></a>
 				<a class="indexterm" name="id14585"></a>
@@ -125,10 +125,10 @@ ttext(tjsonb,text,null_handle text='raise_exception') → ttext
 				<pre class="programlisting">
 SELECT tbool(tjsonb '[{"speed": 10, "lights": "on"}@2001-01-01,
   {"speed": 20, "lights": "on"}@2001-01-02]', 'lights');
--- {[t@2001-01-01, t@2001-01-02]}
+-- [t@2001-01-01, t@2001-01-02]
 SELECT tint(tjsonb '[{"speed": 10, "units": "km/h"}@2001-01-01,
   {"speed": 20, "units": "km/h"}@2001-01-02]', 'speed');
--- {[10@2001-01-01, 20@2001-01-02]}
+-- [10@2001-01-01, 20@2001-01-02]
 SELECT tbigint(tjsonb '[{"odometer": 9007199254740993}@2001-01-01,
   {"odometer": 9007199254740995.5}@2001-01-02]', 'odometer');
 -- [9007199254740993@2001-01-01, 9007199254740996@2001-01-02]
@@ -139,7 +139,7 @@ SELECT tfloat(tjsonb '{[{"speed": 10, "units": "km/h"}@2001-01-01,
 SELECT ttext(tjsonb '[{"road": "Bvd Gén. Jacques", "category": "primary"}@2001-01-01,
   {"road": "Bvd Gén. Jacques", "category": "primary"}@2001-01-02,
   {"road": "Bvd de la Cambre", "category": "residential"}@2001-01-03]', 'category');
--- {["primary"@2001-01-01, "residential"@2001-01-03]}
+-- ["primary"@2001-01-01, "residential"@2001-01-03]
 </pre>
 			</li><li class="listitem"><a name="tjsonb_tgeo"></a>
 				<a class="indexterm" name="id14612"></a>
@@ -157,13 +157,13 @@ tgeography(tjsonb,text,null_handle text='raise_exception') → tgeography
 				<pre class="programlisting">
 SELECT asText(tgeompoint(tjsonb '[{"vehicle": "bus", "pos": "Point(0 0)"}@2001-01-01,
   {"vehicle": "bus", "pos": "Point(2 2)"}@2001-01-03]', 'pos'));
--- {[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03]}
+-- [POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03]
 SELECT asEWKT(tgeogpoint(tjsonb '[{"pos": "Point(4.35 50.85)"}@2001-01-01,
   {"pos": "Point(4.40 50.80)"}@2001-01-02]', 'pos'));
--- SRID=4326;{[POINT(4.35 50.85)@2001-01-01, POINT(4.4 50.8)@2001-01-02]}
+-- SRID=4326;[POINT(4.35 50.85)@2001-01-01, POINT(4.4 50.8)@2001-01-02]
 SELECT asText(tgeometry(tjsonb '[{"area": "Polygon((0 0,1 0,1 1,0 0))"}@2001-01-01,
   {"area": "Point(2 2)"}@2001-01-02]', 'area'));
--- {[POLYGON((0 0,1 0,1 1,0 0))@2001-01-01, POINT(2 2)@2001-01-02]}
+-- [POLYGON((0 0,1 0,1 1,0 0))@2001-01-01, POINT(2 2)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tjsonb_concat"></a>
 				<a class="indexterm" name="id14630"></a>
@@ -194,13 +194,13 @@ SELECT tjsonb '{[{"unit": "km", "speed": 10}@2001-01-01,
 -- {["{\"speed\": 10}"@2001-01-01, "{\"speed\": 20}"@2001-01-02]}
 SELECT tjsonb '[["Grand Place", "La Bourse"]@2001-01-01,
   ["Palais Royal", "Manneken Pis"]@2001-01-02]' - 1;
--- {["[\"Grand Place\"]"@2001-01-01, "[\"Palais Royal\"]"@2001-01-02]}
+-- ["[\"Grand Place\"]"@2001-01-01, "[\"Palais Royal\"]"@2001-01-02]
 SELECT tjsonb
   '[{"location":"Point(1 1)", "PoIs": ["Grand Place", "La Bourse"]}@2001-01-01,
   {"location":"Point(2 2)", "PoIs": ["Palais Royal", "Manneken Pis"]}@2001-01-02]'
   #- ARRAY[text 'PoIs', '1'];
-/* {["{\"PoIs\": [\"Grand Place\"], \"location\": \"Point(1 1)\"}"@2001-01-01,
-   "{\"PoIs\": [\"Palais Royal\"], \"location\": \"Point(2 2)\"}"@2001-01-02]} */
+/* ["{\"PoIs\": [\"Grand Place\"], \"location\": \"Point(1 1)\"}"@2001-01-01,
+   "{\"PoIs\": [\"Palais Royal\"], \"location\": \"Point(2 2)\"}"@2001-01-02] */
 </pre>
 				<p>As shown below, the result of a delete operation may be an empty record or an empty array. To remove these values, the function <code class="varname">minusValues</code> can be used.</p>
 				<pre class="programlisting">
@@ -209,7 +209,7 @@ SELECT tjsonb '{[{"unit": "km", "speed": 10, "light": true}@2001-01-01,
 -- {["{\"light\": true}"@2001-01-01, "{}"@2001-01-02]}
 SELECT tjsonb '[["Grand Place", "La Bourse"]@2001-01-01,
   ["Palais Royal"]@2001-01-02]' - 0;
--- {["[\"La Bourse\"]"@2001-01-01, "[]"@2001-01-02]}
+-- ["[\"La Bourse\"]"@2001-01-01, "[]"@2001-01-02]
 </pre>
 				<pre class="programlisting">
 SELECT minusValues(tjsonb '{[{"unit": "km", "speed": 10, "light": true}@2001-01-01,
@@ -317,8 +317,8 @@ SELECT tjsonStripNulls(ttext '[{"speed": 10, "lights": null}@2001-01-01,
    Bourse\",null]}"@2001-01-02] */
 SELECT tjsonbStripNulls(tjsonb '[{"speed": 10, "lights": null}@2001-01-01,
   {"speed": 20, "PoIs": ["Grand Place", "La Bourse", null]}@2001-01-02]', true);
-/* {["{\"speed\": 10}"@2001-01-01, "{\"PoIs\": [\"Grand Place\", \"La Bourse\"],
-   \"speed\": 20}"@2001-01-02]} */
+/* ["{\"speed\": 10}"@2001-01-01, "{\"PoIs\": [\"Grand Place\", \"La Bourse\"],
+   \"speed\": 20}"@2001-01-02] */
 SELECT tjsonbStripNulls(tjsonb '{{"road": "Bvd Gén. Jacques",
   "category": "primary"}@2001-01-01,
   {"road": "Bvd de la Cambre", "category": "primary"}@2001-01-02,
@@ -407,7 +407,7 @@ tjsonbPathQueryArrayTz(tjsonb,vars jsonb='{}',silent boolean=false) → tjsonb
 SELECT tjsonbPathQueryArray(tjsonb '[{"speed":10}@2001-01-01,
   {"speed": 20, "units": "km/h"}@2001-01-02]',
   '$ ? (@.speed &gt;= $min &amp;&amp; @.speed &lt;= $max)', '{"min":10, "max":30}');
--- {["[{\"speed\": 10}]"@2001-01-01, "[{\"speed\": 20, \"units\": \"km/h\"}]"@2001-01-02]}
+-- ["[{\"speed\": 10}]"@2001-01-01, "[{\"speed\": 20, \"units\": \"km/h\"}]"@2001-01-02]
 SELECT tjsonbPathQueryArrayTz(tjsonb '[{"cameraId":25,
   "inspections":["2001-01-03", "2001-01-06", "2001-01-09"]}@2001-01-01,
   {"cameraId":35, "inspections":["2001-01-04", "2001-01-07", "2001-01-10"]}@2001-01-02]',
@@ -428,7 +428,7 @@ tjsonbPathQueryFirstTz(tjsonb,vars jsonb='{}',silent boolean=false) → tjsonb
 SELECT tjsonbPathQueryFirst(tjsonb '[{"speed":10}@2001-01-01,
   {"speed": 20, "units": "km/h"}@2001-01-02]',
   '$.speed ? (@ &gt;= $min &amp;&amp; @ &lt;= $max)', '{"min":10, "max":30}');
--- {["10"@2001-01-01, "20"@2001-01-02]}
+-- ["10"@2001-01-01, "20"@2001-01-02]
 SELECT tjsonbPathQueryArrayTz(tjsonb
   '[{"cameraId":25, "inspections":["2001-01-03", "2001-01-06", "2001-01-09"]}@2001-01-01,
    {"cameraId":35, "inspections":["2001-01-04", "2001-01-07", "2001-01-10"]}@2001-01-02]',

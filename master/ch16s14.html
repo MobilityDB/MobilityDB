@@ -12,9 +12,9 @@ cellArea(tcell) → tfloat
 				<p>The unit is the square metre for every grid, so <code class="varname">cellArea</code> answers the same quantity whichever grid holds the cell. The h3-pg function <code class="varname">h3_cell_area</code> answers square kilometres unless asked otherwise, so for an H3 cell <code class="varname">cellArea</code> answers a million times its default.</p>
 							<pre class="programlisting">
 SELECT cellArea(th3index '871fa44a8ffffff@2001-01-01');
--- 4441914.270110932@2001-01-01
+-- 4441914.2701056935@2001-01-01
 SELECT cellArea(tquadbin '48a6227affffffff@2001-01-01');
--- 609209287.1146417@2001-01-01
+-- 609209287.1146674@2001-01-01
 SELECT cellArea(ts2cell '47c3c@2001-01-01');
 -- 4145164039.0857196@2001-01-01
 </pre>
