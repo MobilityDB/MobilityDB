@@ -24,7 +24,7 @@ var searchData=
   ['walk_5fedge_5foutside_21',['walk_edge_outside',['../trgeo__distwalk_8c_a0830a8a892c69c76ba793dfc73f8eb62.html#a0830a8a892c69c76ba793dfc73f8eb62',1,'trgeo_distwalk.c']]],
   ['walk_5ferror_22',['WALK_ERROR',['../postgis__funcs_8c_a0d60cfc68424a70630712fca0c4e4499.html#a0d60cfc68424a70630712fca0c4e4499a6819c3814039f7439f2f6a5f9c56c547',1,'postgis_funcs.c']]],
   ['walk_5fevents_5fand_5femit_23',['walk_events_and_emit',['../meos_2src_2rgeo_2trgeo__geom__clip_8c_a875200436222276d82c737efc59e7617.html#a875200436222276d82c737efc59e7617',1,'trgeo_geom_clip.c']]],
-  ['walk_5fexit_24',['walk_exit',['../trgeo__distwalk_8c_a0b1b8512fc31ad74930d0c69665574f0.html#a0b1b8512fc31ad74930d0c69665574f0',1,'trgeo_distwalk.c']]],
+  ['walk_5fexit_24',['walk_exit',['../trgeo__distwalk_8c_a971e2f5995e4485579a6432134522c0b.html#a971e2f5995e4485579a6432134522c0b',1,'trgeo_distwalk.c']]],
   ['walk_5ffeature_5ffun_25',['walk_feature_fun',['../trgeo__distwalk_8c_acfafdf82bf76a7af4553d91f15f02e7d.html#acfafdf82bf76a7af4553d91f15f02e7d',1,'trgeo_distwalk.c']]],
   ['walk_5finner_26',['WALK_INNER',['../trgeo__distwalk_8c_a37dc362c0a111a30221177eb79b0c11f.html#a37dc362c0a111a30221177eb79b0c11f',1,'trgeo_distwalk.c']]],
   ['walk_5finside_27',['WALK_INSIDE',['../trgeo__distwalk_8c_ab7c27ff391f2b9427c0685c2e79a79d8.html#ab7c27ff391f2b9427c0685c2e79a79d8',1,'trgeo_distwalk.c']]],

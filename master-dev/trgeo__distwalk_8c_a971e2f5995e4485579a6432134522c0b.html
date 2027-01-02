@@ -136,7 +136,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="trgeo__distwalk_8c_ad8d3bb6898a0841072be2527f06beedf.html#ad8d3bb6898a0841072be2527f06beedf">walk_edge_g</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="trgeo__distwalk_8c_af718cf0458747b476dec0683290ee5c8.html#af718cf0458747b476dec0683290ee5c8">walk_edge_n</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="trgeo__distwalk_8c_a0830a8a892c69c76ba793dfc73f8eb62.html#a0830a8a892c69c76ba793dfc73f8eb62">walk_edge_outside</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="trgeo__distwalk_8c_a0b1b8512fc31ad74930d0c69665574f0.html#a0b1b8512fc31ad74930d0c69665574f0">walk_exit</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="trgeo__distwalk_8c_a971e2f5995e4485579a6432134522c0b.html#a971e2f5995e4485579a6432134522c0b">walk_exit</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="trgeo__distwalk_8c_acfafdf82bf76a7af4553d91f15f02e7d.html#acfafdf82bf76a7af4553d91f15f02e7d">walk_feature_fun</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="trgeo__distwalk_8c_a37dc362c0a111a30221177eb79b0c11f.html#a37dc362c0a111a30221177eb79b0c11f">WALK_INNER</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="trgeo__distwalk_8c_ab7c27ff391f2b9427c0685c2e79a79d8.html#ab7c27ff391f2b9427c0685c2e79a79d8">WALK_INSIDE</a></td></tr>
@@ -152,8 +152,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a0b1b8512fc31ad74930d0c69665574f0" name="a0b1b8512fc31ad74930d0c69665574f0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0b1b8512fc31ad74930d0c69665574f0">&#9670;&#160;</a></span>walk_exit()</h2>
+<a id="a971e2f5995e4485579a6432134522c0b" name="a971e2f5995e4485579a6432134522c0b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a971e2f5995e4485579a6432134522c0b">&#9670;&#160;</a></span>walk_exit()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -172,6 +172,12 @@ $(function() {
           <td></td>
           <td class="paramtype">double&#160;</td>
           <td class="paramname"><em>t</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>both</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -207,6 +213,7 @@ $(function() {
 <p>Return in <code>texit</code> the first time after <code>t</code> at which the origin leaves the difference, and in <code>edge</code> the edge that it crosses. </p>
 <p >The origin leaves through an edge of the difference. Thus the exit is the first crossing up of a cross function at which its edge is an edge of the difference and the origin projects on the edge. The function examines each edge feature, which costs one root isolation for each pair of features while the bodies overlap. <a class="el" href="trgeo__distance_8txt.html">trgeo_distance.txt</a> describes a witness that can reduce this cost. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">both</td><td>True to return the first time at which the origin crosses an edge in either direction </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">found</td><td>False if the origin stays inside until the end of the segment </td></tr>
   </table>
   </dd>
