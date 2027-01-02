@@ -1996,6 +1996,11 @@ temporal_from_mfjson(const char *mfjson, MeosType temptype)
 #if RGEO
   if (temptype_orig == T_TRGEOMETRY && temptype == T_TPOSE)
   {
+    if (! result)
+    {
+      pfree(gs);
+      return NULL;
+    }
     Temporal *trgeo = geometry_tpose_to_trgeometry(gs, result);
     pfree(gs); pfree(result);
     return trgeo;
