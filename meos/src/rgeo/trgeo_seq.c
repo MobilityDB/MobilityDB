@@ -45,6 +45,7 @@
 #include "temporal/tsequence.h"
 #include "temporal/type_util.h"
 #include "temporal/temporal_boxops.h"
+#include "geo/geo_funcs.h"
 #include "geo/postgis_funcs.h"
 #include "rgeo/trgeo_all.h"
 #include "rgeo/trgeo_boxops.h"
@@ -239,7 +240,9 @@ trgeoseq_make1_exp(const GSERIALIZED *geom, TInstant **instants,
   }
   /* Store the reference geometry */
   void *geom_from = (void *) geom;
-  memcpy(((char *) result) + pdata + pos, geom_from, VARSIZE(geom_from));
+  void *geom_to = ((char *) result) + pdata + pos;
+  memcpy(geom_to, geom_from, VARSIZE(geom_from));
+  geo_zero_canon((GSERIALIZED *) geom_to);
   (TSEQUENCE_OFFSETS_PTR(result))[newcount] = pos;
 
   if (interp != DISCRETE && normalize && count > 1)

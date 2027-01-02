@@ -57,6 +57,8 @@ SELECT asText(round(cbuffer(geometry 'Multipoint(0 0, 5 0, 10 0)'), 6));
 SELECT asText(round(cbuffer(geometry 'Polygon((924926.0016925865 150025.0157577216,924704.2492433727 150563.54842286455,924631.0073948626 151252.20090976532,924634.1704446648 151480.07991522603,924716.09974483 151964.6350664392,924934.3234600108 152221.6990114015,925462.6937797625 152278.8561713704,925724.3777322011 152243.21183087793,926541.2523121694 152122.83249316178,926730.8966624482 151963.11969917783,926901.408707937 151665.93388439532,926926.9136187005 151050.33582644386,926928.96535434 150694.51011822972,926805.1700612403 150428.00402432878,926562.360224652 150239.69124048052,925314.1451701474 150028.80809710562,924926.0016925865 150025.0157577216))'), 3));
 SELECT asText(round(cbuffer(geometry 'Multilinestring((0 0, 5 0),(5 5, 10 0))'), 6));
 SELECT asText(round(cbuffer(geometry 'GeometryCollection(Point(0 0),Linestring(5 0, 10 0))'), 6));
+SELECT asText(cbuffer 'Cbuffer(Point(-0 -0), -0)'),
+  asText(cbuffer(ST_Point(float '-0', 1), float '-0'));
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from cbuffer/sql/201_cbufferset_tbl.sql
@@ -463,6 +465,10 @@ RESET enable_hashagg;
 RESET enable_sort;
 SELECT asText(geomset '{"Polygon((0 0,1 0,1 1,0 0))", "Linestring(9 9,8 8)", "Point(5 5)"}');
 SELECT asText(geomset '{"Linestring(0 0,0 1,0 2)", "Linestring(5 5,6 6)"}');
+SELECT asText(tgeompoint 'Point(-0 -0)@2001-01-01'),
+  asText(geomset '{"Point(-0 1)"}'), stbox 'STBOX X((-0,-0),(1,1))';
+SELECT asText(tgeompoint(ST_Point(float '-0', 1), timestamptz '2001-01-01'));
+SELECT asText(tgeometry 'Polygon((0 0,1 0,1 1,-0 0))@2001-01-01');
 RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/049_geo_funcs.sql

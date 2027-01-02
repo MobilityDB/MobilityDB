@@ -67,4 +67,15 @@ SELECT hashExtended(tgeometry '[Linestring(0 0,1 1)@2001-01-01]', 5) =
 SELECT numValues(geogset '{"Linestring(180 10,0 0)", "Linestring(-180 10,0 0)"}');
 SELECT tgeography '[Point(10 90)@2001-01-01]' = tgeography '[Point(20 90)@2001-01-01]';
 
+-- A coordinate that is a zero is stored as 0, never as -0, and a ring closed by
+-- the other zero is closed
+SELECT asText(tgeompoint 'Point(-0 -0)@2001-01-01'),
+  asText(geomset '{"Point(-0 1)"}'), stbox 'STBOX X((-0,-0),(1,1))';
+SELECT asText(tgeompoint(ST_Point(float '-0', 1), timestamptz '2001-01-01'));
+SELECT asText(tgeometry 'Polygon((0 0,1 0,1 1,-0 0))@2001-01-01');
+SELECT COUNT(DISTINCT t) FROM (VALUES (tgeompoint 'Point(-0 0)@2001-01-01'),
+  (tgeompoint 'Point(0 -0)@2001-01-01')) v(t);
+SELECT stbox_send(stbox 'STBOX X((-0,-0),(1,1))') =
+  stbox_send(stbox 'STBOX X((0,0),(1,1))');
+
 -------------------------------------------------------------------------------

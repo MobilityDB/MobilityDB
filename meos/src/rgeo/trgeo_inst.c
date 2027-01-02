@@ -40,6 +40,7 @@
 #include "temporal/temporal.h"
 #include "temporal/type_util.h"
 #include "temporal/tinstant.h"
+#include "geo/geo_funcs.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/postgis_funcs.h"
 #include "pose/pose.h"
@@ -170,6 +171,7 @@ trgeoinst_make1(const GSERIALIZED *geom, const Pose *pose, TimestampTz t)
   memcpy(value_to, value_from, value_size);
   void *geom_to = ((char *) result) + value_offset + value_size;
   memcpy(geom_to, geom_from, geom_size);
+  geo_zero_canon((GSERIALIZED *) geom_to);
 
   /* Initialize fixed-size values */
   result->temptype = T_TRGEOMETRY;

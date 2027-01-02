@@ -231,4 +231,10 @@ SELECT ST_AsSVG(cbufferset '{"Cbuffer(Point(1 1),0)", "Cbuffer(Point(5 5),0)"}':
 /* Errors */
 SELECT cbufferset 'SRID=3857;{"Cbuffer(Point(1 1),1)"}'::geography;
 
+-- A zero of a centre or of a radius is stored as 0, never as -0
+SELECT asText(cbuffer 'Cbuffer(Point(-0 -0), -0)'),
+  asText(cbuffer(ST_Point(float '-0', 1), float '-0'));
+SELECT cbuffer_send(cbuffer 'Cbuffer(Point(-0 1), -0)') =
+  cbuffer_send(cbuffer 'Cbuffer(Point(0 1), 0)');
+
 -------------------------------------------------------------------------------

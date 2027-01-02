@@ -163,7 +163,8 @@ set_append_value(Set *set, Datum value)
     /* If passed by value, set datum in the offsets array */
     if (MEOS_FLAGS_GET_BYVAL(set->flags))
     {
-      (SET_OFFSETS_PTR(set))[set->count++] = value;
+      (SET_OFFSETS_PTR(set))[set->count++] =
+        datum_zero_canon(value, set->basetype);
       return set;
     }
 
@@ -192,6 +193,7 @@ set_append_value(Set *set, Datum value)
         size_elem);
     else
       memcpy(((char *) set) + pdata + pos, DatumGetPointer(value), size_elem);
+    datum_ptr_zero_canon(((char *) set) + pdata + pos, set->basetype);
     (SET_OFFSETS_PTR(set))[set->count++] = pos;
     return set;
   }

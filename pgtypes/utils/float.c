@@ -1379,10 +1379,11 @@ float8
 float8_round(float8 num, int maxdd)
 {
   assert(maxdd >= 0);
+  /* A result of zero is 0.0, never the -0.0 a negative number rounds to */
   if (! isfinite(num) || num == 0.0)
-    return num;
+    return num + 0.0;
   if (maxdd == 0)
-    return round(num);
+    return round(num) + 0.0;
   float8 abs = fabs(num);
   int exp;
   (void) frexp(abs, &exp);
@@ -1405,7 +1406,7 @@ float8_round(float8 num, int maxdd)
   }
   else
     result = float8_round_numeric(abs, maxdd);
-  return num < 0.0 ? - result : result;
+  return (num < 0.0 && result != 0.0) ? - result : result;
 }
 
 /**
