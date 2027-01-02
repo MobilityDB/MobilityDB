@@ -152,9 +152,9 @@ mest_space_origin(const Temporal *temp)
   int32_t srid = tspatial_srid(temp);
   bool hasz = MEOS_FLAGS_GET_Z(temp->flags);
   if (MEOS_FLAGS_GET_GEODETIC(temp->flags))
-    return hasz ? geogpoint_make3dz(srid, 0.0, 0.0, 0.0) :
+    return hasz ? geogpoint_make3d(srid, 0.0, 0.0, 0.0) :
       geogpoint_make2d(srid, 0.0, 0.0);
-  return hasz ? geompoint_make3dz(srid, 0.0, 0.0, 0.0) :
+  return hasz ? geompoint_make3d(srid, 0.0, 0.0, 0.0) :
     geompoint_make2d(srid, 0.0, 0.0);
 }
 

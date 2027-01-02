@@ -110,11 +110,11 @@ main(void)
    * differ by more than a half turn, -210 and 270 degrees, so that the
    * shorter way round is the other one, 150 and -90 degrees */
   Pose *poses[NPOSES] = {
-    pose_make_2d(0.0, 0.0, 0.0, false, 0),
-    pose_make_2d(3.0, 3.0, M_PI / 6.0, false, 0),
-    pose_make_2d(6.0, 6.0, M_PI / 3.0, false, 0),
-    pose_make_2d(3.0, 3.0, -5.0 * M_PI / 6.0, false, 0),
-    pose_make_2d(0.0, 0.0, 2.0 * M_PI / 3.0, false, 0)};
+    pose_make2d(0.0, 0.0, 0.0, false, 0),
+    pose_make2d(3.0, 3.0, M_PI / 6.0, false, 0),
+    pose_make2d(6.0, 6.0, M_PI / 3.0, false, 0),
+    pose_make2d(3.0, 3.0, -5.0 * M_PI / 6.0, false, 0),
+    pose_make2d(0.0, 0.0, 2.0 * M_PI / 3.0, false, 0)};
 
   int nintervals = 0, nin = 0, nout = 0, nbad = 0;
   for (int s = 0; s < NPOSES - 1; s++)
@@ -183,8 +183,8 @@ main(void)
     POINTARRAY **rings2 = lwalloc(sizeof(POINTARRAY *));
     rings2[0] = ring2;
     LWPOLY *rect = lwpoly_construct(0, NULL, 1, rings2);
-    Pose *q1 = pose_make_2d(5.0, 7.0, -0.7704942315213308, false, 0);
-    Pose *q2 = pose_make_2d(1.0, 4.5, -2.933406349422818, false, 0);
+    Pose *q1 = pose_make2d(5.0, 7.0, -0.7704942315213308, false, 0);
+    Pose *q2 = pose_make2d(1.0, 4.5, -2.933406349422818, false, 0);
     Span *iv = NULL;
     int n = trgeometry_geom_clip_polygon_posed(&a, &b, q1, q2, ring2, &iv);
     printf("leave and enter again:");

@@ -360,9 +360,9 @@ extern GSERIALIZED *geom_in(const char *str, int32 typmod);
 
 extern GSERIALIZED *geo_copy(const GSERIALIZED *gs);
 extern GSERIALIZED *geogpoint_make2d(int32 srid, double x, double y);
-extern GSERIALIZED *geogpoint_make3dz(int32 srid, double x, double y, double z);
+extern GSERIALIZED *geogpoint_make3d(int32 srid, double x, double y, double z);
 extern GSERIALIZED *geompoint_make2d(int32 srid, double x, double y);
-extern GSERIALIZED *geompoint_make3dz(int32 srid, double x, double y, double z);
+extern GSERIALIZED *geompoint_make3d(int32 srid, double x, double y, double z);
 
 /* Conversion functions */
 

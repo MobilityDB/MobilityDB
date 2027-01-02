@@ -1142,8 +1142,8 @@ parse_mfjson_pose(json_object *mfjson, int32_t srid)
     }
     z = json_object_get_double(yaw);
   }
-  Pose *result = hasZ ? pose_make_3d(x, y, z, w_q, x_q, y_q, z_q, false, srid) :
-    pose_make_2d(x, y, z, false, srid);
+  Pose *result = hasZ ? pose_make3d(x, y, z, w_q, x_q, y_q, z_q, false, srid) :
+    pose_make2d(x, y, z, false, srid);
   return result;
 }
 
@@ -2552,14 +2552,14 @@ pose_from_wkb_state(meos_wkb_parse_state *s)
     double X = double_from_wkb_state(s);
     double Y = double_from_wkb_state(s);
     double Z = double_from_wkb_state(s);
-    result = pose_make_3d(x, y, z, W, X, Y, Z, s->geodetic, srid);
+    result = pose_make3d(x, y, z, W, X, Y, Z, s->geodetic, srid);
   }
   else
   {
     double x = double_from_wkb_state(s);
     double y = double_from_wkb_state(s);
     double theta = double_from_wkb_state(s);
-    result = pose_make_2d(x, y, theta, s->geodetic, srid);
+    result = pose_make2d(x, y, theta, s->geodetic, srid);
   }
   return result;
 }
@@ -2605,14 +2605,14 @@ posechain_from_wkb_state(meos_wkb_parse_state *s)
       double X = double_from_wkb_state(s);
       double Y = double_from_wkb_state(s);
       double Z = double_from_wkb_state(s);
-      poses[i] = pose_make_3d(x, y, z, W, X, Y, Z, geodetic, link_srid);
+      poses[i] = pose_make3d(x, y, z, W, X, Y, Z, geodetic, link_srid);
     }
     else
     {
       double x = double_from_wkb_state(s);
       double y = double_from_wkb_state(s);
       double theta = double_from_wkb_state(s);
-      poses[i] = pose_make_2d(x, y, theta, geodetic, link_srid);
+      poses[i] = pose_make2d(x, y, theta, geodetic, link_srid);
     }
   }
   PoseChain *result = posechain_make((const Pose **) poses, count);
