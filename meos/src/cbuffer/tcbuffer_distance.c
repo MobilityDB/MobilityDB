@@ -1399,6 +1399,27 @@ tcbufferseg_within_exact_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
 }
 
 /**
+ * @brief Return true if one linear moving disc segment is within a distance of
+ * the geometry of a context at some instant it holds, decided exactly over
+ * continuous time (#motion_edges_ever_within)
+ * @param[in] cb1,cb2 Disc at the start and at the end of the segment
+ * @param[in] dist Distance
+ * @param[in] ctxv Geometry context (#tcbuffer_geo_ctx_make)
+ * @param[in] lower_inc,upper_inc Whether the segment holds its start and its
+ * end
+ */
+bool
+tcbufferseg_ever_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
+  double dist, const void *ctxv, bool lower_inc, bool upper_inc)
+{
+  TcbufferGeoCtx *ctx = (TcbufferGeoCtx *) ctxv;
+  double c0[2], c1[2];
+  int ncand = tcbufferseg_edges_ctx(cb1, cb2, dist, ctx, c0, c1);
+  return motion_edges_ever_within(c0, c1, cb1->radius, cb2->radius, &ctx->me,
+    (const Edge *const *) ctx->cand, ncand, dist, lower_inc, upper_inc) == 1;
+}
+
+/**
  * @brief Return the number of contact instants of one linear moving disc
  * segment of @p D microseconds with the geometry of a context, decided
  * exactly
