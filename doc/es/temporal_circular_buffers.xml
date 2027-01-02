@@ -461,17 +461,17 @@ asMFJSON(tcbuffer) → text
 				<programlisting language="sql" xml:space="preserve">
 SELECT asMFJSON(tcbuffer 'Cbuffer(Point(1 2),0.5)@2001-01-01', 3);
 /* {"type":"MovingCircularBuffer","bbox":[[0.5,1.5],[1.5,2.5]],
-   "period":{"begin":"2001-01-01T00:00:00","end":"2001-01-01T00:00:00",
-   "lower_inc":true,"upper_inc":true}, "values":[{"point":[1,2],"radius":0.5}],
-   "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
+   "period":{"begin":"2001-01-01T00:00:00+00:00","end":"2001-01-01T00:00:00+00:00",
+   "lower_inc":true,"upper_inc":true},"values":[{"point":[1,2],"radius":0.5}],
+   "datetimes":["2001-01-01T00:00:00+00:00"],"interpolation":"None"} */
 SELECT asMFJSON(tcbuffer 'SRID=4326;
   [Cbuffer(Point(1 1),0.2)@2001-01-01, Cbuffer(Point(2 2),0.4)@2001-01-02)', 3);
 /* {"type":"MovingCircularBuffer","crs":{"type":"Name",
    "properties":{"name":"EPSG:4326"}},"bbox":[[0.8,0.8],[2.4,2.4]],
-   "period":{"begin":"2001-01-01T00:00:00","end":"2001-01-02T00:00:00",
+   "period":{"begin":"2001-01-01T00:00:00+00:00","end":"2001-01-02T00:00:00+00:00",
    "lower_inc":true,"upper_inc":false},
    "values":[{"point":[1,1],"radius":0.2},{"point":[2,2],"radius":0.4}],
-   "datetimes":["2001-01-01T00:00:00","2001-01-02T00:00:00"],
+   "datetimes":["2001-01-01T00:00:00+00:00","2001-01-02T00:00:00+00:00"],
    "lower_inc":true,"upper_inc":false,"interpolation":"Linear"} */
 </programlisting>
 			</listitem>
@@ -491,13 +491,13 @@ asHexEWKB(tcbuffer,endian text='') → text
 				<para>El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01');
--- \x013b0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
+-- \x013b0001000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000
 SELECT asEWKB(tcbuffer 'SRID=7844;Cbuffer(Point(1 2),1)@2001-01-01');
--- \x013b0041a41e0000000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
+-- \x013b0041a41e0000000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000
 SELECT asHexWKB(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01');
--- 013B0001000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
+-- 013B0001000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000
 SELECT asHexEWKB(tcbuffer 'SRID=3812;Cbuffer(Point(1 2),1)@2001-01-01');
--- 013B0041E40E0000000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
+-- 013B0041E40E0000000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000
 </programlisting>
 			</listitem>
 
@@ -549,13 +549,13 @@ tcbufferFromHexEWKB(text) → tcbuffer
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(tcbufferFromBinary(
-  '\x013b0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
+  '\x013b0001000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000'));
 -- Cbuffer(POINT(1 2),1)@2001-01-01
 SELECT asEWKT(tcbufferFromEWKB(
-  '\x013b0041a41e0000000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
+  '\x013b0041a41e0000000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000'));
 -- SRID=7844;Cbuffer(POINT(1 2),1)@2001-01-01
 SELECT asEWKT(tcbufferFromHexEWKB(
-  '013B0041E40E0000000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000'));
+  '013B0041E40E0000000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000'));
 -- SRID=3812;Cbuffer(POINT(1 2),1)@2001-01-01
 </programlisting>
 			</listitem>
@@ -903,10 +903,10 @@ merge(tcbuffer[]) → tcbuffer
 merge(tcbuffer) → tcbuffer
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT asText(merge(tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
-  Cbuffer(Point(1 1), 0.3)@2001-01-03]',
-  '[Cbuffer(Point(1 1), 0.3)@2001-01-03, Cbuffer(Point(1 1), 0.5)@2001-01-05]'));
--- [Cbuffer(POINT(1 1),0.1)@2001-01-01, Cbuffer(POINT(1 1),0.5)@2001-01-05]
+SELECT asText(merge(tcbuffer '[Cbuffer(Point(1 1), 0.25)@2001-01-01,
+  Cbuffer(Point(1 1), 0.5)@2001-01-03]',
+  '[Cbuffer(Point(1 1), 0.5)@2001-01-03, Cbuffer(Point(1 1), 0.75)@2001-01-05]'));
+-- [Cbuffer(POINT(1 1),0.25)@2001-01-01, Cbuffer(POINT(1 1),0.75)@2001-01-05]
 SELECT asText(merge(ARRAY[tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
   Cbuffer(Point(1 1), 0.2)@2001-01-02]',
   '[Cbuffer(Point(1 1), 0.2)@2001-01-02, Cbuffer(Point(1 1), 0.3)@2001-01-03]']));
@@ -1363,10 +1363,10 @@ SELECT tDwithin(tcbuffer '[Cbuffer(Point(1 1), 0.3)@2001-01-01,
 tcbuffer {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tcbuffer → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.1)@2001-01-01, 
-  Cbuffer(Point(1 1), 0.3)@2001-01-02),
-  [Cbuffer(Point(1 1), 0.3)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]}' =
-  tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-03]';
+SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.25)@2001-01-01, 
+  Cbuffer(Point(1 1), 0.5)@2001-01-02),
+  [Cbuffer(Point(1 1), 0.5)@2001-01-02, Cbuffer(Point(1 1), 0.75)@2001-01-03]}' =
+  tcbuffer '[Cbuffer(Point(1 1), 0.25)@2001-01-01, Cbuffer(Point(1 1), 0.75)@2001-01-03]';
 -- true
 SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.1)@2001-01-01,
   Cbuffer(Point(1 1), 0.5)@2001-01-03]}' &lt;&gt;

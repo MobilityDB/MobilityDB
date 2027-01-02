@@ -887,18 +887,17 @@ asMFJSON(tspatial,options integer=0,flags integer=0,maxdecimaldigits integer=15)
 				<para>The <varname>maxdecimaldigits</varname> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15).</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asMFJSON(tgeompoint 'Point(1 2)@2001-01-01');
-/* {"type":"MovingPoint","coordinates":[[1,2]],"datetimes":["2001-01-01T00:00:00"],
-   "interpolation":"None"} */
+/* {"type":"MovingPoint","coordinates":[[1,2]],
+   "datetimes":["2001-01-01T00:00:00+00:00"],"interpolation":"None"} */
 SELECT asMFJSON(tgeometry 'SRID=3812;Linestring(1 1,1 2)@2001-01-01');
 /* {"type":"MovingGeometry","crs":{"type":"Name","properties":{"name":"EPSG:3812"}},
    "values":[{"type":"LineString","coordinates":[[1,1],[1,2]]}],
-   "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
+   "datetimes":["2001-01-01T00:00:00+00:00"],"interpolation":"None"} */
 SELECT asMFJSON(tgeompoint 'SRID=4326;Point(50.813810 4.384260)@2001-01-01', 3, 0, 2);
 /* {"type":"MovingPoint","crs":{"type":"Name","properties":{"name":"EPSG:4326"}},
-   "bbox":[[50.81,4.38],[50.81,4.38]],
-   "period":{"begin":"2001-01-01T00:00:00","end":"2001-01-01T00:00:00",
-   "lower_inc":true,"upper_inc":true},
-   "coordinates":[[50.81,4.38]],"datetimes":["2001-01-01T00:00:00"],
+   "bbox":[[50.81,4.38],[50.81,4.38]],"period":{"begin":"2001-01-01T00:00:00+00:00",
+   "end":"2001-01-01T00:00:00+00:00","lower_inc":true,"upper_inc":true},
+   "coordinates":[[50.81,4.38]],"datetimes":["2001-01-01T00:00:00+00:00"],
    "interpolation":"None"} */
 </programlisting>
 			</listitem>
@@ -916,11 +915,11 @@ asHexEWKB(tspatial,endian text='') → text
 				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(tgeompoint 'Point(1 2 3)@2001-01-01');
--- \x012e001101e9030000000000000000f03f00000000000000400000000000000840009c57d3c11c0000
-SELECT asEWKB(tgeogpoint 'SRID=7844;Point(1 2 3)@2001-01-01');
--- \x012f0071a41e0000000000000000f03f00000000000000400000000000000840009c57d3c11c0000
-SELECT asHexEWKB(tgeompoint 'SRID=3812;Point(1 2 3)@2001-01-01');
--- 012E0051E40E0000000000000000F03F00000000000000400000000000000840009C57D3C11C0000
+-- \x012e001101e9030000000000000000f03f000000000000004000000000000008400040eba9c21c0000
+SELECT asEWKB(tgeogpoint 'SRID=7844;Point(1 2)@2001-01-01');
+-- \x012f0061a41e00000101000000000000000000f03f00000000000000400040eba9c21c0000
+SELECT asHexEWKB(tgeompoint 'SRID=3812;Point(1 2)@2001-01-01');
+-- 012E0041E40E00000101000000000000000000F03F00000000000000400040EBA9C21C0000
 </programlisting>
 			</listitem>
 
@@ -960,16 +959,16 @@ tspatialFromMFJSON(text) → tspatial
 				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(tgeompointFromMFJSON(text '{"type":"MovingPoint",
   "crs":{"type":"name", "properties":{"name":"EPSG:4326"}},"coordinates":[[50.81,4.38]],
-  "datetimes":["2019-01-01T17:00:00.15+01"],"interpolation":"None"}'));
+  "datetimes":["2019-01-01T17:00:00.15+00"],"interpolation":"None"}'));
 -- SRID=4326;POINT(50.81 4.38)@2019-01-01 17:00:00.15
 SELECT asEWKT(tgeogpointFromMFJSON(text '{"type":"MovingPoint",
   "crs":{"type":"name", "properties":{"name":"EPSG:4326"}},"coordinates":[[50.81,4.38]],
-  "datetimes":["2019-01-01T17:00:00.15+01"],"interpolation":"None"}'));
+  "datetimes":["2019-01-01T17:00:00.15+00"],"interpolation":"None"}'));
 -- SRID=4326;POINT(50.81 4.38)@2019-01-01 17:00:00.15
 SELECT asEWKT(tgeographyFromMFJSON(text '{"type":"MovingGeometry",
   "crs":{"type":"Name","properties":{"name":"EPSG:7844"}},
   "values":[{"type":"LineString","coordinates":[[1,1],[1,2]]}],
-  "datetimes":["2019-01-01T17:00:00.15+01"],"interpolation":"None"}'));
+  "datetimes":["2019-01-01T17:00:00.15+00"],"interpolation":"None"}'));
 -- SRID=7844;LINESTRING(1 1,1 2)@2019-01-01 17:00:00.15
 </programlisting>
 			</listitem>
@@ -989,14 +988,14 @@ tspatialFromHexEWKB(text) → tspatial
 				<para>In the previous functions, <varname>tspatial</varname> replaces any spatiotemporal type, for example, <varname>tgeompoint</varname>, <varname>tgeometry</varname>, or <varname>tpose</varname></para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(tgeompointFromBinary(
-  '\x012e0011000000000000f03f00000000000000400000000000000840009c57d3c11c0000'));
+  '\x012e001101e9030000000000000000f03f000000000000004000000000000008400040eba9c21c0000'));
 -- POINT Z (1 2 3)@2001-01-01
 SELECT asEWKT(tgeogpointFromEWKB(
-  '\x012f0071a41e0000000000000000f03f00000000000000400000000000000840009c57d3c11c0000'));
--- SRID=7844;POINT Z (1 1 1)@2001-01-01
+  '\x012f0061a41e00000101000000000000000000f03f00000000000000400040eba9c21c0000'));
+-- SRID=7844;POINT(1 2)@2001-01-01
 SELECT asEWKT(tgeompointFromHexEWKB(
-  '012E0051E40E0000000000000000F03F00000000000000400000000000000840009C57D3C11C0000'));
--- SRID=3812;POINT(1 2 3)@2001-01-01
+  '012E0041E40E00000101000000000000000000F03F00000000000000400040EBA9C21C0000'));
+-- SRID=3812;POINT(1 2)@2001-01-01
 </programlisting>
 			</listitem>
 		</itemizedlist>
@@ -1077,7 +1076,7 @@ SELECT ST_AsText(geometry(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(geometry 'LINESTRING M (0 0 978307200,0 1 978393600,
   1 1 978480000)'::tgeompoint);
--- [POINT(0 0)@2001-01-01, POINT(0 1)@2001-01-02, POINT(1 1)@2001-01-03];
+-- [POINT(0 0)@2001-01-01, POINT(0 1)@2001-01-02, POINT(1 1)@2001-01-03]
 SELECT asText(geometry 'GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 978393600),
   POINT M (1 1 978480000),LINESTRING M (1 1 978652800,0 0 978739200))'::tgeompoint);
 /* {[POINT(0 0)@2001-01-01, POINT(1 1)@2001-01-02], [POINT(1 1)@2001-01-03],
@@ -1309,7 +1308,8 @@ cumulativeLength(tgeogpoint,spheroid boolean=true) → tfloatSeq
 				<programlisting language="sql" xml:space="preserve">
 SELECT round(cumulativeLength(tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
   Point(1 0)@2001-01-03], [Point(1 0)@2001-01-04, Point(0 0)@2001-01-05]}'), 6);
--- {[0@2001-01-01, 1.414214@2001-01-02, 2.414214@2001-01-03],
+/* {[0@2001-01-01, 1.414214@2001-01-02, 2.414214@2001-01-03], [2.414214@2001-01-04,
+   3.414214@2001-01-05]} */
   [2.414214@2001-01-04, 3.414214@2001-01-05]}
 SELECT cumulativeLength(tgeompoint 'Interp=Step;
   [Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02, Point(0 0 0)@2001-01-03]');
@@ -1331,7 +1331,7 @@ speed(tgeogpoint,spheroid boolean=true) → tfloatSeqSet
 				<programlisting language="sql" xml:space="preserve">
 SELECT speed(tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
   Point(1 0)@2001-01-03], [Point(1 0)@2001-01-04, Point(0 0)@2001-01-05]}') * 3600 * 24;
-/* Interp=Step;{[1.4142135623731@2001-01-01, 1@2001-01-02, 1@2001-01-03],
+/* Interp=Step;{[1.414213562373095@2001-01-01, 1@2001-01-02, 1@2001-01-03],
    [1@2001-01-04, 1@2001-01-05]} */
 SELECT speed(tgeompoint 'Interp=Step;
   [Point(0 0)@2001-01-01, Point(1 1)@2001-01-02, Point(1 0)@2001-01-03]');

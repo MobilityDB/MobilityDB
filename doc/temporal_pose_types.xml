@@ -147,7 +147,7 @@ SELECT asText(ARRAY[pose 'Pose(Point(0 0),1)', 'Pose(Point(1 1),2)']);
 SELECT asEWKT(pose 'SRID=4326;Pose(Point(0 0),1)');
 -- SRID=4326;Pose(POINT(0 0),1)
 SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1 1),2)']);
--- {"Pose(SRID=5676;POINT(0 0),1)","Pose(SRID=5676;POINT(1 1),2))"}
+-- {"SRID=5676;Pose(POINT(0 0),1)","SRID=5676;Pose(POINT(1 1),2)"}
 </programlisting>
 				</listitem>
 
@@ -298,9 +298,9 @@ stbox(base,{timestamptz,tstzspan}) &#8594; stbox
 SELECT stbox(pose 'SRID=5676;Pose(Point(1 1),0.3)');
 -- SRID=5676;STBOX X((1,1),(1,1))
 SELECT stbox(pose 'Pose(Point(1 1),0.3)', timestamptz '2001-01-01');
--- STBOX XT(((1,1),(1.3,1.3)),[2001-01-01, 2001-01-01])
+-- STBOX XT(((1,1),(1,1)),[2001-01-01, 2001-01-01])
 SELECT stbox(pose 'Pose(Point(1 1),0.3)', tstzspan '[2001-01-01,2001-01-02]');
--- STBOX XT(((1,1),(1.3,1.3)),[2001-01-01, 2001-01-02])
+-- STBOX XT(((1,1),(1,1)),[2001-01-01, 2001-01-02])
 </programlisting>
 				</listitem>
 
@@ -469,7 +469,7 @@ distance(posechain,{geo,posechain}) → float
 {geo,pose} &lt;-&gt; pose → float
 {geo,posechain} &lt;-&gt; posechain → float
 </programlisting>
-					<para>A pose chain is measured by the pose its composition gives. Only the point component of the pose is taken into account, the orientation is ignored. The distance is computed in two dimensions, even when the arguments are three-dimensional. The result is <varname>NULL</varname> when the geometry is empty.</para>
+					<para>A pose chain is measured by the pose its composition gives. Only the point component of the pose is taken into account, the orientation is ignored. The distance is computed in three dimensions if both arguments have Z and in two dimensions otherwise. The result is <varname>NULL</varname> when the geometry is empty.</para>
 					<para>A geodetic pose and a geography are measured in meters, with their heights if both have Z and on the surface of the earth otherwise, see <xref linkend="tgeo_geography_height"/>.</para>
 					<programlisting language="sql" xml:space="preserve">
 SELECT round(pose 'GeodPose(Point(0 0), 0)' &lt;-&gt; geography 'Point(1 0)', 3);
@@ -480,7 +480,7 @@ SELECT round(pose 'Pose(Point(0 0),0)' &lt;-&gt; pose 'Pose(Point(3 4),0)', 6);
 -- 5
 SELECT round(pose 'Pose(Point(0 0 0), 1, 0, 0, 0)' &lt;-&gt;
   pose 'Pose(Point(3 4 12), 1, 0, 0, 0)', 6);
--- 5
+-- 13
 SELECT round(geometry 'Point empty' &lt;-&gt; pose 'Pose(Point(4 0),0)', 6);
 -- NULL
 SELECT round(distance(posechain 'PoseChain(Pose(Point(1 0),0), Pose(Point(1 0),0))',
@@ -706,9 +706,9 @@ SELECT asEWKT(tposechain(Sequence,5676) 'SRID=5676;
 
 		<para>Temporal pose values of sequence or sequence set subtype are converted into a normal form so that equivalent values have identical representations. For this, consecutive instant values are merged when possible. Three consecutive instant values can be merged into two if the linear functions defining the evolution of values are the same. Examples of transformation into a normal form are as follows.</para>
 		<programlisting language="sql" xml:space="preserve">
-SELECT asText(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.4)@2001-01-02,
-  Pose(Point(3 3), 0.6)@2001-01-03)');
--- [Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(3 3),0.6)@2001-01-03)
+SELECT asText(tpose '[Pose(Point(1 1), 0.25)@2001-01-01, Pose(Point(2 2), 0.5)@2001-01-02,
+  Pose(Point(3 3), 0.75)@2001-01-03)');
+-- [Pose(POINT(1 1),0.25)@2001-01-01, Pose(POINT(3 3),0.75)@2001-01-03)
 SELECT asText(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.3)@2001-01-02,
   Pose(Point(2 2), 0.5)@2001-01-03),
   [Pose(Point(2 2), 0.5)@2001-01-03, Pose(Point(2 2), 0.7)@2001-01-04)}');
@@ -765,7 +765,7 @@ SELECT asEWKT(tpose 'SRID=4326;
   [Pose(Point(0 0),1)@2001-01-01, Pose(Point(1 1),2)@2001-01-02)');
 -- SRID=4326;[Pose(POINT(0 0),1)@2001-01-01, Pose(POINT(1 1),2)@2001-01-02)
 SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1 1),2)']);
--- {"Pose(SRID=5676;POINT(0 0),1)","Pose(SRID=5676;POINT(1 1),2))"}
+-- {"SRID=5676;Pose(POINT(0 0),1)","SRID=5676;Pose(POINT(1 1),2)"}
 </programlisting>
 			</listitem>
 
@@ -778,16 +778,16 @@ asMFJSON(ttype) &#8594; text
 				<para>A chain is written as the array of its links, in the order that says in whose frame each of them is read.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asMFJSON(tpose 'Pose(Point(1 2),0.5)@2001-01-01', 3);
-/* {"type":"MovingPose","bbox":[[1,2],[1,2]],"period":{"begin":"2001-01-01T00:00:00",
-   "end":"2001-01-01T00:00:00","lower_inc":true,"upper_inc":true},
-   "values":[{"position":{"lat":2,"lon":1},"yaw":0.5}],
-   "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
+/* {"type":"MovingPose","bbox":[[1,2],[1,2]],
+   "period":{"begin":"2001-01-01T00:00:00+00:00","end":"2001-01-01T00:00:00+00:00",
+   "lower_inc":true,"upper_inc":true},"values":[{"position":{"lat":2,"lon":1},
+   "yaw":0.5}],"datetimes":["2001-01-01T00:00:00+00:00"],"interpolation":"None"} */
 SELECT asMFJSON(tpose 'Pose(Point Z(1 2 3),1,0,0,0)@2001-01-01', 3);
 /* {"type":"MovingPose","bbox":[[1,2,3],[1,2,3]],
-   "period":{"begin":"2001-01-01T00:00:00","end":"2001-01-01T00:00:00",
-   "lower_inc":true,"upper_inc":true},
-   "values":[{"position":{"lat":2,"lon":1,"h":3},"quaternion":{"x":0,"y":0,"z":0,"w":1}}],
-   "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
+   "period":{"begin":"2001-01-01T00:00:00+00:00","end":"2001-01-01T00:00:00+00:00",
+   "lower_inc":true,"upper_inc":true},"values":[{"position":{"lat":2,"lon":1,
+   "h":3},"quaternion":{"x":0,"y":0,"z":0,"w":1}}],
+   "datetimes":["2001-01-01T00:00:00+00:00"],"interpolation":"None"} */
 </programlisting>
 			</listitem>
 
@@ -806,13 +806,13 @@ asHexEWKB(ttype,endian text='') &#8594; text
 				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(tpose 'Pose(Point(1 2),1)@2001-01-01');
--- \x0138000101000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
+-- \x0138000101000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000
 SELECT asEWKB(tpose 'SRID=7844;Pose(Point(1 2),1)@2001-01-01');
--- \x01380041a41e000001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
+-- \x01380041a41e000001000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000
 SELECT asHexWKB(tpose 'Pose(Point(1 2),1)@2001-01-01');
--- 0138000101000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
+-- 0138000101000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000
 SELECT asHexEWKB(tpose 'SRID=3812;Pose(Point(1 2),1)@2001-01-01');
--- 01380041E40E000001000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
+-- 01380041E40E000001000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000
 </programlisting>
 			</listitem>
 
@@ -885,13 +885,13 @@ tposechainFromHexEWKB(text) &#8594; tposechain
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(tposeFromBinary(
-  '\x013a0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
+  '\x0138000101000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000'));
 -- Pose(POINT(1 2),1)@2001-01-01
 SELECT asEWKT(tposeFromEWKB(
-  '\x013a0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
--- SRID=7844;Pose(POINT(1 1),2)@2001-01-01
+  '\x01380041a41e000001000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000'));
+-- SRID=7844;Pose(POINT(1 2),1)@2001-01-01
 SELECT asEWKT(tposeFromHexEWKB(
-  '013A0041E40E0000E40E0000000000000000F03F...40000000000000F03F009C57D3C11C0000'));
+  '01380041E40E000001000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000'));
 -- SRID=3812;Pose(POINT(1 2),1)@2001-01-01
 </programlisting>
 			</listitem>
@@ -949,8 +949,8 @@ tposeSeq(tposeInst[],interp text={'step','linear'},lower_inc boolean=true,
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tposeSeq(ARRAY[tpose 'Pose(Point(1 1), 0.3)@2001-01-01',
   'Pose(Point(2 2), 0.5)@2001-01-02', 'Pose(Point(1 1), 0.5)@2001-01-03']));
-/* {Pose(Point(1 1),0.3)@2001-01-01, Pose(Point(2 2),0.5)@2001-01-02, 
-   Pose(Point(1 1),0.5)@2001-01-03} */
+/* [Pose(POINT(1 1),0.3)@2001-01-01, Pose(POINT(2 2),0.5)@2001-01-02,
+   Pose(POINT(1 1),0.5)@2001-01-03] */
 SELECT asText(tposeSeq(ARRAY[tpose 'Pose(Point(1 1), 0.2)@2001-01-01',
   'Pose(Point(1 1), 0.4)@2001-01-02', 'Pose(Point(1 1), 0.5)@2001-01-03']));
 /* [Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(1 1),0.4)@2001-01-02, 
@@ -971,8 +971,8 @@ tposeSeqSetGaps(tposeInst[],maxt interval=NULL,maxdist float=NULL,
 SELECT asText(tposeSeqSet(ARRAY[tpose '[Pose(Point(1 1),0.2)@2001-01-01,
   Pose(Point(2 2),0.4)@2001-01-02]',
   '[Pose(Point(2 2),0.6)@2001-01-03, Pose(Point(2 2),0.8)@2001-01-04]']));
-/* {[Pose(Point(1 1),0.2)@2001-01-01, Pose(Point(2 2),0.4)@2001-01-02],
-   [Pose(Point(2 2),0.6)@2001-01-03, Pose(Point(2 2),0.6)@2001-01-04]} */
+/* {[Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(2 2),0.4)@2001-01-02],
+   [Pose(POINT(2 2),0.6)@2001-01-03, Pose(POINT(2 2),0.8)@2001-01-04]} */
 SELECT asText(tposeSeqSetGaps(ARRAY[tpose 'Pose(Point(1 1),0.1)@2001-01-01',
   'Pose(Point(1 1),0.3)@2001-01-03', 'Pose(Point(1 1),0.5)@2001-01-05'], '1 day'));
 /* {[Pose(Point(1 1),0.1)@2001-01-01], [Pose(Point(1 1),0.3)@2001-01-03], 
@@ -1114,7 +1114,8 @@ speed(tpose) → tfloat
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(speed(tpose '[Pose(Point(0 0), 0)@2001-01-01 08:00,
   Pose(Point(1 1), 0.5)@2001-01-02 08:00]') * 3600);
--- Interp=Step;[1.414213562373095@2001-01-01, 1.414213562373095@2001-01-02]
+/* Interp=Step;[0.058925565098879@2001-01-01 08:00:00,
+   0.058925565098879@2001-01-02 08:00:00] */
 </programlisting>
 				<para>The answer is given in the units of the SRID's CRS, which multiplied by 3600 in this case, corresponds to meters per hour.</para>
 			</listitem>
@@ -1130,7 +1131,7 @@ angularSpeed(tpose) → tfloat
 -- 90-degree yaw rotation over one day -> pi/2 rad / 86400 s
 SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,
   Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865475)@2001-01-02]'));
--- Interp=Step;[1.8181e-5@2001-01-01, 1.8181e-5@2001-01-02]
+-- Interp=Step;[0.000018180513042@2001-01-01, 0.000018180513042@2001-01-02]
 </programlisting>
 			</listitem>
 			<listitem xml:id="tposechain_getValue">
@@ -1450,8 +1451,7 @@ SELECT atGeometry(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
   Pose(Point(2 2), 0.7)@2001-01-03]', 'Polygon((40 40,40 50,50 50,50 40,40 40))');
 SELECT minusGeometry(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
   Pose(Point(2 2), 0.7)@2001-01-03]', 'Polygon((40 40,40 50,50 50,50 40,40 40))');
-/* {(Pose(Point(2 2),0.342593)@2001-01-01 05:06:40.364673,
-   Pose(Point(2 2),0.7)@2001-01-03]} */
+-- {[Pose(POINT(2 2),0.3)@2001-01-01, Pose(POINT(2 2),0.7)@2001-01-03]}
 </programlisting>
 			</listitem>
 
@@ -1551,7 +1551,7 @@ transformPipeline(ttype,pipeline text,srid integer,
 				<para>Each instant's pose is transformed as the corresponding static pose is, orientation correction included, as described for <link linkend="pose_transform"><varname>transform</varname></link>. The same holds for a <varname>poseset</varname>. A <varname>trgeometry</varname> transforms its poses in this way and keeps its reference geometry, as stated for <link linkend="trgeometry_transform"><varname>transform</varname></link>.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(transform(tpose 'SRID=4326;Pose(Point(4.35 50.85),1)@2001-01-01', 3812));
--- SRID=3812;Pose(POINT(648679.0180353033 671067.0556381135),1)@2001-01-01
+-- SRID=3812;Pose(POINT(648679.0180353033 671067.0556381135),0.999875883947691)@2001-01-01
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 WITH test(tpose, pipeline) AS (
@@ -1855,9 +1855,9 @@ SELECT tDwithin(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
 tpose {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tpose → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT tpose '{[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.3)@2001-01-02),
-  [Pose(Point(1 1), 0.3)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]}' =
-  tpose '[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-03]';
+SELECT tpose '{[Pose(Point(1 1), 0.25)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02),
+  [Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.75)@2001-01-03]}' =
+  tpose '[Pose(Point(1 1), 0.25)@2001-01-01, Pose(Point(1 1), 0.75)@2001-01-03]';
 -- true
 SELECT tpose '{[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-03]}' &lt;&gt;
   tpose '[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-03]';
@@ -2218,7 +2218,7 @@ SELECT asEWKT(round(applyPose(poseInverse(pose(ST_Point(10,5), pi()/2)),
   pose(ST_Point(10,5), pi()/2)), 6));
 -- Pose(POINT(0 0),0)
 SELECT asEWKT(round(poseInverse(pose 'Pose(Point(1 0 0), 0, 0, 0, 1)'), 6));
--- Pose(POINT Z (1 0 0),0,0,0,-1)
+-- Pose(POINT Z (1 0 0),0,0,0,1)
 </programlisting>
 				</listitem>
 			</itemizedlist>
@@ -2282,11 +2282,11 @@ yaw(tpose) → tfloat
 pitch(tpose) → tfloat
 roll(tpose) → tfloat
 </programlisting>
-					<para>The result carries step interpolation, since an angle read from a rotation does not vary linearly between two poses.</para>
+					<para>The yaw of a two-dimensional pose is the angle it stores and varies linearly between two poses. For a three-dimensional pose the result carries step interpolation, since an angle read from a rotation does not vary linearly between two poses.</para>
 					<programlisting language="sql" xml:space="preserve">
 SELECT round(yaw(tpose '[Pose(Point(0 0),0.5)@2001-01-01,
   Pose(Point(1 1),1.5)@2001-01-02]'), 6);
--- Interp=Step;[0.5@2001-01-01, 1.5@2001-01-02]
+-- [0.5@2001-01-01, 1.5@2001-01-02]
 SELECT round(pitch(tpose 'Pose(Point(0 0 0),1,0,0,0)@2001-01-01'), 6);
 -- 0@2001-01-01
 </programlisting>

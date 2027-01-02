@@ -478,9 +478,9 @@ SELECT tnpoint '{[NPoint(1, 0.2)@2001-01-01, NPoint(1, 0.5)@2001-01-03),
 
 		<para>Temporal network point values of sequence or sequence set subtype are converted into a normal form so that equivalent values have identical representations. For this, consecutive instant values are merged when possible. Three consecutive instant values can be merged into two if the linear functions defining the evolution of values are the same. Examples of transformation into a normal form are as follows.</para>
 		<programlisting language="sql" xml:space="preserve">
-SELECT tnpoint '[NPoint(1, 0.2)@2001-01-01, NPoint(1, 0.4)@2001-01-02,
-  NPoint(1, 0.6)@2001-01-03)';
--- [NPoint(1,0.2)@2001-01-01, NPoint(1,0.6)@2001-01-03)
+SELECT tnpoint '[NPoint(1, 0.25)@2001-01-01, NPoint(1, 0.5)@2001-01-02,
+  NPoint(1, 0.75)@2001-01-03)';
+-- [NPoint(1,0.25)@2001-01-01, NPoint(1,0.75)@2001-01-03)
 SELECT tnpoint '{[NPoint(1, 0.2)@2001-01-01, NPoint(1, 0.3)@2001-01-02,
   NPoint(1, 0.5)@2001-01-03), [NPoint(1, 0.5)@2001-01-03, NPoint(1, 0.7)@2001-01-04)}';
 -- {[NPoint(1,0.2)@2001-01-01, NPoint(1,0.3)@2001-01-02, NPoint(1,0.7)@2001-01-04)}
@@ -540,7 +540,7 @@ tnpointSeq(tnpointInst[],interp text={'step','linear'},lower_inc boolean=true,
 					<programlisting language="sql" xml:space="preserve">
 SELECT tnpointSeq(ARRAY[tnpoint 'Npoint(1, 0.3)@2001-01-01', 'Npoint(1, 0.5)@2001-01-02',
   'Npoint(1, 0.5)@2001-01-03']);
--- {NPoint(1,0.3)@2001-01-01, NPoint(1,0.5)@2001-01-02, NPoint(1,0.5)@2001-01-03}
+-- [NPoint(1,0.3)@2001-01-01, NPoint(1,0.5)@2001-01-02, NPoint(1,0.5)@2001-01-03]
 SELECT tnpointSeq(ARRAY[tnpoint 'Npoint(1, 0.2)@2001-01-01', 'Npoint(1, 0.4)@2001-01-02',
   'Npoint(1, 0.5)@2001-01-03']);
 -- [NPoint(1,0.2)@2001-01-01, NPoint(1,0.4)@2001-01-02, NPoint(1,0.5)@2001-01-03]
@@ -788,9 +788,9 @@ merge(tnpoint[]) → tnpoint
 merge(tnpoint) → tnpoint
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT asText(merge(tnpoint '[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.3)@2001-01-03]',
-  '[Npoint(1, 0.3)@2001-01-03, Npoint(1, 0.5)@2001-01-05]'));
--- [NPoint(1,0.1)@2001-01-01, NPoint(1,0.5)@2001-01-05]
+SELECT asText(merge(tnpoint '[Npoint(1, 0.25)@2001-01-01, Npoint(1, 0.5)@2001-01-03]',
+  '[Npoint(1, 0.5)@2001-01-03, Npoint(1, 0.75)@2001-01-05]'));
+-- [NPoint(1,0.25)@2001-01-01, NPoint(1,0.75)@2001-01-05]
 SELECT asText(merge(ARRAY[tnpoint '[Npoint(1, 0.1)@2001-01-01,
   Npoint(1, 0.2)@2001-01-02]',
   '[Npoint(1, 0.2)@2001-01-02, Npoint(1, 0.3)@2001-01-03]']));
@@ -1146,16 +1146,16 @@ SELECT tDwithin(tnpoint '[Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-03]'
 tnpoint {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tnpoint → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT tnpoint '{[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.3)@2001-01-02),
-  [NPoint(1, 0.3)@2001-01-02, NPoint(1, 0.5)@2001-01-03]}' =
-  tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]';
+SELECT tnpoint '{[NPoint(1, 0.25)@2001-01-01, NPoint(1, 0.5)@2001-01-02),
+  [NPoint(1, 0.5)@2001-01-02, NPoint(1, 0.75)@2001-01-03]}' =
+  tnpoint '[NPoint(1, 0.25)@2001-01-01, NPoint(1, 0.75)@2001-01-03]';
 -- true
 SELECT tnpoint '{[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]}' &lt;&gt;
   tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]';
 -- false
 SELECT tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]' &lt;
   tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.6)@2001-01-03]';
--- true
+-- false
 </programlisting>
 			</listitem>
 

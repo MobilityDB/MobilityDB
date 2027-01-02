@@ -115,8 +115,8 @@ SELECT tfloat '{[1@2001-01-01, 3@2001-01-05), [3@2001-01-05]}';
 SELECT asText(tgeompoint '{[Point(0 0)@2001-01-01 08:00:00,
   Point(1 1)@2001-01-01 08:05:00, Point(1 1)@2001-01-01 08:10:00),
   [Point(1 1)@2001-01-01 08:10:00, Point(1 1)@2001-01-01 08:15:00)}');
-/* {[[Point(0 0)@2001-01-01 08:00:00, Point(1 1)@2001-01-01 08:05:00,
-   Point(1 1)@2001-01-01 08:15:00)} */
+/* {[POINT(0 0)@2001-01-01 08:00:00, POINT(1 1)@2001-01-01 08:05:00,
+   POINT(1 1)@2001-01-01 08:15:00)} */
 SELECT asText(tgeompoint '{[Point(1 1)@2001-01-01 08:00:00,
   Point(2 2)@2001-01-01 08:05:00),
   [Point(2 2)@2001-01-01 08:05:00, Point(3 3)@2001-01-01 08:10:00]}');
@@ -626,7 +626,7 @@ SELECT asText(tfloat '[10.55@2001-01-01, 25.55@2001-01-02]', 0);
 -- [11@2001-01-01, 26@2001-01-02]
 SELECT asText(tgeometry '[Point(1.55 1.55)@2001-01-01,
   Linestring(1.55 1.55,3.55 3.55)@2001-01-02]', 0);
--- [POINT(1 1)@2001-01-01, LINESTRING(1 1,3 3)@2001-01-02]
+-- [POINT(2 2)@2001-01-01, LINESTRING(2 2,4 4)@2001-01-02]
 </programlisting>
 			</listitem>
 
@@ -650,26 +650,29 @@ asMFJSON(ttype,options integer=0,flags integer=0,maxdecimaldigits integer=15) �
 				<para>El argumento <varname>maxdecimaldigits</varname> puede usarse para establecer el número máximo de decimales en la salida de los valores en punto flotante (por defecto 15).</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asMFJSON(tbool 't@2001-01-01 18:00:00', 1);
-/* {"type":"MovingBoolean","period":{"begin":"2001-01-01T18:00:00",
-   "end":"2001-01-01T18:00:00","lowerInc":true,"upperInc":true},
-   "values":[true],"datetimes":["2001-01-01T18:00:00"],"interpolation":"None"} */
+/* {"type":"MovingBoolean","period":{"begin":"2001-01-01T18:00:00+00:00",
+   "end":"2001-01-01T18:00:00+00:00","lower_inc":true,"upper_inc":true},
+   "values":[true],"datetimes":["2001-01-01T18:00:00+00:00"],"interpolation":"None"} */
 SELECT asMFJSON(tint '{10@2001-01-01 18:00:00, 25@2001-01-01 18:10:00}', 1);
-/* {"type":"MovingInteger","bbox":[10,25],"period":{"begin":"2001-01-01T18:00:00",
-   "end":"2001-01-01T18:10:00"},"values":[10,25],"datetimes":["2001-01-01T18:00:00",
-   "2001-01-01T18:10:00"],"lowerInc":true,"upperInc":true, "interpolation":"Discrete"} */
+/* {"type":"MovingInteger","bbox":[10,25],
+   "period":{"begin":"2001-01-01T18:00:00+00:00","end":"2001-01-01T18:10:00+00:00",
+   "lower_inc":true,"upper_inc":true},"values":[10,25],
+   "datetimes":["2001-01-01T18:00:00+00:00","2001-01-01T18:10:00+00:00"],
+   "lower_inc":true,"upper_inc":true,"interpolation":"Discrete"} */
 SELECT asMFJSON(tfloat '[10.5@2001-01-01 18:00:00+02, 25.5@2001-01-01 18:10:00+02]');
-/* {"type":"MovingFloat","values":[10.5,25.5],"datetimes":["2001-01-01T17:00:00",
-   "2001-01-01T17:10:00"],"lowerInc":true,"upperInc":true,"interpolation":"Linear"} */
+/* {"type":"MovingFloat","values":[10.5,25.5],
+   "datetimes":["2001-01-01T16:00:00+00:00","2001-01-01T16:10:00+00:00"],
+   "lower_inc":true,"upper_inc":true,"interpolation":"Linear"} */
 SELECT asMFJSON(ttext '{[walking@2001-01-01 18:00:00+02,
   driving@2001-01-01 18:10:00+02]}');
 /* {"type":"MovingText","sequences":[{"values":["walking","driving"],
-   "datetimes":["2001-01-01T17:00:00","2001-01-01T17:10:00"],
-   "lowerInc":true,"upperInc":true}],"interpolation":"Step"} */
+   "datetimes":["2001-01-01T16:00:00+00:00","2001-01-01T16:10:00+00:00"],
+   "lower_inc":true,"upper_inc":true}],"interpolation":"Step"} */
 SELECT asMFJSON(tgeometry '{[Point(1 1)@2001-01-01 18:00:00+02,
   Linestring(1 1,2 2)@2001-01-01 18:10:00+02]}');
 /* {"type":"MovingGeometry","sequences":[{"values":[{"type":"Point",
    "coordinates":[1,1]},{"type":"LineString","coordinates":[[1,1],[2,2]]}],
-   "datetimes":["2001-01-01T17:00:00","2001-01-01T17:10:00"],
+   "datetimes":["2001-01-01T16:00:00+00:00","2001-01-01T16:10:00+00:00"],
    "lower_inc":true,"upper_inc":true}],"interpolation":"Step"} */
 </programlisting>
 			</listitem>
@@ -685,13 +688,13 @@ asHexWKB(ttype,endian text='') → text
 				<para>El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(tbool 'true@2001-01-01');
--- \x011a000101009c57d3c11c0000
+-- \x011a0001010040eba9c21c0000
 SELECT asBinary(tfloat '1.5@2001-01-01');
--- \x01210001000000000000f83f009c57d3c11c0000
+-- \x01210001000000000000f83f0040eba9c21c0000
 SELECT asHexWKB(tint '1@2001-01-01', 'XDR');
--- 000023010000000100001CC1D3579C00
+-- 000023010000000100001CC2A9EB4000
 SELECT asHexWKB(ttext 'AAA@2001-01-01');
--- 01290001040000000000000041414100009C57D3C11C0000
+-- 0129000103000000000000004141410040EBA9C21C0000
 </programlisting>
 			</listitem>
 
@@ -725,28 +728,28 @@ ttypeFromMFJSON(text) → ttype
 				<para>Hay una función por tipo temporal, el nombre de esta función tiene como prefijo el nombre del tipo, que son <varname>tbool</varname> o <varname>tint</varname> en los ejemplos a continuación</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT tboolFromMFJSON(text '{"type":"MovingBoolean",
-  "period":{"begin":"2001-01-01T18:00:00+01", "end":"2001-01-01T18:00:00+01",
-  "lowerInc":true,"upperInc":true}, "values":[true],
-  "datetimes":["2001-01-01T18:00:00+01"],"interpolation":"None"}');
+  "period":{"begin":"2001-01-01T18:00:00+00", "end":"2001-01-01T18:00:00+00",
+  "lower_inc":true,"upper_inc":true}, "values":[true],
+  "datetimes":["2001-01-01T18:00:00+00"],"interpolation":"None"}');
 -- t@2001-01-01 18:00:00
 SELECT tintFromMFJSON(text '{"type":"MovingInteger","bbox":[10,25],
-  "period":{"begin":"2001-01-01T18:00:00+01", "end":"2001-01-01T18:10:00+01"},
-  "values":[10,25],"datetimes":["2001-01-01T18:00:00+01", "2001-01-01T18:10:00+01"],
-  "lowerInc":true,"upperInc":true, "interpolation":"Discrete"}');
+  "period":{"begin":"2001-01-01T18:00:00+00", "end":"2001-01-01T18:10:00+00"},
+  "values":[10,25],"datetimes":["2001-01-01T18:00:00+00", "2001-01-01T18:10:00+00"],
+  "lower_inc":true,"upper_inc":true, "interpolation":"Discrete"}');
 -- {10@2001-01-01 18:00:00, 25@2001-01-01 18:10:00}
 SELECT tfloatFromMFJSON(text '{"type":"MovingFloat","values":[10.5,25.5],
-  "datetimes":["2001-01-01T17:00:00+01", "2001-01-01T17:10:00+01"],"lowerInc":true,
-  "upperInc":true, "interpolation":"Linear"}');
--- [10.5@2001-01-01 18:00:00, 25.5@2001-01-01 18:10:00]'
+  "datetimes":["2001-01-01T17:00:00+00", "2001-01-01T17:10:00+00"],"lower_inc":true,
+  "upper_inc":true, "interpolation":"Linear"}');
+-- [10.5@2001-01-01 17:00:00, 25.5@2001-01-01 17:10:00]
 SELECT ttextFromMFJSON(text '{"type":"MovingText",
   "sequences":[{"values":["walking","driving"],
-  "datetimes":["2001-01-01T17:00:00+01","2001-01-01T17:10:00+01"], "lowerInc":true,
-  "upperInc":true}],"interpolation":"Step"}');
--- {["walking"@2001-01-01 18:00:00, "driving"@2001-01-01 18:10:00]}');
+  "datetimes":["2001-01-01T17:00:00+00","2001-01-01T17:10:00+00"], "lower_inc":true,
+  "upper_inc":true}],"interpolation":"Step"}');
+-- {["walking"@2001-01-01 17:00:00, "driving"@2001-01-01 17:10:00]}
 SELECT asText(tgeometryFromMFJSON(text '{"type":"MovingGeometry",
   "sequences":[{"values":[{"type":"Point", "coordinates":[1,1]},
   {"type":"LineString","coordinates":[[1,1],[2,2]]}],
-  "datetimes":["2001-01-01T17:00:00+01","2001-01-01T17:10:00+01"], "lower_inc":true,
+  "datetimes":["2001-01-01T17:00:00+00","2001-01-01T17:10:00+00"], "lower_inc":true,
   "upper_inc":true}],"interpolation":"Step"}'));
 -- {[POINT(1 1)@2001-01-01 17:00:00, LINESTRING(1 1,2 2)@2001-01-01 17:10:00]}
 </programlisting>
@@ -762,21 +765,21 @@ ttypeFromHexWKB(text) → ttype
 </programlisting>
 				<para>Hay una función por tipo temporal, el nombre de la función tiene como prefijo el nombre del tipo, que son <varname>tbool</varname> o <varname>tint</varname> en los ejemplos a continuación. Una función solo lee los valores de su tipo.</para>
 				<programlisting language="sql" xml:space="preserve">
-SELECT tboolFromBinary('\x011a000101009c57d3c11c0000');
+SELECT tboolFromBinary('\x011a0001010040eba9c21c0000');
 -- t@2001-01-01
-SELECT tintFromBinary('\x000023010000000100001cc1d3579c00');
+SELECT tintFromBinary('\x000023010000000100001cc2a9eb4000');
 -- 1@2001-01-01
-SELECT tfloatFromBinary('\x01210001000000000000f83f009c57d3c11c0000');
+SELECT tfloatFromBinary('\x01210001000000000000f83f0040eba9c21c0000');
 -- 1.5@2001-01-01
-SELECT ttextFromBinary('\x01290001040000000000000041414100009c57d3c11c0000');
+SELECT ttextFromBinary('\x0129000103000000000000004141410040eba9c21c0000');
 -- "AAA"@2001-01-01
-SELECT tboolFromHexWKB('011A000101009C57D3C11C0000');
+SELECT tboolFromHexWKB('011A0001010040EBA9C21C0000');
 -- t@2001-01-01
-SELECT tintFromHexWKB('000023010000000100001CC1D3579C00');
+SELECT tintFromHexWKB('000023010000000100001CC2A9EB4000');
 -- 1@2001-01-01
-SELECT tfloatFromHexWKB('01210001000000000000F83F009C57D3C11C0000');
+SELECT tfloatFromHexWKB('01210001000000000000F83F0040EBA9C21C0000');
 -- 1.5@2001-01-01
-SELECT ttextFromHexWKB('01290001040000000000000041414100009C57D3C11C0000');
+SELECT ttextFromHexWKB('0129000103000000000000004141410040EBA9C21C0000');
 -- "AAA"@2001-01-01
 </programlisting>
 			</listitem>
@@ -959,7 +962,7 @@ tempBasetype(ttype) → text
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT tempBasetype(tint '[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]');
--- integer
+-- int4
 SELECT tempBasetype(tgeompoint 'Point(1 1)@2001-01-01');
 -- geometry
 </programlisting>
@@ -1124,7 +1127,7 @@ lowerInc(ttype) → boolean
 upperInc(ttype) → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT lowerInc(tint '[1@2001-01-01, 2@2001-01-02)');
+SELECT lowerInc(tfloat '[1@2001-01-01, 2@2001-01-02)');
 -- true
 SELECT upperInc(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-03)}');
 -- false
