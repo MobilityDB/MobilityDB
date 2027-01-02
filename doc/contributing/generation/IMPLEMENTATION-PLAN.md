@@ -454,9 +454,9 @@ the document in one order:
 | JL2 | 2. Function layer | on main, MEOS.jl #1: 5583 functions of 25 headers, 94 structs, 15 enums and 51 constants; the generator stops at a C type without a mapping, and none is left out | |
 | JL3 | 3. Runtime | on main, MEOS.jl #1: a refused text raises the exception of its code, and 200 tasks on 4 threads read their own values and errors; left: the reference systems, which go with JL9 | |
 | JL4 | 4. Memory and answers | on main, MEOS.jl #2: a value is released when Julia collects it, an array and a text are those of Julia, and `nothing` stands for no answer; a million calls leave the memory where it was, and two mutants, one that releases nothing and one that hides the memory from the collector, fail the tests. Left: nine functions whose release the catalog does not state (`meos_array_create`, `index_result_create`, `meos_pc_schema_from_dims`, six on the states of the raster aggregates) | a garbage collector does not see the memory of MEOS, so releasing each value is not enough, and a block that a call frees is never a copy of the binding: MobilityDB #4518, merged |
-| JL5 | 5. Object layer | open, MEOS.jl #3: 6901 methods of 145 classes, no two of which take one call, and a value of each class is read from a text, written and read back. Its gap list has ten members: four answer a pointer whose release the catalog does not state, and six aggregate plain numbers | a language that chooses a method from the types of every argument needs no second name for a right operand: MobilityDB #4522, merged. MEOS has an equality of `tpcbox` and no hash |
-| JL6 | 6. Values of the language | in work, on top of JL5: the tests hold the tables of section 5 of the algebra | |
-| JL7 | 7. Tests | after JL6; 185 tests of steps 1 to 3 are in MEOS.jl #1 | the largest `tbigint` a binding reads back is 9223372036854775806: MobilityDB #4516, merged |
+| JL5 | 5. Object layer | on main, MEOS.jl #3 and #4; the composed functions are open, MEOS.jl #10. In #3: 6901 methods of 145 classes, no two of which take one call, and a value of each class is read from a text, written and read back. Its gap list has ten members: four answer a pointer whose release the catalog does not state, and six aggregate plain numbers | a language that chooses a method from the types of every argument needs no second name for a right operand: MobilityDB #4522, merged. MEOS has an equality of `tpcbox` and no hash. The functions of `compositions` are a part of this step: MobilityDB #4525, merged. The catalog missed ten of them, MEOS-API #378, merged, and its object model kept 44 pairs of operands that only a composition answers, MEOS-API #379, merged |
+| JL6 | 6. Values of the language | on main, MEOS.jl #5: the tests hold the tables of section 5 of the algebra | |
+| JL7 | 7. Tests | in work: the statements of the manual become calls of the binding, whose answers are compared with the printed ones: 1693 of 2456 translate, of which 202 differ and 68 raise, each to be explained. What this found in the binding is on main: MEOS.jl #6, #7, #8 and #9 | the type of an argument is the one its SQL signature states, and a value read from bytes is checked against the class that reads it: MobilityDB #4525, merged. Some answers the manual prints are not those of MEOS, and are to be corrected there. the largest `tbigint` a binding reads back is 9223372036854775806: MobilityDB #4516, merged |
 | JL8 | 8. Continuous integration | the comparison of the generated files, the tree check, the refusal of a skipped test and the daily refresh are in MEOS.jl #1; left: `check-test-outcome` of MEOS-API reads the test summary of Julia | |
 | JL9 | 9. Package and documents | after JL8: the library as a package of Julia, the registry, and Julia in the documents of MEOS-API | |
 
@@ -477,6 +477,11 @@ taken:
 6. **PG1 to PG3**: the PostgreSQL layer, one small family first; what PG1 shows decides the size of
    the other two.
 7. **JL1 to JL9**: MEOS.jl, whose steps run beside the others.
+8. **The composed functions in every object layer** (found by JL5): the generators of PyMEOS, MEOS.NET,
+   GoMEOS, MEOS.js, meos-rs and MobilityDuck do not read `compositions` of the catalog, which those of
+   JMEOS, MobilityNebula, MobilityAPI and MEOS.jl do. `eintersects_tgeo_geo` refuses a temporal pose, so
+   a class that inherits its method answers an error where SQL answers. Each binding is audited with one
+   call, `eIntersects(tpose, geometry)`, and its generator corrected where that call errs.
 
 **What is not work of this plan.**
 
