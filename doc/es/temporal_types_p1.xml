@@ -358,6 +358,61 @@ SELECT (tfloat '[1@2001-01-01, 3@2001-01-03)' #&lt;
 		</para>
 	</sect1>
 
+	<sect1 xml:id="ttype_exact">
+		<title>Resultados exactos y aproximados</title>
+
+		<para>
+			Una sola regla distingue un resultado exacto de uno aproximado: <emphasis role="strong">los puntos son exactos, las líneas entre ellos pueden no serlo</emphasis>. Cada valor, cada vértice y cada instante que MobilityDB da es exacto, salvo el redondeo de un número a su tipo: el número de punto flotante más cercano para una coordenada o una medida, y un número entero de microsegundos para una marca de tiempo, que es el más cercano para un evento, como el momento de mayor proximidad, y el primero o el último que está dentro para un período durante el cual se cumple una condición. Entre dos de ellos MobilityDB traza una línea recta. Cuando lo que ocurre entre ambos es recto, como para un punto que se mueve a velocidad constante, la línea también es exacta. Cuando se <emphasis>curva</emphasis>, la línea es una aproximación de la curva.
+		</para>
+
+		<para>
+			La consecuencia práctica es <emphasis role="strong">hacer la pregunta, y no medir el dibujo</emphasis>. Una función que responde a una pregunta sobre los valores en movimiento, como <varname>eIntersects</varname>, <varname>tDwithin</varname> o <varname>nearestApproachDistance</varname>, lee el movimiento mismo. La misma pregunta hecha a un resultado ya trazado con líneas rectas lee las líneas. En el siguiente ejemplo, dos puntos se cruzan. Su distancia es una curva, que la distancia temporal representa por sus valores en los dos extremos y en el momento de mayor proximidad, de modo que compararla con 4 encuentra el acercamiento con más de 20 horas de retraso, mientras que <varname>tDwithin</varname> lo encuentra exactamente.
+		</para>
+		<programlisting language="sql" xml:space="preserve">
+-- Measuring the drawing: approximate
+SELECT tDistance(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-11]',
+  tgeompoint '[Point(5 3)@2001-01-01, Point(5 3)@2001-01-11]') #&lt;= 4;
+/* {[f@2001-01-01, t@2001-01-04 05:36:41.151257, t@2001-01-07 18:23:18.848743],
+   (f@2001-01-07 18:23:18.848743, f@2001-01-11]} */
+-- Asking the question: exact
+SELECT tDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-11]',
+  tgeompoint '[Point(5 3)@2001-01-01, Point(5 3)@2001-01-11]', 4);
+/* {[f@2001-01-01, t@2001-01-03 08:30:07.086725, t@2001-01-08 15:29:52.913275],
+   (f@2001-01-08 15:29:52.913275, f@2001-01-11]} */
+</programlisting>
+
+		<para>Los resultados que se curvan, y la pregunta exacta que se debe hacer en su lugar, son los siguientes.</para>
+		<itemizedlist>
+			<listitem>
+				<para>La distancia temporal, <varname>tDistance</varname> o <varname>&lt;-&gt;</varname>, de valores que se mueven: los valores que da son exactos e incluyen su mínimo y su máximo. Para un umbral se usa <varname>tDwithin</varname>, <varname>eDwithin</varname> o <varname>aDwithin</varname>, y para el mínimo <varname>nearestApproachDistance</varname>.</para>
+			</listitem>
+			<listitem>
+				<para>El producto y el cociente de dos flotantes temporales, y <varname>ln</varname>, <varname>log10</varname>, <varname>exp</varname>, <varname>sin</varname>, <varname>cos</varname> y <varname>tan</varname> de un flotante temporal, con interpolación lineal. Para el valor en un momento dado, se aplica la función al valor del argumento en ese momento.</para>
+			</listitem>
+			<listitem>
+				<para>Los resultados derivados de una geometría rígida que gira: <varname>traversedArea</varname> cuando se pide la unión, <varname>convexHull</varname>, <varname>bodyPointTrajectory</varname> y <varname>centroid</varname>. Para saber si el cuerpo toca una geometría o se acerca a ella, se aplica <varname>eIntersects</varname>, <varname>tIntersects</varname> o <varname>nearestApproachDistance</varname> a la geometría rígida temporal, y no a estos resultados.</para>
+			</listitem>
+			<listitem>
+				<para>Un punto temporal transformado a otro sistema de referencia espacial con <varname>transform</varname>: la línea entre dos posiciones transformadas no es la línea transformada.</para>
+			</listitem>
+		</itemizedlist>
+
+		<para>Tres resultados se redondean de otra manera, aun cuando nada se curva.</para>
+		<itemizedlist>
+			<listitem>
+				<para>Una distancia sobre el esferoide es el resultado de un cálculo iterativo, que es preciso pero no siempre es el número de punto flotante más cercano.</para>
+			</listitem>
+			<listitem>
+				<para>Una suma sobre muchos segmentos, como la longitud de una trayectoria, redondea una vez por cada segmento.</para>
+			</listitem>
+			<listitem>
+				<para>Una cadena de poses de más de un eslabón mantiene las articulaciones posteriores a la primera en su valor de cada instante hasta el siguiente.</para>
+			</listitem>
+		</itemizedlist>
+
+		<para>Una función que recibe una tolerancia, como <varname>douglasPeuckerSimplify</varname>, aproxima tanto como se le pide.</para>
+	</sect1>
+
 	<sect1 xml:id="ttype_notation">
 		<title>Notación</title>
 			<para>A continuación presentamos las funciones y operadores para tipos temporales. Estas funciones y operadores son polimórficos, es decir, sus argumentos pueden ser de varios tipos y el tipo del resultado puede depender del tipo de los argumentos. Para expresar esto, usamos la siguiente notación:</para>

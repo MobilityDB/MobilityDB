@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v0.4.2 |
+| Version | v0.5.0 |
 | Scope | What the native geometry engine of MEOS answers, how it computes the answer, and what lies outside it; this version covers distances, predicates, relationships, areas and buffers |
 | Reference | `meos/src/geo/geo_funcs.c` (the exact kernels), `meos/src/geo/tgeo_distance.c` (the distances of moving values), `meos/src/geo/geo_buffer.c` and `meos/src/geo/geo_arrange.c` (the buffer and the arrangement it is read off), `meos/src/geo/tspatial_tempspatialrels.c` (the relationships of a temporal point), `meos/test/distance_point_test.c`, `meos/test/geo_test.c` and `mobilitydb/test/geo/sql/049_geo_funcs.sql` (the witnesses quoted below) |
 
@@ -57,7 +57,8 @@ MEOS answers a geometric question about the doubles it holds.
 - A **measure** (a distance, a length of time, a nearest approach) answers the
   double nearest the exact value.
 - Where the engine cannot give either answer, it raises an error. It never
-  answers an approximation in their place.
+  answers an approximation in their place, except for the results section 9.1
+  lists.
 
 Two consequences matter in practice.
 
@@ -126,7 +127,7 @@ and `MEOS_EPSILON` (`1e-6`, the equality of two modelled values, which the
 microsecond of a timestamp pins) are the two tolerances MEOS owns. A value
 MEOS would have to build to a stated accuracy, such as a polygon following a
 curve the geometry cannot state, would need a third, and MEOS does not build
-it: the geography of a geodetic box is the polygon of its four corners, whose
+it, but for the united area of a rigid body that turns (section 9.1): the geography of a geodetic box is the polygon of its four corners, whose
 edges are great circles where the box's horizontal edges are parallels.
 
 **Some comparisons still read a fixed tolerance.** Parts of the engine compare
@@ -696,6 +697,45 @@ chords miss the closed form by up to 2.6%; measured by `area`, none of the
 
 ## 9. What lies outside
 
+### 9.1 The results that are approximate
+
+**The points are exact, the lines between them may not be.** Every value,
+vertex and instant a result states is exact up to the rounding to its type,
+the nearest double, and a whole number of microseconds: the nearest one for an
+event, such as a nearest approach, and the first or the last one inside for a
+period during which a predicate holds. The value stated at an event is the one
+at its exact time. Between two stated values the result is a straight line, by linear interpolation or as the edge of a
+geometry. Where the exact value bends between them, the line is an
+approximation of the curve.
+
+A predicate or a measure of moving values reads the movement and not such a
+result, so the exact answer is reached by **asking the question and not
+measuring the drawing**. Two points that pass, one from `(0 0)` to `(10 0)` in
+ten days and one at rest at `(5 3)`, come within 4 of each other at
+`2001-01-03 08:30:07.086725`, as `tDwithin` states; the comparison of their
+`tDistance` with 4 states `2001-01-04 05:36:41.151257`, where the line
+between two values of the distance reaches 4.
+
+These results are approximate between the values they state:
+
+| Result | What bends | What it states exactly | Distance from the line to the curve | The exact question |
+|---|---|---|---|---|
+| `tDistance` of values that move | the square root of a polynomial, and for a body that turns, its cosine and sine | the ends of every segment, the minimum and the maximum | no fixed bound | `tDwithin`, `eDwithin`, `aDwithin`, `nearestApproachDistance` |
+| the product of two linear `tfloat` | a polynomial of degree two | the ends and the extremum | at most a quarter of the product of the two changes over the segment | the product of the two values at a time |
+| the quotient of two linear `tfloat` | a ratio of two linear functions | the ends and one instant between | no fixed bound | the quotient of the two values at a time |
+| `ln`, `log10` and `exp` of a linear `tfloat` | the function | the ends and the instant where the line departs most from the function | no fixed bound | the function of the value at a time |
+| `sin` and `cos` of a linear `tfloat` | the function | the ends and every extremum | less than 0.22 | the function of the value at a time |
+| `tan` of a linear `tfloat` | the function | instants less than 0.05 radians apart, to a depth of 16 halvings of a segment | grows without bound near a pole; 0.0012 from 0 to 1 | the function of the value at a time |
+| the united `traversedArea` of a body that turns | a vertex moves on an arc or on a trochoid | vertices of placements at most 0.05 radians apart | at most 5.8e-4 of the diameter of the body, measured over a corpus of turning bodies | `eIntersects`, `tIntersects`, `nearestApproachDistance` of the temporal rigid geometry |
+| `convexHull` of a body that turns | as above | as above | at most 3.2e-4 of the greatest distance from a vertex to the point the pose places | as above |
+| `bodyPointTrajectory` and `centroid` of a body that turns | the point moves on an arc or on a trochoid | the instants of the value | at most `r a^2 / 8`, for a turn by `a` radians of a point at distance `r` from the point the pose places | the distance and the relationships of the temporal rigid geometry |
+| `transform` of a temporal point | the image of a segment in another reference system | the instants of the value | depends on the two systems | the question asked in the system of the input |
+
+A function that takes a tolerance as an argument, such as
+`douglasPeuckerSimplify`, approximates as much as its caller asks.
+
+### 9.2 The results that are rounded in another way
+
 - **Geodetic distances.** A distance on the spheroid is not a rational of the
   coordinates; MEOS computes it by iteration, accurate to the iteration and
   not the nearest double.
@@ -706,6 +746,8 @@ chords miss the closed form by up to 2.6%; measured by `area`, none of the
   geometry is the distance of the body placed at each pose, the double nearest
   the exact distance of the placed geometries, and between instants the value
   the walk of the rigid body computes in doubles.
+- **Pose chains.** Between two instants, a joint composed of more than one link
+  is held at its value of the first instant, where the chain itself moves it.
 - **Values that are not finite.** NaN and infinity are not numbers MEOS holds
   (see [Finite Values](meos-finite-values.md)); the exact answer is defined
   for finite doubles.

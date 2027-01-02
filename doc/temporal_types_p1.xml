@@ -349,6 +349,61 @@ SELECT (tfloat '[1@2001-01-01, 3@2001-01-03)' #&lt;
 		</para>
 	</sect1>
 
+	<sect1 xml:id="ttype_exact">
+		<title>Exact and Approximate Results</title>
+
+		<para>
+			One rule tells an exact result from an approximate one: <emphasis role="strong">the points are exact, the lines between them may not be</emphasis>. Every value, every vertex, and every instant that MobilityDB states is exact, up to the rounding of a number to its type: the nearest floating point number for a coordinate or a measure, and a whole number of microseconds for a timestamp, which is the nearest one for an event, such as a nearest approach, and the first or the last one inside for a period during which a condition holds. Between two of them MobilityDB draws a straight line. Where what happens in between is straight, as for a point that moves at constant speed, the line is exact as well. Where it <emphasis>bends</emphasis>, the line is an approximation of the curve.
+		</para>
+
+		<para>
+			The practical consequence is to <emphasis role="strong">ask the question, and not to measure the drawing</emphasis>. A function that answers a question about the moving values, such as <varname>eIntersects</varname>, <varname>tDwithin</varname>, or <varname>nearestApproachDistance</varname>, reads the movement itself. The same question asked of a result that was already drawn with straight lines reads the lines. In the following example, two points pass each other. Their distance is a curve, which the temporal distance states by its values at the two ends and at the nearest approach, so that comparing it with 4 finds the encounter more than 20 hours late, while <varname>tDwithin</varname> finds it exactly.
+		</para>
+		<programlisting language="sql" xml:space="preserve">
+-- Measuring the drawing: approximate
+SELECT tDistance(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-11]',
+  tgeompoint '[Point(5 3)@2001-01-01, Point(5 3)@2001-01-11]') #&lt;= 4;
+/* {[f@2001-01-01, t@2001-01-04 05:36:41.151257, t@2001-01-07 18:23:18.848743],
+   (f@2001-01-07 18:23:18.848743, f@2001-01-11]} */
+-- Asking the question: exact
+SELECT tDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-11]',
+  tgeompoint '[Point(5 3)@2001-01-01, Point(5 3)@2001-01-11]', 4);
+/* {[f@2001-01-01, t@2001-01-03 08:30:07.086725, t@2001-01-08 15:29:52.913275],
+   (f@2001-01-08 15:29:52.913275, f@2001-01-11]} */
+</programlisting>
+
+		<para>The results that bend, and the exact question to ask instead, are as follows.</para>
+		<itemizedlist>
+			<listitem>
+				<para>The temporal distance, <varname>tDistance</varname> or <varname>&lt;-&gt;</varname>, of values that move: its stated values are exact and include its minimum and its maximum. For a threshold use <varname>tDwithin</varname>, <varname>eDwithin</varname>, or <varname>aDwithin</varname>, and for the minimum use <varname>nearestApproachDistance</varname>.</para>
+			</listitem>
+			<listitem>
+				<para>The product and the quotient of two temporal floats, and <varname>ln</varname>, <varname>log10</varname>, <varname>exp</varname>, <varname>sin</varname>, <varname>cos</varname>, and <varname>tan</varname> of a temporal float, with linear interpolation. For the value at a given time, apply the function to the value of the argument at that time.</para>
+			</listitem>
+			<listitem>
+				<para>The results derived from a rigid geometry that turns: <varname>traversedArea</varname> when it is united, <varname>convexHull</varname>, <varname>bodyPointTrajectory</varname>, and <varname>centroid</varname>. To know whether the body meets or approaches a geometry, apply <varname>eIntersects</varname>, <varname>tIntersects</varname>, or <varname>nearestApproachDistance</varname> to the temporal rigid geometry, and not to these results.</para>
+			</listitem>
+			<listitem>
+				<para>A temporal point transformed to another spatial reference system with <varname>transform</varname>: the line between two transformed positions is not the transformed line.</para>
+			</listitem>
+		</itemizedlist>
+
+		<para>Three results are rounded in another way, even where nothing bends.</para>
+		<itemizedlist>
+			<listitem>
+				<para>A distance on the spheroid is the result of an iterative computation, which is accurate but is not always the nearest floating point number.</para>
+			</listitem>
+			<listitem>
+				<para>A sum over many segments, such as the length of a trajectory, rounds once for each segment.</para>
+			</listitem>
+			<listitem>
+				<para>A pose chain of more than one link holds the joints past the first at their value of each instant until the next one.</para>
+			</listitem>
+		</itemizedlist>
+
+		<para>A function that is given a tolerance, such as <varname>douglasPeuckerSimplify</varname>, approximates as much as it is asked to.</para>
+	</sect1>
+
 	<sect1 xml:id="ttype_notation">
 		<title>Notation</title>
 		<para>We present next the functions and operators for temporal types. These functions and operators are polymorphic, that is, their arguments may be of several types, and the result type may depend on the type of the arguments. To express this, we use the following notation:</para>
