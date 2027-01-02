@@ -134,6 +134,26 @@ main(void)
   erosion_area_is("GeometryCollection(Point(9 9),Linestring(0 0,1 1))", -0.1,
     "", 0.0);
 
+  /* A square of side 10 with a square hole standing on a corner, of side
+   * sqrt(2), whose grown outline touches the shrunk square at one point of each
+   * of its four sides in turn, and of two at once */
+  #define BOX10 "(0 0,10 0,10 10,0 10,0 0)"
+  const double grown = 2.0 + 2.0 * sqrt(2.0) + pi / 4.0;
+  erosion_area_is("Polygon(" BOX10 ",(8 4,9 5,8 6,7 5,8 4))", -0.5, "",
+    81.0 - grown);
+  erosion_area_is("Polygon(" BOX10 ",(2 4,3 5,2 6,1 5,2 4))", -0.5, "",
+    81.0 - grown);
+  erosion_area_is("Polygon(" BOX10 ",(5 7,6 8,5 9,4 8,5 7))", -0.5, "",
+    81.0 - grown);
+  erosion_area_is("Polygon(" BOX10 ",(5 1,6 2,5 3,4 2,5 1))", -0.5, "",
+    81.0 - grown);
+  erosion_area_is("Polygon(" BOX10 ",(8 7,9 8,8 9,7 8,8 7))", -0.5, "",
+    81.0 - grown);
+  /* A hole of 2 by 4 at twice the distance from two sides, whose
+   * grown outline touches each of them along a segment */
+  erosion_area_is("Polygon(" BOX10 ",(9 9,7 9,7 5,9 5,9 9))", -0.5, "",
+    81.0 - 14.0 - pi / 4.0);
+
   /* No exact answer */
   erosion_area_is("CurvePolygon(" DISC ")", -1.0, "join=mitre", -1.0);
   erosion_area_is("CurvePolygon(" DISC ")", -1.0, "join=bevel", -1.0);
