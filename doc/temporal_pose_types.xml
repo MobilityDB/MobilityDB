@@ -228,9 +228,9 @@ SELECT asEWKT(poseFromHexEWKB(
 SELECT posechainFromBinary(asBinary(posechain 'PoseChain(Pose(Point(1 2),0.5))')) =
   posechain 'PoseChain(Pose(Point(1 2),0.5))';
 -- t
-SELECT posechainFromHexEWKB(asHexEWKB( posechain 'SRID=3812;
-  PoseChain(Pose(Point(1 2),0.5))')) = posechain 'SRID=3812;PoseChain(Pose(Point(1 2),
-  0.5))';
+SELECT posechainFromHexEWKB(asHexEWKB( posechain
+  'SRID=3812;PoseChain(Pose(Point(1 2),0.5))')) =
+  posechain 'SRID=3812;PoseChain(Pose(Point(1 2),0.5))';
 -- t
 </programlisting>
 				</listitem>
@@ -317,7 +317,7 @@ SELECT ST_AsEWKT(pose 'GeodPose(Point(1 2), 0.5)'::geography);
 SELECT ST_AsEWKT(pose 'Pose(Point(1 2), 0.5)'::geography);
 -- SRID=4326;POINT(1 2)
 SELECT pose 'SRID=3857;Pose(Point(1 2), 0.5)'::geography;
--- ERROR:  Only lon/lat coordinate systems are supported in geography.
+-- ERROR:  Only lon/lat coordinate systems are supported
 </programlisting>
 				</listitem>
 
@@ -637,8 +637,8 @@ poses(posechain) → pose[]
 </programlisting>
 				<para>A link is returned as it is stored, that is, in the frame the link before it defines. Where that frame sits in the outer frame of the chain is what <varname>pose(posechain,integer)</varname> answers. The function <varname>poseN</varname> returns <varname>NULL</varname> if the chain has fewer links than the number given.</para>
 				<programlisting language="sql" xml:space="preserve">
-SELECT asEWKT(startPose(posechain 'SRID=3812;
-  PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0))'));
+SELECT asEWKT(startPose(posechain
+  'SRID=3812;PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0))'));
 -- SRID=3812;Pose(POINT(0 0),0)
 SELECT asEWKT(endPose(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0))'));
 -- Pose(POINT(1 0),0)
@@ -692,11 +692,12 @@ SELECT asEWKT(tpose(Sequence,5676) 'SRID=5676;
   [Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-03]');
 -- SRID=5676;[Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(1 1),0.5)@2001-01-03]
 SELECT tpose(Sequence) 'Pose(Point(1 1), 0.2)@2001-01-01';
--- ERROR: Temporal type (Instant) does not match column type (Sequence)
+/* ERROR:  Temporal subtype of the tpose value (Instant) does not match column subtype
+   (Sequence) */
 SELECT tpose(PointZ) 'Pose(Point(1 1), 0.2)@2001-01-01';
--- Column has Z dimension but the tpose value does not
+-- ERROR:  Column has Z dimension but the tpose value does not
 SELECT tpose(5676) 'Pose(Point(1 1), 0.2)@2001-01-01';
--- ERROR:  Temporal pose SRID (0) does not match column SRID (5676)
+-- ERROR:  SRID of the tpose value (0) does not match column SRID (5676)
 SELECT asEWKT(tposechain(Sequence,5676) 'SRID=5676;
   [PoseChain(Pose(Point(1 1), 0.2))@2001-01-01,
   PoseChain(Pose(Point(1 1), 0.5))@2001-01-03]');
@@ -975,8 +976,8 @@ SELECT asText(tposeSeqSet(ARRAY[tpose '[Pose(Point(1 1),0.2)@2001-01-01,
    [Pose(POINT(2 2),0.6)@2001-01-03, Pose(POINT(2 2),0.8)@2001-01-04]} */
 SELECT asText(tposeSeqSetGaps(ARRAY[tpose 'Pose(Point(1 1),0.1)@2001-01-01',
   'Pose(Point(1 1),0.3)@2001-01-03', 'Pose(Point(1 1),0.5)@2001-01-05'], '1 day'));
-/* {[Pose(Point(1 1),0.1)@2001-01-01], [Pose(Point(1 1),0.3)@2001-01-03], 
-   [Pose(Point(1 1),0.5)@2001-01-05]} */
+/* Interp=Step;{[Pose(POINT(1 1),0.1)@2001-01-01], [Pose(POINT(1 1),0.3)@2001-01-03],
+   [Pose(POINT(1 1),0.5)@2001-01-05]} */
 </programlisting>
 			</listitem>
 
@@ -1348,7 +1349,7 @@ appendSequence(ttype,{tposeSeq,tposechainSeq}) &#8594; ttype
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(appendInstant(tpose 'Pose(Point(1 1), 0.5)@2001-01-01',
-  'Pose(Point(2 2), 1)@2001-01-02'));
+  tpose 'Pose(Point(2 2), 1)@2001-01-02'));
 -- [Pose(POINT(1 1),0.5)@2001-01-01, Pose(POINT(2 2),1)@2001-01-02]
 SELECT asText(appendSequence(tpose '[Pose(Point(1 1), 0.5)@2001-01-01]',
   '[Pose(Point(2 2), 1)@2001-01-02]'));
@@ -1428,11 +1429,11 @@ atValues(ttype,{poseset,posechainset}) &#8594; ttype
 minusValues(ttype,{poseset,posechainset}) &#8594; ttype
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT atValue(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
-  Pose(Point(2 2), 0.7)@2001-01-03]', 'Pose(Point(2 2), 0.5)');
+SELECT asText(atValue(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
+  Pose(Point(2 2), 0.7)@2001-01-03]', 'Pose(Point(2 2), 0.5)'));
 -- {[Pose(POINT(2 2),0.5)@2001-01-02]}
-SELECT minusValue(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
-  Pose(Point(2 2), 0.7)@2001-01-03]', 'Pose(Point(2 2), 0.5)');
+SELECT asText(minusValue(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
+  Pose(Point(2 2), 0.7)@2001-01-03]', 'Pose(Point(2 2), 0.5)'));
 /* {[Pose(Point(2 2),0.3)@2001-01-01, Pose(Point(2 2),0.5)@2001-01-02),
    (Pose(Point(2 2),0.5)@2001-01-02, Pose(Point(2 2),0.7)@2001-01-03]} */
 </programlisting>
@@ -1449,8 +1450,8 @@ minusGeometry(tpose,geometry) → tpose
 				<programlisting language="sql" xml:space="preserve">
 SELECT atGeometry(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
   Pose(Point(2 2), 0.7)@2001-01-03]', 'Polygon((40 40,40 50,50 50,50 40,40 40))');
-SELECT minusGeometry(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
-  Pose(Point(2 2), 0.7)@2001-01-03]', 'Polygon((40 40,40 50,50 50,50 40,40 40))');
+SELECT asText(minusGeometry(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
+  Pose(Point(2 2), 0.7)@2001-01-03]', 'Polygon((40 40,40 50,50 50,50 40,40 40))'));
 -- {[Pose(POINT(2 2),0.3)@2001-01-01, Pose(POINT(2 2),0.7)@2001-01-03]}
 </programlisting>
 			</listitem>
@@ -1530,7 +1531,7 @@ setSRID(ttype,integer) &#8594; ttype
 <para>The SRID is set as <link linkend="geo_srid"><varname>setSRID</varname></link> sets it on a geometry, an SRID beyond the reserved range being folded into it, and the values and the bounding box take that one SRID. The invalid SRID is refused, and so is the unknown SRID 0, which a negative SRID is read as.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT SRID(tpose 'SRID=5676;
-  [Pose(Point(0 0),1)@2001-01-01, Pose(Point(1 1),2)@2001-01-02)'));
+  [Pose(Point(0 0),1)@2001-01-01, Pose(Point(1 1),2)@2001-01-02)');
 -- 5676
 SELECT asEWKT(setSRID(tpose '[Pose(Point(0 0),1)@2001-01-01,
   Pose(Point(1 1),2)@2001-01-02)', 5676));
@@ -1558,7 +1559,7 @@ WITH test(tpose, pipeline) AS (
   SELECT tpose 'SRID=4326;{Pose(Point(4.3525 50.846667),1)@2001-01-01,
     Pose(Point(-0.1275 51.507222),2)@2001-01-02}',
     text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
-SELECT asEWKT(transformPipeline(transformPipeline(tpose, pipeline, 4326), pipeline, 4326,
+SELECT asEWKT(transformPipeline(transformPipeline(tpose, pipeline, 32631), pipeline, 4326,
   false), 6) FROM test;
 /* SRID=4326;{Pose(POINT(4.3525 50.846667),1)@2001-01-01, 
    Pose(POINT(-0.1275 51.507222),2)@2001-01-02} */
@@ -1879,10 +1880,10 @@ tpose {?=, ?&lt;&gt;, %=, %&lt;&gt;} tpose → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
-  Pose(Point(1 1), 0.4)@2001-01-04)' ?= Pose(Point(1 1), 0.3);
+  Pose(Point(1 1), 0.4)@2001-01-04)' ?= pose 'Pose(Point(1 1), 0.3)';
 -- true
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
-  Pose(Point(1 1), 0.2)@2001-01-04)' &amp;= Pose(Point(1 1), 0.2);
+  Pose(Point(1 1), 0.2)@2001-01-04)' %= pose 'Pose(Point(1 1), 0.2)';
 -- true
 </programlisting>
 			</listitem>
@@ -2246,7 +2247,7 @@ SELECT pitch(pose 'Pose(Point(1 1), 0.5)');
 SELECT roll(pose 'Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865475)');
 -- 0
 SELECT yaw(pose 'Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865475)');
--- 1.5707963267948966
+-- 1.5707963267948963
 </programlisting>
 					<programlisting language="sql" xml:space="preserve">
 SELECT asText(yaw(tpose '[Pose(Point(0 0), 0.0)@2001-01-01,
@@ -2441,55 +2442,23 @@ tposeFromGeoPose(text) → tpose
 </programlisting>
 					<para>The conformance class follows from the value. A single instant is a Basic document carrying its <varname>validTime</varname>; a sequence or sequence set is a Composite Sequence Series, of the Regular class when the instants are equally spaced by a whole number of milliseconds and of the Irregular class otherwise. The <varname>conformance</varname> argument chooses the orientation encoding of a Basic document, as it does for a <varname>pose</varname>, and has no effect on a Series, whose inner frames carry a quaternion and offer no such choice. A Series states its outer frame once, as the local tangent plane East-North-Up frame at the position of the first pose, and gives each pose as an inner frame holding its translation from that tangent point, in metres, and its rotation relative to that frame's basis. Times are <varname>GeoPose_Instant</varname> values, that is Unix time in integer milliseconds, which is what the standard requires of every time position it defines. Sub-millisecond sampling is therefore not carried; the MF-JSON encoding, which the standard behind it types as a datetime string, does carry it. The transition model reports the interpolation. Linear interpolation is the standard's <varname>interpolate</varname> model and step and discrete interpolation are its <varname>none</varname> model; since those two identifiers cannot tell step from discrete apart, the model's <varname>parameters</varname> name the interpolation with the same words the MF-JSON encoding uses.</para>
 					<programlisting language="sql" xml:space="preserve">
-SELECT asGeoPose(tpose '[Pose(Point(0 0 0), 0.5, 0.5, 0.5, 0.5)@2026-01-01,
-  Pose(Point(0 0 100), 0.5, 0.5, 0.5, 0.5)@2026-01-02,
-  Pose(Point(0 0 300), 0.5, 0.5, 0.5, 0.5)@2026-01-05]', 0, 6);
--- {
---  "header": {
---   "poseCount": 3,
---   "startInstant": 1767254400000,
---   "stopInstant": 1767600000000,
---   "transitionModel": {
---    "authority": "/geopose/1.0",
---    "id": "interpolate",
---    "parameters": "interpolation=Linear"
---   }
---  },
---  "outerFrame": {
---   "authority": "/geopose/1.0",
---   "id": "LTP-ENU",
---   "parameters": "longitude=0&amp;latitude=0&amp;height=0&amp;crs=EPSG:4979"
---  },
---  "innerFrameAndTimeSeries": [
---   {
---    "frame": {
---     "authority": "/geopose/1.0",
---     "id": "RotateTranslate",
---     "parameters": "translation=[0, 0, 0]&amp;rotation=[0.5, 0.5, 0.5, 0.5]"
---    },
---    "validTime": 1767254400000
---   },
---   {
---    "frame": {
---     "authority": "/geopose/1.0",
---     "id": "RotateTranslate",
---     "parameters": "translation=[0, 0, 100]&amp;rotation=[0.5, 0.5, 0.5, 0.5]"
---    },
---    "validTime": 1767340800000
---   },
---   {
---    "frame": {
---     "authority": "/geopose/1.0",
---     "id": "RotateTranslate",
---     "parameters": "translation=[0, 0, 300]&amp;rotation=[0.5, 0.5, 0.5, 0.5]"
---    },
---    "validTime": 1767600000000
---   }
---  ],
---  "trailer": {
---   "poseCount": 3
---  }
--- }
+SELECT asGeoPose(tpose '[Geodpose(Point(0 0 0), 0.5, 0.5, 0.5, 0.5)@2026-01-01,
+  Geodpose(Point(0 0 100), 0.5, 0.5, 0.5, 0.5)@2026-01-02,
+  Geodpose(Point(0 0 300), 0.5, 0.5, 0.5, 0.5)@2026-01-05]', 0, 6);
+/* {"header":{"poseCount":3,"startInstant":1767225600000,
+   "stopInstant":1767571200000,"transitionModel":{"authority":"/geopose/1.0",
+   "id":"interpolate","parameters":"interpolation=Linear"}},
+   "outerFrame":{"authority":"/geopose/1.0","id":"LTP-ENU",
+   "parameters":"longitude=0&amp;latitude=0&amp;height=0&amp;crs=EPSG:4979"},
+   "innerFrameAndTimeSeries":[{"frame":{"authority":"/geopose/1.0",
+   "id":"RotateTranslate","parameters":"translation=[0, 0, 0]&amp;
+   rotation=[0.5, 0.5, 0.5, 0.5]"},"validTime":1767225600000},
+   {"frame":{"authority":"/geopose/1.0","id":"RotateTranslate",
+   "parameters":"translation=[0, 0, 100]&amp;rotation=[0.5, 0.5, 0.5, 0.5]"},
+   "validTime":1767312000000},{"frame":{"authority":"/geopose/1.0",
+   "id":"RotateTranslate","parameters":"translation=[0, 0, 300]&amp;
+   rotation=[0.5, 0.5, 0.5, 0.5]"},"validTime":1767571200000}],
+   "trailer":{"poseCount":3}} */
 </programlisting>
 					<para>A Series has neither gaps nor open bounds, so a sequence set is flattened into a single closed sequence and the bounds inclusion of a sequence is not preserved. Reading also accepts the <varname>TemporalGeoPose</varname> envelope that earlier releases wrote, an array of Basic-class objects each with an added <varname>validTime</varname>, so that data already stored in that form still loads.</para>
 					<para>That envelope's shape is</para>
@@ -2506,17 +2475,15 @@ SELECT asGeoPose(tpose '[Pose(Point(0 0 0), 0.5, 0.5, 0.5, 0.5)@2026-01-01,
 }
 </programlisting>
 					<programlisting language="sql" xml:space="preserve">
-SELECT asGeoPose(tpose '[Pose(Point(8 47), 0)@2026-01-01,
-  Pose(Point(9 48), 0.5)@2026-01-02]', 1, 4);
-/* {"type":"TemporalGeoPose","version":"1.0","conformance":"Basic-YPR",
-   "interpolation":"Linear","lower_inc":true,"upper_inc":true,
-   "instants":[
-   {"position":{"lat":47,"lon":8,"h":0},
-   "angles":{"yaw":0,"pitch":0,"roll":0},
-   "validTime":"2026-01-01"},
-   {"position":{"lat":48,"lon":9,"h":0},
-   "angles":{"yaw":28.65,"pitch":0,"roll":0},
-   "validTime":"2026-01-02"}]} */
+SELECT asText(tposeFromGeoPose('{"type":"TemporalGeoPose","version":"1.0",
+  "conformance":"Basic-YPR","interpolation":"Linear","lower_inc":true,"upper_inc":true,
+  "instants":[
+    {"position":{"lat":47,"lon":8,"h":0},"angles":{"yaw":0,"pitch":0,"roll":0},
+     "validTime":"2026-01-01"},
+    {"position":{"lat":48,"lon":9,"h":0},"angles":{"yaw":28.65,"pitch":0,"roll":0},
+     "validTime":"2026-01-02"}]}'), 4);
+/* [GeodPose(POINT Z (8 47 0),1,0,0,0)@2026-01-01,
+   GeodPose(POINT Z (9 48 0),0.9689,0,0,0.2474)@2026-01-02] */
 </programlisting>
 				</listitem>
 
@@ -2531,10 +2498,11 @@ asGeoPoseStream(tpose,maxdecimaldigits integer=15) → text
 SELECT asGeoPoseStream(tpose 'Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01', 6);
 /* {"header":{"transitionModel":{"authority":"/geopose/1.0","id":"none",
    "parameters":"interpolation=None"},"outerFrame":{"authority":"/geopose/1.0",
-   "id":"LTP-ENU","parameters":"longitude=0&amp;latitude=0&amp;height=0&amp;crs=EPSG:4979"}},
+   "id":"LTP-ENU","parameters":"longitude=0&amp;latitude=0&amp;height=0&amp;
+   crs=EPSG:4979"}},
    "streamElements":[{"streamElement":{"frame":{"authority":"/geopose/1.0",
-   "id":"RotateTranslate","parameters":"translation=[0, 0, 0]&amp;rotation=[1, 0, 0, 0]"},
-   "validTime":1767254400000}}]} */
+   "id":"RotateTranslate","parameters":"translation=[0, 0, 0]&amp;
+   rotation=[1, 0, 0, 0]"},"validTime":1767225600000}}]} */
 </programlisting>
 				</listitem>
 
@@ -2558,7 +2526,7 @@ SELECT asGeoPoseStreamElement(tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01
   tpose 'Geodpose(Point(0 0 0), 0.707107, 0, 0, 0.707107)@2026-01-02', 6);
 /* {"streamElement":{"frame":{"authority":"/geopose/1.0","id":"RotateTranslate",
    "parameters":"translation=[0, 0, 0]&amp;rotation=[0.707107, 0, 0, 0.707107]"},
-   "validTime":1767340800000}} */
+   "validTime":1767312000000}} */
 </programlisting>
 				</listitem>
 			</itemizedlist>
@@ -2587,7 +2555,7 @@ SELECT asGeoPose(tposechain 'SRID=4326;
    "id":"/Extrinsic/LTP-ENU","parameters":"longitude=-122.3&amp;latitude=47.7&amp;
    height=11&amp;crs=EPSG:4979"},"frameChain":[{"authority":"/geopose/1.0",
    "id":"/Intrinsic/Translate-Rotate","parameters":"translation=[0, 0, 0]&amp;
-   rotation=[1, 0, -1.38778e-17, 0]"},{"authority":"/geopose/1.0",
+   rotation=[1, 0, 0, 0]"},{"authority":"/geopose/1.0",
    "id":"/Intrinsic/Translate-Rotate","parameters":"translation=[2, 0, 0]&amp;
    rotation=[1, 0, 0, 0]"}]} */
 </programlisting>
@@ -2611,11 +2579,11 @@ SELECT asGeoPose(ARRAY[tposechain 'SRID=4326;
    "id":"/Extrinsic/LTP-ENU","parameters":"longitude=-122.3&amp;latitude=47.7&amp;
    height=11&amp;crs=EPSG:4979"},{"authority":"/geopose/1.0",
    "id":"/Intrinsic/Translate-Rotate","parameters":"translation=[0, 0, 0]&amp;
-   rotation=[1, 0, -1.38778e-17, 0]"},{"authority":"/geopose/1.0",
+   rotation=[1, 0, 0, 0]"},{"authority":"/geopose/1.0",
    "id":"/Intrinsic/Translate-Rotate","parameters":"translation=[2, 0, 0]&amp;
    rotation=[1, 0, 0, 0]"},{"authority":"/geopose/1.0",
    "id":"/Intrinsic/Translate-Rotate","parameters":"translation=[0, 0, 0]&amp;
-   rotation=[1, 0, -1.38778e-17, 0]"},{"authority":"/geopose/1.0",
+   rotation=[1, 0, 0, 0]"},{"authority":"/geopose/1.0",
    "id":"/Intrinsic/Translate-Rotate","parameters":"translation=[0, 3, 0]&amp;
    rotation=[1, 0, 0, 0]"}],"transformList":[{"link":[0,1]},{"link":[1,2]},
    {"link":[0,3]},{"link":[3,4]}]} */

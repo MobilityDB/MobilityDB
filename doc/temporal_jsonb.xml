@@ -31,7 +31,7 @@ SELECT jsonbset '{"{\"unit\": \"km\", \"speed\": 10}",
 -- {10, 20}
 SELECT tjsonb '[{"unit": "km", "speed": 10}@2001-01-01,
   {"unit": "km", "speed": 20}@2001-01-02]' -> text 'speed';
--- {["10"@2001-01-01, "20"@2001-01-02]}
+-- ["10"@2001-01-01, "20"@2001-01-02]
 </programlisting>
 		which are obtained by applying the PostgreSQL operator <varname>-></varname> at every element of the JSONB set and to every instant of the temporal JSONB value.
 		</para>
@@ -598,13 +598,13 @@ jsonbsetInsert(jsonbset,path text[],val jsonb,after boolean=false) → jsonbset
 				<programlisting language="sql" xml:space="preserve">
 SELECT jsonbsetInsert(set(ARRAY[jsonb '{"speed":10}', '{"speed":20}']), ARRAY['units'],
   '"km/h"'::jsonb);
--- {"{\"speed\": 10}", "{\"speed\": 20}"}
+-- {"{\"speed\": 10, \"units\": \"km/h\"}", "{\"speed\": 20, \"units\": \"km/h\"}"}
 SELECT jsonbsetInsert(set(ARRAY[jsonb '{"speed":10}', '{"speed":20}']), ARRAY['units'],
   '"km/h"'::jsonb, false);
--- {"{\"speed\": 10}", "{\"speed\": 20}"}
+-- {"{\"speed\": 10, \"units\": \"km/h\"}", "{\"speed\": 20, \"units\": \"km/h\"}"}
 SELECT jsonbsetInsert(set(ARRAY[jsonb '{"speed": 10, "units": "km/h"}',
   '{"speed": 20, "units": "km/h"}']), ARRAY['units'], '"mi/h"'::jsonb);
--- {"{\"speed\": 10, \"units\": \"mi/h\"}", "{\"speed\": 20, \"units\": \"mi/h\"}"}
+-- ERROR:  cannot replace existing key
 </programlisting>
 			</listitem>
 
@@ -1220,11 +1220,11 @@ tjsonbExtractPathText(tjsonb,path text[],null_handle text='use_json_null') → t
 				<programlisting language="sql" xml:space="preserve">
 SELECT ttext '[{"speed": {"unit": "km", "value": 10}}@2001-01-01,
   {"speed": {"unit": "km", "value": 20}}@2001-01-02]' #> ARRAY[text 'speed', 'value'];
--- {["10"@2001-01-01, "20"@2001-01-02]}
+-- ["10"@2001-01-01, "20"@2001-01-02]
 SELECT tjsonb '[{"position":"Point(1 1)", "PoIs":["Grand Place", "La Bourse"]}@2001-01-01,
   {"position":"Point(2 2)",
   "PoIs":["Palais Royal", "Manneken Pis"]}@2001-01-03]' #>> ARRAY[text 'PoIs', '1'];
--- {["La Bourse"@2001-01-01, "Manneken Pis"@2001-01-03]}
+-- ["La Bourse"@2001-01-01, "Manneken Pis"@2001-01-03]
 </programlisting>
 			</listitem>
 
@@ -1241,7 +1241,7 @@ tjsonbArrayElementText(tjsonb,integer,null_handle text='use_json_null') → ttex
 				<programlisting language="sql" xml:space="preserve">
 SELECT tjsonArrayElement(ttext '[["Grand Place", "La Bourse"]@2001-01-01,
   ["Palais Royal", "Manneken Pis"]@2001-01-02]', 0);
--- {["\"Grand Place\""@2001-01-01, "\"Palais Royal\""@2001-01-02]}
+-- ["\"Grand Place\""@2001-01-01, "\"Palais Royal\""@2001-01-02]
 SELECT tjsonbArrayElement(tjsonb '[["Grand Place", "La Bourse"]@2001-01-01,
   ["Palais Royal", "Manneken Pis"]@2001-01-02]', 1);
 -- ["\"La Bourse\""@2001-01-01, "\"Manneken Pis\""@2001-01-02]
@@ -1423,18 +1423,18 @@ tjsonbSetLax(tjsonb,path text[],val jsonb,create_missing boolean=true,
 				<programlisting language="sql" xml:space="preserve">
 SELECT tjsonbSet(tjsonb '[{"speed":10}@2001-01-01, {"speed":20}@2001-01-02]',
   ARRAY['units'], '"km/h"'::jsonb);
-/* {["{\"speed\": 10, \"units\": \"km/h\"}"@2001-01-01, "{\"speed\": 20, \"units\":
-   \"km/h\"}"@2001-01-02]} */
+/* ["{\"speed\": 10, \"units\": \"km/h\"}"@2001-01-01,
+   "{\"speed\": 20, \"units\": \"km/h\"}"@2001-01-02] */
 SELECT tjsonbSet(tjsonb '[{"speed":10}@2001-01-01, {"speed":20}@2001-01-02]',
   ARRAY['units'], '"km/h"'::jsonb, false);
--- {["{\"speed\": 10}"@2001-01-01, "{\"speed\": 20}"@2001-01-02]}
+-- ["{\"speed\": 10}"@2001-01-01, "{\"speed\": 20}"@2001-01-02]
 SELECT tjsonbSet(tjsonb '[{"speed": 10, "units": "km/h"}@2001-01-01,
   {"speed": 20, "units": "km/h"}@2001-01-02]', ARRAY['units'], '"mi/h"'::jsonb);
-/* {["{\"speed\": 10, \"units\": \"mi/h\"}"@2001-01-01, "{\"speed\": 20, \"units\":
-   \"mi/h\"}"@2001-01-02]} */
+/* ["{\"speed\": 10, \"units\": \"mi/h\"}"@2001-01-01,
+   "{\"speed\": 20, \"units\": \"mi/h\"}"@2001-01-02] */
 SELECT tjsonbSetLax(tjsonb '[{"speed": 10, "units": "km/h"}@2001-01-01,
   {"speed": 20}@2001-01-02]', ARRAY['units'], NULL, true, 'delete_key');
--- {["{\"speed\": 10}"@2001-01-01, "{\"speed\": 20}"@2001-01-02]}
+-- ["{\"speed\": 10}"@2001-01-01, "{\"speed\": 20}"@2001-01-02]
 </programlisting>
 			</listitem>
 
@@ -1448,14 +1448,15 @@ tjsonbInsert(tjsonb,path text[],val jsonb,after boolean=false) → tjsonb
 				<programlisting language="sql" xml:space="preserve">
 SELECT tjsonbInsert(tjsonb '[{"speed":10}@2001-01-01, {"speed":20}@2001-01-02]',
   ARRAY['units'], '"km/h"'::jsonb);
--- {["{\"speed\": 10}"@2001-01-01, "{\"speed\": 20}"@2001-01-02]}
+/* ["{\"speed\": 10, \"units\": \"km/h\"}"@2001-01-01,
+   "{\"speed\": 20, \"units\": \"km/h\"}"@2001-01-02] */
 SELECT tjsonbInsert(tjsonb '[{"speed":10}@2001-01-01, {"speed":20}@2001-01-02]',
   ARRAY['units'], '"km/h"'::jsonb, false);
--- {["{\"speed\": 10}"@2001-01-01, "{\"speed\": 20}"@2001-01-02]}
+/* ["{\"speed\": 10, \"units\": \"km/h\"}"@2001-01-01,
+   "{\"speed\": 20, \"units\": \"km/h\"}"@2001-01-02] */
 SELECT tjsonbInsert(tjsonb '[{"speed": 10, "units": "km/h"}@2001-01-01,
   {"speed": 20, "units": "km/h"}@2001-01-02]', ARRAY['units'], '"mi/h"'::jsonb);
-/* {["{\"speed\": 10, \"units\": \"mi/h\"}"@2001-01-01, "{\"speed\": 20, \"units\":
-   \"mi/h\"}"@2001-01-02]} */
+-- ERROR:  cannot replace existing key
 </programlisting>
 			</listitem>
 
@@ -1577,7 +1578,7 @@ SELECT tjsonbPathQueryArrayTz(tjsonb '[{"cameraId":25,
   {"cameraId":35, "inspections":["2001-01-04", "2001-01-07", "2001-01-10"]}@2001-01-02]',
   '$.inspections ? (@.timestamp_tz() &gt;= $min.timestamp_tz() &amp;&amp;
    @.timestamp_tz() &lt;= $max.timestamp_tz())', '{"min":"2001-01-05", "max":"2001-01-09"}');
--- {["[\"2001-01-06\", \"2001-01-09\"]"@2001-01-01, "[\"2001-01-07\"]"@2001-01-02]}
+-- ["[\"2001-01-06\", \"2001-01-09\"]"@2001-01-01, "[\"2001-01-07\"]"@2001-01-02]
 </programlisting>
 			</listitem>
 
@@ -1600,7 +1601,7 @@ SELECT tjsonbPathQueryArrayTz(tjsonb
    {"cameraId":35, "inspections":["2001-01-04", "2001-01-07", "2001-01-10"]}@2001-01-02]',
   '$.inspections ? (@.datetime() &gt;= $min.datetime() &amp;&amp; @.datetime() &lt;= $max.datetime())',
   '{"min":"2001-01-05", "max":"2001-01-09"}');
--- {["[\"2001-01-06\", \"2001-01-09\"]"@2001-01-01, "[\"2001-01-07\"]"@2001-01-02]}
+-- ["[\"2001-01-06\", \"2001-01-09\"]"@2001-01-01, "[\"2001-01-07\"]"@2001-01-02]
 </programlisting>
 			</listitem>
 

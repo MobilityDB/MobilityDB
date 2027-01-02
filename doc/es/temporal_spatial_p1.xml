@@ -201,7 +201,7 @@ SELECT ST_AsText(round(convexHull(geometry 'Multipoint(0 0,10 0,10 10,0 10,5 5)'
 SELECT ST_AsText(round(convexHull(geometry 'Polygon((0 0,10 0,10 10,5 5,0 10,0 0))'), 6));
 -- POLYGON((0 0,0 10,10 10,10 0,0 0))
 SELECT ST_AsText(round(convexHull(geometry 'Circularstring(5 0,0 5,-5 0)'), 6));
--- CURVEPOLYGON(COMPOUNDCURVE((5 0,-5 0),CIRCULARSTRING(-5 0,0 5,5 0)))
+-- CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-5 0,0 5,5 0),(5 0,-5 0)))
 </programlisting>
 			</listitem>
 
@@ -236,10 +236,10 @@ SELECT ST_AsText(round(buffer(geometry 'Point(0 0)', 1), 6));
 -- CURVEPOLYGON(CIRCULARSTRING(-1 0,1 0,-1 0))
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', -1,
   'join=mitre'), 6));
--- CURVEPOLYGON(COMPOUNDCURVE((1 1,9 1),(9 1,9 9),(9 9,1 9),(1 9,1 1)))
+-- CURVEPOLYGON(COMPOUNDCURVE((1 1,9 1,9 9,1 9,1 1)))
 SELECT ST_AsText(round(buffer(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,
   0 0))', 1), 6));
--- CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-1 0,2 3,5 0),CIRCULARSTRING(5 0,2 -3,-1 0)))
+-- CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-1 0,2 -3,5 0),CIRCULARSTRING(5 0,2 3,-1 0)))
 </programlisting>
 			</listitem>
 
@@ -664,17 +664,17 @@ SELECT array_length(clusterWithin(ARRAY[geometry 'Point(0 0)', geometry 'Point(1
 				<programlisting role="syntax" xml:space="preserve">
 intersection(geometry,geometry) → geometry
 </programlisting>
-				<para>Las cuatro operaciones booleanas de esta sección responden sobre los (multi)polígonos que llevan los tipos temporales cuyos valores son regiones, y cada una toma el nombre de la función de PostGIS para la que responde sin el prefijo <varname>ST_</varname>, de modo que una consulta alcanza este motor quitando el prefijo y PostGIS conservándolo. Son planas y bidimensionales: se rechazan una geografía, una dimensión Z y una geometría que no sea un (multi)polígono. Un resultado vacío se responde como <varname>NULL</varname>.</para>
+				<para>Las cuatro operaciones booleanas de esta sección responden sobre los (multi)polígonos que llevan los tipos temporales cuyos valores son regiones, y cada una toma el nombre de la función de PostGIS para la que responde sin el prefijo <varname>ST_</varname>, de modo que una consulta alcanza este motor quitando el prefijo y PostGIS conservándolo. Son planas y bidimensionales: se rechazan una geografía, una dimensión Z y una geometría que no sea un (multi)polígono. Un resultado sin ningún punto es una geometría vacía, como en PostGIS.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(intersection(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((3 3,3 7,7 7,7 3,3 3))'));
--- POLYGON((5 3,3 3,3 5,5 5,5 3))
+-- POLYGON((5 3,5 5,3 5,3 3,5 3))
 SELECT ST_AsText(intersection(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'MultiPolygon(((2 2,2 4,3 4,3 2,2 2)),((4 2,4 4,6 4,6 2,4 2)))'));
--- MULTIPOLYGON(((3 2,2 2,2 4,3 4,3 2)),((5 2,4 2,4 4,5 4,5 2)))
-SELECT intersection(geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))',
-  geometry 'Polygon((10 10,10 11,11 11,11 10,10 10))') IS NULL;
--- true
+-- MULTIPOLYGON(((5 2,5 4,4 4,4 2,5 2)),((2 2,3 2,3 4,2 4,2 2)))
+SELECT ST_AsText(intersection(geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))',
+  geometry 'Polygon((10 10,10 11,11 11,11 10,10 10))'));
+-- POLYGON EMPTY
 </programlisting>
 			</listitem>
 
@@ -690,7 +690,7 @@ geoUnion(geography[]) → geography
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(geoUnion(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((3 3,3 7,7 7,7 3,3 3))'));
--- POLYGON((5 1,1 1,1 5,3 5,3 7,7 7,7 3,5 3,5 1))
+-- POLYGON((5 3,7 3,7 7,3 7,3 5,1 5,1 1,5 1,5 3))
 SELECT ST_AsText(geoUnion(ARRAY[geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))',
   'Polygon((1 1,3 1,3 3,1 3,1 1))', 'Polygon((5 5,6 5,6 6,5 6,5 5))']));
 -- MULTIPOLYGON(((5 5,6 5,6 6,5 6,5 5)),((0 0,2 0,2 1,3 1,3 3,1 3,1 2,0 2,0 0)))
@@ -725,10 +725,10 @@ difference(geometry,geometry) → geometry
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((3 3,3 7,7 7,7 3,3 3))'));
--- POLYGON((5 1,1 1,1 5,3 5,3 3,5 3,5 1))
+-- POLYGON((1 1,5 1,5 3,3 3,3 5,1 5,1 1))
 SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((2 2,2 4,4 4,4 2,2 2))'));
--- POLYGON((5 1,1 1,1 5,5 5,5 1),(2 4,2 2,4 2,4 4,2 4))
+-- POLYGON((1 1,5 1,5 5,1 5,1 1),(4 2,2 2,2 4,4 4,4 2))
 </programlisting>
 			</listitem>
 
@@ -738,14 +738,14 @@ SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
 				<programlisting role="syntax" xml:space="preserve">
 symDifference(geometry,geometry) → geometry
 </programlisting>
-				<para>Es la unión de las dos geometrías menos la región que comparten, por lo que una geometría contra sí misma se responde como <varname>NULL</varname>.</para>
+				<para>Es la unión de las dos geometrías menos la región que comparten, por lo que la de una geometría consigo misma es una geometría vacía.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(symDifference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((3 3,3 7,7 7,7 3,3 3))'));
--- MULTIPOLYGON(((7 3,5 3,5 5,3 5,3 7,7 7,7 3)),((5 1,1 1,1 5,3 5,3 3,5 3,5 1)))
-SELECT symDifference(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
-  geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))') IS NULL;
--- true
+-- MULTIPOLYGON(((5 3,7 3,7 7,3 7,3 5,5 5,5 3)),((1 1,5 1,5 3,3 3,3 5,1 5,1 1)))
+SELECT ST_AsText(symDifference(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
+  geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))'));
+-- POLYGON EMPTY
 </programlisting>
 			</listitem>
 		</itemizedlist>
@@ -858,8 +858,8 @@ SELECT asEWKT(tgeompoint 'SRID=4326;[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-
 -- SRID=4326;[POINT Z (0 0 0)@2001-01-01, POINT Z (1 1 1)@2001-01-02)
 SELECT asEWKT(ARRAY[tgeometry 'SRID=4326;[Point(0 0)@2001-01-01, 
   Linestring(1 1,2 1)@2001-01-02]', 'Polygon((1 1,2 2,3 1,1 1))@2001-01-01']);
--- {"SRID=4326;[POINT(0 0)@2001-01-01, LINESTRING(1 1,2 1)@2001-01-02]",
-    "POLYGON((1 1,2 2,3 1,1 1))@2001-01-01"}
+/* {"SRID=4326;[POINT(0 0)@2001-01-01, LINESTRING(1 1,2 1)@2001-01-02]",
+   "POLYGON((1 1,2 2,3 1,1 1))@2001-01-01"} */
 SELECT asEWKT(ARRAY[geometry 'SRID=5676;Point(0 0)', 'SRID=5676;Point(1 1)']);
 -- {"SRID=5676;POINT(0 0)","SRID=5676;POINT(1 1)"}
 </programlisting>
@@ -1057,7 +1057,7 @@ SELECT ST_AsText((tgeompoint 'Point(0 0)@2001-01-01')::geometry);
 -- POINT M (0 0 978307200)
 SELECT ST_AsText((tgeompoint '{Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
   Point(1 1)@2001-01-03}')::geometry);
--- MULTIPOINT M (0 0 978307200,1 1 978393600,1 1 978480000)"
+-- MULTIPOINT M ((0 0 978307200),(1 1 978393600),(1 1 978480000))
 SELECT ST_AsText((tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02)')::geometry);
 -- LINESTRING M (0 0 978307200,1 1 978393600)
 SELECT ST_AsText((tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02),
@@ -1067,8 +1067,8 @@ SELECT ST_AsText((tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02),
    (1 1 978652800,0 0 978739200)) */
 SELECT ST_AsText((tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02),
   [Point(1 1)@2001-01-03], [Point(1 1)@2001-01-05, Point(0 0)@2001-01-06)}')::geometry);
-/* GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 978393600),
-   POINT M (1 1 978480000),LINESTRING M (1 1 978652800,0 0 978739200)) */
+/* GEOMETRYCOLLECTION M (POINT M (1 1 978480000),
+   MULTILINESTRING M ((0 0 978307200,1 1 978393600),(1 1 978652800,0 0 978739200))) */
 SELECT ST_AsText(geometry(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
   Point(2 0)@2001-01-03]', true));
 -- MULTILINESTRING M ((0 0 978307200,1 1 978393600),(1 1 978393600,2 0 978480000))
@@ -1163,10 +1163,10 @@ SELECT ST_AsText(trajectory(tgeompoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-
 -- LINESTRING(0 0,0 1)
 SELECT ST_AsText(trajectory(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02),
   [Point(0 1)@2001-01-03, Point(0 0)@2001-01-04)}'));
--- LINESTRING(0 0,0 1)
+-- MULTILINESTRING((0 0,0 1),(0 1,0 0))
 SELECT ST_AsText(trajectory(tgeompoint 'Interp=Step;{[Point(0 0)@2001-01-01,
   Point(0 1)@2001-01-02], [Point(0 1)@2001-01-03, Point(1 1)@2001-01-04]}'));
--- MULTIPOINT((0 0),(1 1),(0 1))
+-- MULTIPOINT((0 0),(0 1),(1 1))
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(traversedArea(tgeometry '[Point(1 1)@2001-01-01,
@@ -1242,7 +1242,7 @@ SELECT getY(tgeogpoint 'Interp=Step;
 -- Interp=Step;[2@2001-01-01, 5@2001-01-02, 8@2001-01-03]
 SELECT getZ(tgeompoint '{Point(1 2)@2001-01-01, Point(3 4)@2001-01-02,
   Point(5 6)@2001-01-03}');
--- The temporal point must have Z dimension
+-- ERROR:  The tgeompoint must have Z dimension
 SELECT getZ(tgeogpoint 'Interp=Step;
   [Point(1 2 3)@2001-01-01, Point(4 5 6)@2001-01-02, Point(7 8 9)@2001-01-03]');
 -- Interp=Step;[3@2001-01-01, 6@2001-01-02, 9@2001-01-03]
@@ -1280,10 +1280,10 @@ length({geography,tgeogpoint},spheroid boolean=true) → float
 				<para>La función <varname>length</varname> devuelve la longitud de una geometría o de una geografía, la de una geografía en metros sobre el esferoide, como la función <varname>ST_Length</varname> de PostGIS. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT length(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02]');
--- 1.73205080756888
+-- 1.7320508075688772
 SELECT length(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02,
   Point(0 0 0)@2001-01-03]');
--- 3.46410161513775
+-- 3.4641016151377544
 SELECT length(tgeompoint 'Interp=Step;
   [Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02, Point(0 0 0)@2001-01-03]');
 -- 0
@@ -1310,10 +1310,9 @@ SELECT round(cumulativeLength(tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@20
   Point(1 0)@2001-01-03], [Point(1 0)@2001-01-04, Point(0 0)@2001-01-05]}'), 6);
 /* {[0@2001-01-01, 1.414214@2001-01-02, 2.414214@2001-01-03], [2.414214@2001-01-04,
    3.414214@2001-01-05]} */
-  [2.414214@2001-01-04, 3.414214@2001-01-05]}
 SELECT cumulativeLength(tgeompoint 'Interp=Step;
   [Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02, Point(0 0 0)@2001-01-03]');
--- Interp=Step;[0@2001-01-01, 0@2001-01-03]
+-- [0@2001-01-01, 0@2001-01-03]
 SELECT round(cumulativeLength(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]',
   false), 3);
 -- [0@2001-01-01, 111195.08@2001-01-02]
@@ -1526,16 +1525,16 @@ SELECT asText(makeSimple(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-
    "[POINT(1 1)@2001-01-02, POINT(0 0)@2001-01-03]"} */
 SELECT asText(makeSimple(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02,
   Point(2 0 2)@2001-01-03, Point(0 0 0)@2001-01-04]'));
-/* {"[POINT Z (0 0 0)@2001-01-01, POINT Z (1 1 1)@2001-01-02, POINT Z (2 0 2)@2001-01-03,
-   POINT Z (0 0 0)@2001-01-04]"} */
+/* {"[POINT Z (0 0 0)@2001-01-01, POINT Z (1 1 1)@2001-01-02, POINT Z (2 0 2)@2001-01-03)",
+   "[POINT Z (2 0 2)@2001-01-03, POINT Z (0 0 0)@2001-01-04]"} */
 SELECT asText(makeSimple(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
   Point(0 1)@2001-01-03, Point(1 0)@2001-01-04]'));
 /* {"[POINT(0 0)@2001-01-01, POINT(1 1)@2001-01-02, POINT(0 1)@2001-01-03)",
    "[POINT(0 1)@2001-01-03, POINT(1 0)@2001-01-04]"} */
 SELECT asText(makeSimple(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02],
   [Point(1 1 1)@2001-01-03, Point(0 0 0)@2001-01-04]}'));
-/* {"{[POINT Z (0 0 0)@2001-01-01, POINT Z (1 1 1)@2001-01-02],
-   [POINT Z (1 1 1)@2001-01-03, POINT Z (0 0 0)@2001-01-04]}"} */
+/* {"[POINT Z (0 0 0)@2001-01-01, POINT Z (1 1 1)@2001-01-02]",
+   "[POINT Z (1 1 1)@2001-01-03, POINT Z (0 0 0)@2001-01-04]"} */
 </programlisting>
 			</listitem>
 
@@ -1549,7 +1548,7 @@ geoMeasure(tpoint,tfloat,segmentize boolean=false) → geo
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(geoMeasure(tgeompoint '{Point(1 1 1)@2001-01-01,
   Point(2 2 2)@2001-01-02}', '{5@2001-01-01, 5@2001-01-02}'));
--- MULTIPOINT ZM (1 1 1 5,2 2 2 5)
+-- MULTIPOINT ZM ((1 1 1 5),(2 2 2 5))
 SELECT ST_AsText(geoMeasure(tgeogpoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02],
   [Point(1 1)@2001-01-03, Point(1 1)@2001-01-04]}',
   '{[5@2001-01-01, 5@2001-01-02],[7@2001-01-03, 7@2001-01-04]}'));
@@ -1656,7 +1655,8 @@ SELECT asEWKT(rotate(tgeompoint '[Point(5 10)@2001-01-01, Point(5 5)@2001-01-02,
 -- Rotate 30 degrees counter-clockwise at x=5, y=10
 SELECT asEWKT(rotate(tgeompoint '[Point(5 10)@2001-01-01, Point(5 5)@2001-01-02,
   Point(10 5)@2001-01-03]', pi()/6, 5, 10), 6);
--- [POINT(5 10)@2001-01-01, POINT(7.5 5.67)@2001-01-02, POINT(11.83 8.17)@2001-01-03]
+/* [POINT(5 10)@2001-01-01, POINT(7.5 5.669873)@2001-01-02,
+   POINT(11.830127 8.169873)@2001-01-03] */
 -- Rotate 60 degrees clockwise from centroid
 SELECT asEWKT(rotate(temp, -pi()/3, ST_Centroid(traversedArea(temp))),
   2) FROM (SELECT tgeometry '[Point(5 10)@2001-01-01, Point(5 5)@2001-01-02,
@@ -1819,11 +1819,11 @@ asMVTGeom(tpoint,bounds stbox,extent integer=4096,buffer integer=256,
 SELECT ST_AsText((mvt).geom),
   (mvt).times FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01,
   Point(100 100)@2001-01-02]', stbox 'STBOX X((40,40),(60,60))') AS mvt ) AS t;
--- LINESTRING(-256 4352,4352 -256) | {946714680,946734120}
+-- LINESTRING(-256 4352,4352 -256) | {978340680,978360120}
 SELECT ST_AsText((mvt).geom), (mvt).times
 FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01, Point(100 100)@2001-01-02]',
   stbox 'STBOX X((40,40),(60,60))', clip:=false) AS mvt ) AS t;
--- LINESTRING(-8192 12288,12288 -8192) | {946681200,946767600}
+-- LINESTRING(-8192 12288,12288 -8192) | {978307200,978393600}
 -- A stop of one minute
 SELECT ST_AsText((mvt).geom), (mvt).times
 FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00,
