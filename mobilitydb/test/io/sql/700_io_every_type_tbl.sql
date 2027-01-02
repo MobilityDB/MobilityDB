@@ -227,6 +227,8 @@ SELECT asText(getValues(tcbuffer '{Cbuffer(Point(1 1), 0.3)@2001-01-01, Cbuffer(
 SELECT asText(getValues(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]'));
 SELECT asText(getValues(tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03], [Cbuffer(Point(2 2), 0.6)@2001-01-04, Cbuffer(Point(2 2), 0.6)@2001-01-05]}'));
 SELECT asEWKT(points(tcbuffer 'SRID=5676;{Cbuffer(Point(3 3), 0.3)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-02}'));
+SELECT asText(points(tcbuffer '{Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(5 5),1)@2001-01-02, Cbuffer(Point(0 0),1)@2001-01-03, Cbuffer(Point(3 3),1)@2001-01-04}'));
+SELECT asText(points(tcbuffer '{[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(5 5),1)@2001-01-02], [Cbuffer(Point(0 0),1)@2001-01-03, Cbuffer(Point(3 3),1)@2001-01-04]}'));
 SELECT asText(shiftTime(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01', '5 min'));
 SELECT asText(shiftTime(tcbuffer '{Cbuffer(Point(1 1), 0.3)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03}', '5 min'));
 SELECT asText(shiftTime(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]', '5 min'));
@@ -5545,6 +5547,8 @@ SELECT asText(getValues(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
 SELECT asText(getValues(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'));
 SELECT asText(getValues(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]'));
 SELECT asText(getValues(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}'));
+SELECT asText(points(tpose '{Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02, Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04}'));
+SELECT asText(points(tpose '{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02], [Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04]}'));
 SELECT asText(shiftTime(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', '5 min'));
 SELECT asText(shiftTime(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}', '5 min'));
 SELECT asText(shiftTime(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', '5 min'));
@@ -7672,6 +7676,8 @@ SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5
 SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(2 2), 0.5)@2001-01-02, Pose(Point(2 2), 0.5)@2001-01-03}'));
 SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.4)@2001-01-02, Pose(Point(3 3), 0.5)@2001-01-03]'));
 SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.4)@2001-01-02], [Pose(Point(3 3), 0.6)@2001-01-04, Pose(Point(3 3), 0.6)@2001-01-05]}'));
+SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02, Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04}'));
+SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02], [Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04]}'));
 SELECT asText(startInstant(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01'));
 SELECT asText(startInstant(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'));
 SELECT asText(startInstant(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]'));

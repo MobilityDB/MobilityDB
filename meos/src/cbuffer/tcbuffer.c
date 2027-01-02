@@ -1449,9 +1449,7 @@ tcbufferseq_members(const TSequence *seq, bool point)
       PointerGetDatum(cbuffer_point(cb)) : Float8GetDatum(cb->radius);
   }
   MeosType basetype = point ? T_GEOMETRY : T_FLOAT8;
-  datumarr_sort(values, seq->count, basetype);
-  int count = datumarr_remove_duplicates(values, seq->count, basetype);
-  Set *result = set_make_exp(values, count, count, basetype, ORDER_NO);
+  Set *result = set_make(values, seq->count, basetype, ORDER);
   if (point)
   {
     for (int i = 0; i < seq->count; i++)
@@ -1481,9 +1479,7 @@ tcbufferseqset_members(const TSequenceSet *ss, bool point)
     }
   }
   MeosType basetype = point ? T_GEOMETRY : T_FLOAT8;
-  datumarr_sort(values, ss->totalcount, basetype);
-  int count = datumarr_remove_duplicates(values, ss->totalcount, basetype);
-  Set *result = set_make_exp(values, count, count, basetype, ORDER_NO);
+  Set *result = set_make(values, ss->totalcount, basetype, ORDER);
   if (point)
   {
     for (int i = 0; i < ss->totalcount; i++)
