@@ -637,6 +637,16 @@ SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(-1 0)')), 
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(-1 -1)')), 6);
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(0 -1)')), 6);
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(1 -1)')), 6);
+-- The bearing is the azimuth on the ellipsoid, as PostGIS computes it
+SELECT round(degrees(bearing(geography 'Point(4.35 50.85)', geography 'Point(2.35 48.86)')), 6);
+SELECT bearing(p, q) = ST_Azimuth(p, q) FROM (VALUES
+  (geography 'Point(4.35 50.85)', geography 'Point(2.35 48.86)')) AS t(p, q);
+-- Two points a few centimetres apart
+SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(5e-7 0)')), 6);
+-- Two points on either side of the antimeridian
+SELECT round(degrees(bearing(geography 'Point(179 0)', geography 'Point(-179 0)')), 6);
+-- From the north pole every direction is a southern one
+SELECT round(degrees(bearing(geography 'Point(0 90)', geography 'Point(0 80)')), 6);
 
 SELECT round(degrees(bearing(geometry 'Point(1 1)', tgeompoint 'Point(2 2)@2001-01-01')), 6);
 SELECT round(degrees(bearing(geometry 'Point(1 1)', tgeompoint '{Point(2 2)@2001-01-01, Point(1 1)@2001-01-02, Point(2 2)@2001-01-03}')), 6);

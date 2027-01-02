@@ -50,7 +50,9 @@
  * with the distance no double holds, a hole within a circle smaller than
  * the distance, which the buffer covers whole, a hole the buffer leaves
  * open, the square its erosion is, and two squares apart, a buffer of two
- * surfaces.
+ * surfaces. So does a surface whose shell winds around no point, which is
+ * buffered as the line its shell draws, where a figure of eight, of area 0
+ * too, keeps the points of its lobes.
  *
  * To compile and run:
  * @code
@@ -209,8 +211,8 @@ buffer_circle_of_arcs(int n, double pi)
 }
 
 /* The buffer of @p wkt by @p dist, asserted
- * to be answered with no error and to contain the first vertex of the line,
- * which stands the whole distance inside it */
+ * to be answered with no error and to contain a point of the geometry, as the
+ * first vertex of a line, which stands the whole distance inside it */
 static void
 buffer_holds_start(const char *label, const char *wkt, const char *start,
   double dist)
@@ -224,7 +226,7 @@ buffer_holds_start(const char *label, const char *wkt, const char *start,
   assert(buf != NULL);
   assert(meos_errno() == 0);
   bool holds = geom_contains(buf, pt);
-  printf("  it contains the start of the line: %d\n", holds);
+  printf("  it contains %s: %d\n", start, holds);
   assert(holds);
   meos_free(geo); meos_free(pt); meos_free(buf);
 }
@@ -387,6 +389,32 @@ main(void)
     "Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))",
     136.0 + pi);
   buffer_circle_of_arcs(10, pi);
+  /* A polygon whose ring runs out and back along itself holds the points of
+   * that line: a segment of length 4, two of 4 and 3 at a right angle, whose
+   * strips share the unit square inside their corner and whose corner adds the
+   * quarter disc outside it, and one point */
+  buffer_area_is("a polygon out and back along a segment",
+    "Polygon((0 0,2 0,4 0,0 0))", 8.0 + pi);
+  buffer_area_is("a polygon turning back twice along a segment",
+    "Polygon((0 0,4 0,1 0,3 0,0 0))", 8.0 + pi);
+  buffer_area_is("a polygon out and back along two segments",
+    "Polygon((0 0,4 0,4 3,4 0,0 0))", 14.0 + pi - 1.0 + pi / 4.0);
+  buffer_area_is("a polygon of one point", "Polygon((5 5,5 5,5 5,5 5))", pi);
+  buffer_area_is("a curve polygon out and back along a segment",
+    "CurvePolygon((0 0,2 0,4 0,0 0))", 8.0 + pi);
+  buffer_area_is("a compound curve out and back along a segment",
+    "CurvePolygon(CompoundCurve((0 0,2 0),(2 0,4 0,0 0)))", 8.0 + pi);
+  buffer_area_is("a circular string out and back along a segment",
+    "CurvePolygon(CircularString(0 0,2 0,4 0,2 0,0 0))", 8.0 + pi);
+  /* The half circle of radius 2: half a ring from 1 to 3 and two half discs */
+  buffer_area_is("an arc out and back",
+    "CurvePolygon(CircularString(0 0,2 2,4 0,2 2,0 0))", 5.0 * pi);
+  /* A point within a lobe, farther from its edges than the distance */
+  buffer_holds_start("a figure of eight of area 0",
+    "Polygon((0 0,10 10,10 0,0 10,0 0))", "Point(8.5 5)", 1.0);
+  buffer_area_is("a polygon out and back beside a square",
+    "MultiPolygon(((0 0,2 0,4 0,0 0)),((20 0,22 0,22 2,20 2,20 0)))",
+    8.0 + pi + 12.0 + pi);
   buffer_area_is("two squares apart",
     "MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))",
     10.0 + 2.0 * pi);
