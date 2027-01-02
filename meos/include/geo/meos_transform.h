@@ -31,10 +31,13 @@
 #include <postgres.h>
 /* PostGIS */
 #include <liblwgeom.h>
+/* MEOS */
+#include "geo/pj_region.h"
 
 /* Prototypes */
 
 extern int lwproj_lookup(int32_t srid_from, int32_t srid_to, LWPROJ **pj);
+extern PJRegion *pj_region_lookup(const LWPROJ *pj);
 extern int32_t auth_srid_lookup(const char *auth_name, int32_t auth_srid);
 extern int spheroid_init_from_srid(int32_t srid, SPHEROID *s);
 extern void srid_check_latlong(int32_t srid);

@@ -192,7 +192,7 @@ pg_timestamp_in(const char *str, int32 typmod)
       {
         meos_error(ERROR, MEOS_ERR_DATETIME_OUT_OF_RANGE,
           "timestamp out of range: \"%s\"", str);
-        return (Datum) 0;
+        return DT_NOEND;
       }
       break;
 
@@ -394,7 +394,7 @@ pg_timestamptz_in(const char *str, int32 typmod)
       {
         meos_error(ERROR, MEOS_ERR_DATETIME_OUT_OF_RANGE,
           "timestamp out of range: \"%s\"", str);
-        return (Datum) 0;
+        return DT_NOEND;
       }
       break;
 
