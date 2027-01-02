@@ -88,8 +88,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="buffer__round__join__test_8c_a2e62faa1eedb190018911c6cbdb6378f.html#a2e62faa1eedb190018911c6cbdb6378f">buffer_returns</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="buffer__round__join__test_8c_a840291bc02cba5474a4cb46a9b9566fe.html#a840291bc02cba5474a4cb46a9b9566fe">main</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="buffer__round__join__test_8c_acb07061dca3fe9c4fcb166cac54f0ac4.html#acb07061dca3fe9c4fcb166cac54f0ac4">RETURN_SECS</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="buffer__round__join__test_8c_ab9d5285dc824e1a06be96a757a93eca2.html#ab9d5285dc824e1a06be96a757a93eca2">return_secs</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="buffer__round__join__test_8c_a09349580f311cb679a2600efcb9c0ff6.html#a09349580f311cb679a2600efcb9c0ff6">RETURN_SECS_SMALL</a></td></tr>
         </table>
       </div>
    </td>
@@ -101,12 +99,13 @@ $(function() {
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">#define RETURN_SECS&#160;&#160;&#160;5.0</td>
+          <td class="memname">#define RETURN_SECS&#160;&#160;&#160;60.0</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>Seconds of processor time within which <a class="el" href="buffer__round__join__test_8c_a2e62faa1eedb190018911c6cbdb6378f.html#a2e62faa1eedb190018911c6cbdb6378f">buffer_returns</a> asks a buffer to return. </p>
+<p >A buffer takes less than a second, six times as much on a machine whose processors are all busy and about 25 times as much under valgrind, while a buffer whose signs are not declined runs for minutes </p>
 
 </div>
 </div>
