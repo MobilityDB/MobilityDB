@@ -765,17 +765,18 @@ transformPipeline(stbox,pipeline text,srid integer,is_forward boolean=true) → 
 				<para>La función <varname>transformPipeline</varname> especifica la transformación con una canalización de transformación de coordenadas definida representada con el siguiente formato:</para>
 				<para><varname>urn:ogc:def:coordinateOperation:AUTHORITY::CODE</varname></para>
 				<para>El SRID del cuadro de entrada se ignora y el SRID del cuadro de salida se establecerá en cero a menos que se proporcione un valor a través del parámetro opcional <varname>srid</varname>. Como se indica en el último parámetro, la canalización se ejecuta de forma predeterminada en dirección hacia adelante; al establecer el parámetro en falso, la canalización se ejecuta en la dirección inversa.</para>
+				<para>El resultado contiene la transformación de cada posición del cuadro que tiene una, y en general es mayor que el menor cuadro que la contiene. Transformar un cuadro y volver da por tanto un cuadro que contiene el inicial, siempre que sus longitudes estén entre -180 y 180 y que cada una de sus posiciones tenga una transformación. Se genera un error cuando ninguna posición del cuadro tiene una transformación, es decir, cuando el cuadro está fuera del mapa de un sistema. Los límites son los de las posiciones donde la proyección alcanza sus extremos para las proyecciones Mercator, cilíndrica equidistante, cilíndrica equivalente, transversa de Mercator, Cassini-Soldner, cónica conforme de Lambert, Albers y estereográfica polar. Para cualquier otra proyección, entre ellas las oblicuas y la acimutal equivalente de Lambert, para una canalización y para un cuadro que se extiende mucho más allá del área para la que está hecha la proyección, los límites son los de posiciones a lo largo de los bordes del cuadro, y de líneas que lo atraviesan para una canalización y donde el mapa termina dentro del cuadro, desplazados hacia afuera por un margen medido a partir de estas posiciones. Tal cuadro puede no contener parte del área donde la proyección se estira sin límite, como el del mundo entero en una proyección transversa de Mercator o acimutal.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT round(transform(stbox 'SRID=4326;STBOX XT(((2.340088, 49.400250),
   (6.575317, 51.553167)),[2001-01-01,2001-01-02])', 3812), 6);
-/* SRID=3812;STBOX XT(((502773.429981,511805.120402),(803028.908265,751590.742629)),
+/* SRID=3812;STBOX XT(((502773.429966,509812.368222),(810175.449804,751590.742694)),
    [2001-01-01, 2001-01-02]) */
 WITH test(box, pipeline) AS (
   SELECT stbox 'SRID=4326;GEODSTBOX Z((-0.1275,50.846667,100),(4.3525,51.507222,100))',
     text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
 SELECT asEWKT(transformPipeline(transformPipeline(box, pipeline, 4326), pipeline, 4326,
   false), 6) FROM test;
--- SRID=4326;GEODSTBOX Z((-0.1275,50.846667,100),(4.3525,51.507222,100))
+-- SRID=4326;GEODSTBOX Z((-0.172588,50.803939,100),(4.373079,51.549798,100))
 </programlisting>
 			</listitem>
 		</itemizedlist>

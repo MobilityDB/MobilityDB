@@ -50,6 +50,7 @@ extern char *spatialbase_as_text(Datum value, MeosType type, int maxdd);
 extern char *spatialbase_as_ewkt(Datum value, MeosType type, int maxdd,
   size_t *size_out);
 
+extern int point4d_transf_errno(POINT4D *p, bool has_z, const LWPROJ *pj);
 extern bool point4d_transf_pj(POINT4D *p, bool has_z, const LWPROJ *pj);
 extern bool point_transf_pj(GSERIALIZED *gs, int32_t srid_to, const LWPROJ *pj);
 

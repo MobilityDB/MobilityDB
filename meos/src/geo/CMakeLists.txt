@@ -39,6 +39,7 @@ set(GEO_SOURCES
   geoset.c
   nd_sel.c
   nd_stats.c
+  pj_region.c
   postgis_funcs.c
   stbox.c
   stbox_index.c

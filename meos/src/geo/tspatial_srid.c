@@ -450,7 +450,6 @@ tspatial_set_srid(const Temporal *temp, int32 srid)
  * Defitions taken from file lwgeom_transform.c
  *****************************************************************************/
 
-#if CBUFFER || POSE || POINTCLOUD
 /**
  * @brief Convert decimal degress to radians
  */
@@ -470,7 +469,6 @@ to_dec(POINT4D *pt)
   pt->x *= 180.0/M_PI;
   pt->y *= 180.0/M_PI;
 }
-#endif /* CBUFFER || POSE || POINTCLOUD */
 
 /*****************************************************************************
  * Functions fetching an LWPROJ structure containing transform information
@@ -537,6 +535,47 @@ srid_builtin_ellipsoid(int32_t srid, double *a, double *rf)
 }
 
 /**
+ * @brief Transform the coordinates of a point with a transformation, returning
+ * the error number of PROJ, 0 when there is none
+ * @param[in,out] p Coordinates, transformed in place
+ * @param[in] has_z True when the point has a Z coordinate
+ * @param[in] pj Information about the transformation
+ * @note The single-point case of the PostGIS version 3.4.0 function
+ * #ptarray_transform, file `lwgeom_transform.c`; #point4d_transf_pj raises the
+ * error
+ */
+int
+point4d_transf_errno(POINT4D *p, bool has_z, const LWPROJ *pj)
+{
+  assert(p); assert(pj);
+  double *pa_double = (double *) p;
+  PJ_DIRECTION direction = pj->pipeline_is_forward ? PJ_FWD : PJ_INV;
+
+  /* Convert to radians if necessary */
+  if (proj_angular_input(pj->pj, direction))
+    to_rad(p);
+
+  /* For single points it's faster to call proj_trans */
+  PJ_XYZT v = {pa_double[0], pa_double[1], has_z ? pa_double[2] : 0.0, 0.0};
+  PJ_COORD c;
+  c.xyzt = v;
+  PJ_COORD t = proj_trans(pj->pj, direction, c);
+
+  int result = proj_errno_reset(pj->pj);
+  if (result)
+    return result;
+  pa_double[0] = (t.xyzt).x;
+  pa_double[1] = (t.xyzt).y;
+  if (has_z)
+    pa_double[2] = (t.xyzt).z;
+
+  /* Convert radians to degrees if necessary */
+  if (proj_angular_output(pj->pj, direction))
+    to_dec(p);
+  return 0;
+}
+
+/**
  * @brief Return 1 if the SRID is geodetic, return 0 otherwise
  */
 int
@@ -560,27 +599,13 @@ srid_is_latlong(int32_t srid)
  * @param[in,out] p Coordinates, transformed in place
  * @param[in] has_z True when the point has a Z coordinate
  * @param[in] pj Information about the transformation
- * @note The single-point case of the PostGIS version 3.4.0 function
- * #ptarray_transform, file `lwgeom_transform.c`
+ * @note The coordinates are transformed by #point4d_transf_errno
  */
 bool
 point4d_transf_pj(POINT4D *p, bool has_z, const LWPROJ *pj)
 {
   assert(p); assert(pj);
-  double *pa_double = (double *) p;
-  PJ_DIRECTION direction = pj->pipeline_is_forward ? PJ_FWD : PJ_INV;
-
-  /* Convert to radians if necessary */
-  if (proj_angular_input(pj->pj, direction))
-    to_rad(p);
-
-  /* For single points it's faster to call proj_trans */
-  PJ_XYZT v = {pa_double[0], pa_double[1], has_z ? pa_double[2] : 0.0, 0.0};
-  PJ_COORD c;
-  c.xyzt = v;
-  PJ_COORD t = proj_trans(pj->pj, direction, c);
-
-  int pj_errno_val = proj_errno_reset(pj->pj);
+  int pj_errno_val = point4d_transf_errno(p, has_z, pj);
   if (pj_errno_val)
   {
     /* The error text comes from the context the transformation is created in.
@@ -597,14 +622,6 @@ point4d_transf_pj(POINT4D *p, bool has_z, const LWPROJ *pj)
       "Transform: %s (%d)", pj_errno_str, pj_errno_val);
     return false;
   }
-  pa_double[0] = (t.xyzt).x;
-  pa_double[1] = (t.xyzt).y;
-  if (has_z)
-    pa_double[2] = (t.xyzt).z;
-
-  /* Convert radians to degrees if necessary */
-  if (proj_angular_output(pj->pj, direction))
-    to_dec(p);
   return true;
 }
 
