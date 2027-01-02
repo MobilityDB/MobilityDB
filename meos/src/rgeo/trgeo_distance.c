@@ -1170,8 +1170,8 @@ dist_lift_parts(DistLift *lift, const DistMotion *ma, Datum start1,
  * parts gives them, see #dist_lift_parts().  An event inside a
  * segment is at a time that is not a microsecond, and its value is the one
  * of the walk at that time: zero where the bodies meet, the distance level of
- * the operands where the distance crosses it, and the value of the function
- * of the feature at an extremum.  The instant of such an event is the nearest
+ * the operands where the distance crosses it, and the distance of the closest
+ * features placed at an extremum.  The instant of such an event is the nearest
  * microsecond (#dist_event_time), where the value of the bodies placed
  * differs from the value at the event.
  *

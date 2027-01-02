@@ -419,6 +419,15 @@ instants are:
   * for the threshold functions, each crossing of the threshold d, with
     the value d.
 
+At an extremum, and at the start of a feature interval, the value is the
+distance between the two features placed at that time, each vertex at its
+offset from the two rotation centers.  The function of the feature interval
+gives the time only: its terms have the size of the square of the offset
+between the centers, and their rounding is above a small distance on a long
+segment.  A crossing of the threshold beside an extremum that is on the
+other side of the threshold is a crossing of that rounding, and it is no
+instant.
+
 At the start and the end of each segment, which are instants of the
 operands, the value is the distance between the bodies placed at that
 instant, the double nearest the exact distance of the placed geometries.
