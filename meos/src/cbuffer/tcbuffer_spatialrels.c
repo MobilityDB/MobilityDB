@@ -1577,6 +1577,24 @@ adisjoint_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * Ever/always intersects
  *****************************************************************************/
 
+/* Whether a temporal circular buffer whose nearest approach distance to a
+ * geometry is @p nad is ever within @p dist of it: 1 or 0. Below the distance
+ * it is so around the instant of the approach, whether or not a bound the value
+ * excludes attains it. At the distance the segments decide
+ * (#edwithin_tcbuffer_geo_held), unless the value holds its bounds and the
+ * distance is 0, which the nearest approach states exactly */
+static int
+tcbuffer_geo_ever_within_nad(const Temporal *temp, const GSERIALIZED *gs,
+  double nad, double dist)
+{
+  if (nad != dist)
+    return nad < dist ? 1 : 0;
+  if (dist == 0.0 && ! temporal_open_bound(temp))
+    return 1;
+  int result = edwithin_tcbuffer_geo_held(temp, gs, dist);
+  return result < 0 ? 1 : result;
+}
+
 /**
  * @ingroup meos_internal_cbuffer_rel_ever
  * @brief Return 1 if a temporal circular buffer ever/always intersects a
@@ -1614,7 +1632,7 @@ ea_intersects_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   if (ever)
   {
     double d = nad_tcbuffer_geo(temp, gs);
-    return d < 0.0 ? -1 : (d <= 0.0 ? 1 : 0);
+    return d < 0.0 ? -1 : tcbuffer_geo_ever_within_nad(temp, gs, d, 0.0);
   }
   int native = edisjoint_tcbuffer_geo_native(temp, gs);
   if (native >= 0)
@@ -2351,7 +2369,7 @@ ea_dwithin_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   if (ever)
   {
     double d = nad_tcbuffer_geo(temp, gs);
-    return d < 0.0 ? -1 : (d <= dist ? 1 : 0);
+    return d < 0.0 ? -1 : tcbuffer_geo_ever_within_nad(temp, gs, d, dist);
   }
   /* The always semantics reduce to native coverage: being within d of the
    * geometry is the same as intersecting it once the disk radius is grown by d

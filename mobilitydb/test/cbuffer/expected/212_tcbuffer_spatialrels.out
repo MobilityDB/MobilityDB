@@ -2187,4 +2187,32 @@ SELECT aDwithin(geometry 'Point empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-
  f
 (1 row)
 
+-- A contact at a bound the sequence excludes alone is at no instant it holds
+SELECT eIntersects(tcbuffer '(Cbuffer(Point(1.5 2.25),0.25)@2001-01-01, Cbuffer(Point(1.5 4),0.25)@2001-01-03]', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))'),
+  eIntersects(tcbuffer '[Cbuffer(Point(1.5 2.25),0.25)@2001-01-01, Cbuffer(Point(1.5 4),0.25)@2001-01-03]', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))');
+ eintersects | eintersects 
+-------------+-------------
+ f           | t
+(1 row)
+
+SELECT eTouches(tcbuffer '(Cbuffer(Point(1.5 2.25),0.25)@2001-01-01, Cbuffer(Point(1.5 4),0.25)@2001-01-03]', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))'),
+  eTouches(tcbuffer '[Cbuffer(Point(1.5 2.25),0.25)@2001-01-01, Cbuffer(Point(1.5 4),0.25)@2001-01-03]', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))');
+ etouches | etouches 
+----------+----------
+ f        | t
+(1 row)
+
+SELECT eDwithin(tcbuffer '(Cbuffer(Point(1 2.5),0.25)@2001-01-01, Cbuffer(Point(1 4),0.25)@2001-01-03]', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))', 0.25),
+  eDwithin(tcbuffer '[Cbuffer(Point(1 2.5),0.25)@2001-01-01, Cbuffer(Point(1 4),0.25)@2001-01-03]', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))', 0.25);
+ edwithin | edwithin 
+----------+----------
+ f        | t
+(1 row)
+
+SELECT eDwithin(tcbuffer '(Cbuffer(Point(1 2.5),0.25)@2001-01-01, Cbuffer(Point(2 2.5),0.25)@2001-01-03)', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))', 0.25);
+ edwithin 
+----------
+ t
+(1 row)
+
 -------------------------------------------------------------------------------

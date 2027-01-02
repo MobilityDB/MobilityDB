@@ -2582,7 +2582,7 @@ tpointseq_ea_dwithin_edges(const TSequence *seq, const GeoEdgeCtx *ctx,
       cand = (const Edge *const *) segm_cand_edges(ctx->rtree, rrs,
         ctx->edge_ptrs, ctx->cand_edges, srid, c0, c1, dist, &ncand);
     bool within = ever ?
-      motion_edges_ever_within(c0, c1, me, cand, ncand, dist,
+      motion_edges_ever_within(c0, c1, 0.0, 0.0, me, cand, ncand, dist,
         i > 0 || seq->period.lower_inc,
         i < nsegs - 1 || seq->period.upper_inc) :
       motion_edges_always_within(c0, c1, me, cand, ncand, dist);

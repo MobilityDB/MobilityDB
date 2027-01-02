@@ -1175,6 +1175,57 @@ ea_relate_geog_tgeogpoint_valid(const Temporal *temp, const GSERIALIZED *gs,
   return ea_relate_geog_tgeogpoint(temp, gs, ever, rel);
 }
 
+/* Whether a linear temporal point sequence is in the interior of a geometry at
+ * an instant it holds, or, where @p segms is set, strictly between two of its
+ * instants: an interior of a segment of the trajectory is held whatever the
+ * bounds of the sequence, and an end of one where the instant is */
+static bool
+tpointseq_ever_inside_geo(const TSequence *seq, const GSERIALIZED *gs,
+  bool segms)
+{
+  for (int i = 0; i < seq->count; i++)
+  {
+    Datum value = tinstant_value_p(TSEQUENCE_INST_N(seq, i));
+    bool held = (i > 0 || seq->period.lower_inc) &&
+      (i < seq->count - 1 || seq->period.upper_inc);
+    if (held && geom_contains(gs, DatumGetGserializedP(value)))
+      return true;
+    if (! segms || i == 0)
+      continue;
+    LWGEOM *line = (LWGEOM *) lwline_make(
+      tinstant_value_p(TSEQUENCE_INST_N(seq, i - 1)), value);
+    GSERIALIZED *segm = geo_serialize(line);
+    lwgeom_free(line);
+    bool result = geom_relate_pattern(gs, segm, "T********");
+    pfree(segm);
+    if (result)
+      return true;
+  }
+  return false;
+}
+
+/* Whether a temporal point is in the interior of a geometry at an instant it
+ * holds, where @p meets states whether the interior of its trajectory meets
+ * that interior. An end of the trajectory in the interior of a line may be
+ * its one point there, which the two interiors do not tell, and the point of
+ * the trajectory they share may be a bound a sequence excludes */
+static bool
+tpoint_ever_inside_geo(const Temporal *temp, const GSERIALIZED *gs,
+  const GSERIALIZED *traj, bool meets)
+{
+  if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags) ||
+      (meets ? ! temporal_open_bound(temp) :
+        ! geo_traj_relate(gs, traj, "*T*******", EVER)))
+    return meets;
+  if (temp->subtype == TSEQUENCE)
+    return tpointseq_ever_inside_geo((const TSequence *) temp, gs, meets);
+  const TSequenceSet *ss = (const TSequenceSet *) temp;
+  for (int i = 0; i < ss->count; i++)
+    if (tpointseq_ever_inside_geo(TSEQUENCESET_SEQ_N(ss, i), gs, meets))
+      return true;
+  return false;
+}
+
 /**
  * @brief Return 1 if a temporal geo and a geometry ever/always satisfy the
  * contains relationship, 0 if not, and -1 on error
@@ -1182,7 +1233,8 @@ ea_relate_geog_tgeogpoint_valid(const Temporal *temp, const GSERIALIZED *gs,
  * of the temporal geo at that instant and the geometry.
  * - The positions of a temporal point are its trajectory. A geometry contains
  *   the point at an instant if the trajectory meets the interior of the
- *   geometry, that is, they satisfy the relate pattern `"T********"`, and at
+ *   geometry, that is, they satisfy the relate pattern `"T********"`, or an
+ *   end of it the point holds lies there (#tpoint_ever_inside_geo), and at
  *   every instant if the trajectory lies in the interior of the geometry, the
  *   relate pattern `"T**FF*FF*"`. A point contains a geometry where the
  *   geometry is that point, that is, where they intersect if the geometry is
@@ -1226,6 +1278,8 @@ ea_contains_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ev
     GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
     bool result = geo_traj_relate(gs, traj,
       ever ? "T********" : "T**FF*FF*", ever);
+    if (ever)
+      result = tpoint_ever_inside_geo(temp, gs, traj, result);
     /* The geometry contains a point leaving its boundary at a bound the
      * sequence excludes: it covers the trajectory, and no instant of the
      * sequence is on the boundary */
@@ -1993,6 +2047,201 @@ tpoint_ever_dwithin_held(const Temporal *temp, const GSERIALIZED *gs,
   if (flat)
     pfree(flat);
   return (result < 0) ? 1 : result;
+}
+
+/* Return 1 if a geography point moving from @p p[0] to @p p[1] is on the edge
+ * from @p e[0] to @p e[1], a point being an edge of two equal ends, elsewhere
+ * than at an excluded end of its segment, 0 if not, and -1 where an exact sign
+ * is undecided, @p held stating of each end whether it is held as in
+ * #tpointseq_ever_inside_geo, and @p vp, @p ve being the unit vectors of the
+ * ends (#lonlat_vector_bounded) */
+static int
+geogsegm_edge_meet_held(const POINT2D *p[2], double vp[2][4],
+  const bool held[2], const POINT2D *e[2], double ve[2][4])
+{
+  /* The two arcs do not meet where the ends of one are on one side of the
+   * other */
+  int s[2] = {0, 0}, t[2] = {0, 0};
+  if (! lonlat_same_position(e[0], e[1], false))
+  {
+    for (int i = 0; i < 2; i++)
+      s[i] = geodetic_side(e[0], e[1], p[i], ve[0], ve[1], vp[i]);
+    if (s[0] == s[1] && abs(s[0]) == 1)
+      return 0;
+  }
+  bool still = lonlat_same_position(p[0], p[1], false);
+  if (! still)
+  {
+    for (int i = 0; i < 2; i++)
+      t[i] = geodetic_side(p[0], p[1], e[i], vp[0], vp[1], ve[i]);
+    if (t[0] == t[1] && abs(t[0]) == 1)
+      return 0;
+  }
+  int on[2];
+  for (int i = 0; i < 2; i++)
+  {
+    on[i] = geog_edge_holds_lonlat(e[0], e[1], p[i]);
+    if (on[i] == 2)
+      return -1;
+  }
+  if ((on[0] && on[1]) || (on[0] && held[0]) || (on[1] && held[1]))
+    return 1;
+  if (still)
+    return 0;
+  /* Two arcs shorter than half a great circle that share two points share the
+   * arc between them, so beside an excluded end on the edge they share another
+   * point where another end of the edge is on the segment */
+  for (int i = 0; i < 2; i++)
+  {
+    if ((on[0] && lonlat_same_position(e[i], p[0], false)) ||
+        (on[1] && lonlat_same_position(e[i], p[1], false)))
+      continue;
+    int vertex = geog_edge_holds_lonlat(p[0], p[1], e[i]);
+    if (vertex != 0)
+      return (vertex == 2) ? -1 : 1;
+  }
+  if (on[0] || on[1])
+    return 0;
+  /* No end of one is on the other: they meet where the ends of each are on
+   * opposite sides of the other, in the orientation of a crossing and not of
+   * its antipode (#geog_motion_segm_meet_period), at whatever instant */
+  if (s[0] == 2 || s[1] == 2 || t[0] == 2 || t[1] == 2)
+    return -1;
+  return s[0] != 0 && s[1] == - s[0] && t[0] == - s[0] && t[1] == s[0];
+}
+
+/* Return 1 if a linear temporal geography point sequence is on an edge of a
+ * point array at an instant it holds, 0 if not, and -1 on error */
+static int
+tgeogpointseq_ever_on_held(const TSequence *seq, const POINTARRAY *pa)
+{
+  int result = 0;
+  uint32_t npoints = pa->npoints;
+  double (*vec)[4] = palloc(sizeof(double[4]) * (npoints + 1));
+  for (uint32_t j = 0; j <= npoints; j++)
+  {
+    const POINT2D *e = getPoint2d_cp(pa, Min(j, npoints - 1));
+    lonlat_vector_bounded(e->x, e->y, vec[j]);
+  }
+  /* A sequence of one instant is a segment of two equal ends, both held */
+  int nsegs = (seq->count == 1) ? 1 : seq->count - 1;
+  for (int i = 0; i < nsegs && result == 0; i++)
+  {
+    const POINT2D *p[2];
+    double vp[2][4];
+    for (int k = 0; k < 2; k++)
+    {
+      p[k] = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq,
+        Min(i + k, seq->count - 1))));
+      lonlat_vector_bounded(p[k]->x, p[k]->y, vp[k]);
+    }
+    const bool held[2] = {i > 0 || seq->period.lower_inc,
+      i < nsegs - 1 || seq->period.upper_inc};
+    uint32_t j = 0;
+    do
+    {
+      const POINT2D *e[2] = {getPoint2d_cp(pa, j),
+        getPoint2d_cp(pa, Min(j + 1, npoints - 1))};
+      result = geogsegm_edge_meet_held(p, vp, held, e, &vec[j]);
+    } while (result == 0 && ++j + 1 < npoints);
+  }
+  pfree(vec);
+  if (result < 0)
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "Whether a geography point is on a geography is undecided");
+  return result;
+}
+
+/* Return 1 if a linear temporal geography point is on a geography at an
+ * instant it holds, 0 if not, and -1 on error: a collection is met where one
+ * of its members is, and a polygon where one of its rings is or, the point
+ * being on none of them, where it covers the point */
+static int
+tgeogpoint_ever_on_held(const Temporal *temp, const LWGEOM *geom)
+{
+  if (lwgeom_is_empty(geom))
+    return 0;
+  int result = 0;
+  if (geom->type != POINTTYPE && geom->type != LINETYPE &&
+      geom->type != POLYGONTYPE)
+  {
+    const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
+    for (uint32_t i = 0; i < coll->ngeoms && result == 0; i++)
+      result = tgeogpoint_ever_on_held(temp, coll->geoms[i]);
+    return result;
+  }
+  const LWPOLY *poly = (geom->type == POLYGONTYPE) ?
+    (const LWPOLY *) geom : NULL;
+  uint32_t narrays = poly ? poly->nrings : 1;
+  bool single = (temp->subtype == TSEQUENCE);
+  int count = single ? 1 : ((const TSequenceSet *) temp)->count;
+  for (uint32_t i = 0; i < narrays && result == 0; i++)
+  {
+    const POINTARRAY *pa = poly ? poly->rings[i] :
+      (geom->type == POINTTYPE) ? ((const LWPOINT *) geom)->point :
+      ((const LWLINE *) geom)->points;
+    for (int j = 0; j < count && result == 0; j++)
+      result = tgeogpointseq_ever_on_held(single ? (const TSequence *) temp :
+        TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, j), pa);
+  }
+  if (! poly || result != 0)
+    return result;
+  GSERIALIZED *gs = geo_serialize(geom);
+  result = ea_relate_geog_tgeogpoint(temp, gs, EVER, COVERS);
+  pfree(gs);
+  return result;
+}
+
+/* Whether a bound that a linear temporal geography point excludes, as
+ * #temporal_open_bound tells of them, is on a geography, a collection being
+ * read member by member as in #tgeogpoint_ever_on_held */
+static bool
+tgeogpoint_open_bound_meets(const Temporal *temp, const LWGEOM *geom)
+{
+  if (lwgeom_is_empty(geom))
+    return false;
+  bool result = false;
+  if (geom->type != POINTTYPE && geom->type != LINETYPE &&
+      geom->type != POLYGONTYPE)
+  {
+    const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
+    for (uint32_t i = 0; i < coll->ngeoms && ! result; i++)
+      result = tgeogpoint_open_bound_meets(temp, coll->geoms[i]);
+    return result;
+  }
+  GSERIALIZED *gs = geo_serialize(geom);
+  bool single = (temp->subtype == TSEQUENCE);
+  int count = single ? 1 : ((const TSequenceSet *) temp)->count;
+  for (int i = 0; i < count && ! result; i++)
+  {
+    const TSequence *seq = single ? (const TSequence *) temp :
+      TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, i);
+    result = (! seq->period.lower_inc && geog_intersects(DatumGetGserializedP(
+        tinstant_value_p(TSEQUENCE_INST_N(seq, 0))), gs, true)) ||
+      (! seq->period.upper_inc && geog_intersects(DatumGetGserializedP(
+        tinstant_value_p(TSEQUENCE_INST_N(seq, seq->count - 1))), gs, true));
+  }
+  pfree(gs);
+  return result;
+}
+
+/* Whether a temporal geography point whose trajectory meets a geography meets
+ * it at an instant it holds: 1, 0 where it does so at an excluded bound alone,
+ * as #tpoint_ever_dwithin_held tells of a geometry, and -1 on error. The
+ * segments are read, exactly, only where an excluded bound is on the geography
+ * to the rounding of a distance */
+static int
+tgeogpoint_ever_intersects_held(const Temporal *temp, const GSERIALIZED *gs)
+{
+  if (! tpoint_type(temp->temptype) ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags) || ! temporal_open_bound(temp) ||
+      MEOS_FLAGS_GET_Z(temp->flags) || FLAGS_GET_Z(gs->gflags))
+    return 1;
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  int result = tgeogpoint_open_bound_meets(temp, geom) ?
+    tgeogpoint_ever_on_held(temp, geom) : 1;
+  lwgeom_free(geom);
+  return result;
 }
 
 /*****************************************************************************
@@ -2866,6 +3115,8 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       return result;
     result = spatialrel_tgeo_geo(temp, gs, dist, spheroid, SREL_DWITHIN,
       INVERT_NO, EVER);
+    if (result == 1 && dist == 0.0 && MEOS_FLAGS_GET_GEODETIC(temp->flags))
+      return tgeogpoint_ever_intersects_held(temp, gs);
     return (result == 1) ? tpoint_ever_dwithin_held(temp, gs, dist, true) :
       result;
   }
