@@ -47,7 +47,7 @@ SELECT nsegment 'Nsegment(76, 0.3, 0.5)';
 SELECT nsegment 'Nsegment(64, 0.5, 0.5)';
 SELECT nsegment 'Nsegment(64, 0.0, 1.0)';
 SELECT nsegment 'Nsegment(64, 1.0, 0.0)';
--- converted to nsegment 'Nsegment(64, 0.0, 1.0)';
+-- NSegment(64,0,1)
 </pre>
 		<p>As can be seen in the last example, the <code class="varname">startPosition</code> and <code class="varname">endPosition</code> values will be inverted to ensure that the condition <code class="varname">startPosition ≤ endPosition</code> is always satisfied. The constructor function for network segments has one argument for the route identifier and two optional arguments for the start and end positions. Examples of network segment values defined with the constructor function are as follows:</p>
 			<pre class="programlisting">

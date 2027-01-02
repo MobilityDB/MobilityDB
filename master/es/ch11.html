@@ -47,7 +47,7 @@ SELECT nsegment 'Nsegment(76, 0.3, 0.5)';
 SELECT nsegment 'Nsegment(64, 0.5, 0.5)';
 SELECT nsegment 'Nsegment(64, 0.0, 1.0)';
 SELECT nsegment 'Nsegment(64, 1.0, 0.0)';
--- converted to nsegment 'Nsegment(64, 0.0, 1.0)';
+-- NSegment(64,0,1)
 </pre>
 		<p>Como se puede ver en el último ejemplo, los valores <code class="varname">startPosition</code> y <code class="varname">endPosition</code> se invertirán para asegurar que la condición <code class="varname">startPosition ≤ endPosition</code> siempre se satisface. La función de constructor para segmentos de red tiene un argumento para el identificador de ruta y dos argumentos opcionales para las posiciones inicial y final. Los ejemplos de valores de segmento de red definidos con la función constructora son los siguientes:</p>
 			<pre class="programlisting">
