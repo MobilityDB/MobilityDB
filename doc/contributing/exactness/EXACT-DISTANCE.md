@@ -260,8 +260,8 @@ function answering up to DBL_MAX moved outside its answers (`cbuffer_radius` and
 wrappers of the poses and point clouds reading DBL_MAX as no answer),
 `fix/no-negative-zero` (MobilityDB #4520, merged as `9d0e716d7a`: a value MEOS holds is never -0,
 written +0 at the guards that refuse a NaN or an infinity, stated in
-`doc/specs/meos-finite-values.md`; none of 72 inputs and operations stores a -0), branch
-`fix/transformed-box-holds-its-region`, audited, its receipts held, its pull request next (the transform of a box holds the
+`doc/specs/meos-finite-values.md`; none of 72 inputs and operations stores a -0),
+`fix/transformed-box-holds-its-region` (MobilityDB #4539, merged as `ec8cf1b2f2`: the transform of a box holds the
 transform of its every position, by the extremes of the common projections and by a measured margin
 for the others: none of 27.9 million positions of 5,812 boxes, over the projected and geographic
 systems of EPSG, is outside, where the box of the two corners leaves out 2.2% of the side of
