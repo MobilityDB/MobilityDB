@@ -363,17 +363,6 @@ CREATE OPERATOR @@ (
   LEFTARG = tjsonb, RIGHTARG = jsonpath
 );
 
--- CREATE FUNCTION tjsonbPathQuery(tjsonb, jsonpath, vars jsonb DEFAULT '{}',
-  -- silent boolean DEFAULT FALSE)
--- RETURNS SETOF tjsonb
--- AS 'MODULE_PATHNAME', 'Tjsonb_path_query'
--- LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
--- CREATE FUNCTION tjsonbPathQueryTz(tjsonb, jsonpath,
-  -- vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
--- RETURNS SETOF tjsonb
--- AS 'MODULE_PATHNAME', 'Tjsonb_path_query_tz'
--- LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-
 CREATE FUNCTION tjsonbPathQueryArray(tjsonb, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
 RETURNS tjsonb

@@ -286,15 +286,6 @@ CREATE FUNCTION direction(tgeogpoint)
   AS 'MODULE_PATHNAME', 'Tpoint_direction'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
--- CREATE FUNCTION tdirection(tgeompoint)
-  -- RETURNS tfloat
-  -- AS 'MODULE_PATHNAME', 'Tpoint_tdirection'
-  -- LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
--- CREATE FUNCTION tdirection(tgeogpoint)
-  -- RETURNS tfloat
-  -- AS 'MODULE_PATHNAME', 'Tpoint_tdirection'
-  -- LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-
 CREATE FUNCTION azimuth(tgeompoint)
   RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Tpoint_azimuth'

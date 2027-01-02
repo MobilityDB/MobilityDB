@@ -550,15 +550,6 @@ CREATE FUNCTION unnest(tjsonb)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************
- * Stops Function
- *****************************************************************************/
-
--- CREATE FUNCTION stops(tjsonb, minduration interval DEFAULT '0 minutes')
-  -- RETURNS tjsonb
-  -- AS 'MODULE_PATHNAME', 'Temporal_stops'
-  -- LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-
-/*****************************************************************************
  * Modification Functions
  *****************************************************************************/
 
