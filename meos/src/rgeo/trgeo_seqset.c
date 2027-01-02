@@ -235,7 +235,12 @@ trgeoseqset_make_exp(const GSERIALIZED *geom, TSequence **sequences,
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(geom, NULL); VALIDATE_NOT_NULL(sequences, NULL);
-  if (! ensure_not_empty_array(count) || ! ensure_valid_tseqarr(sequences, count))
+  if (! ensure_not_empty_array(count))
+    return NULL;
+  for (int i = 0; i < count; i++)
+    VALIDATE_NOT_NULL(sequences[i], NULL);
+  if (! ensure_temporal_isof_type((Temporal *) sequences[0], T_TRGEOMETRY) ||
+      ! ensure_valid_tseqarr(sequences, count))
     return NULL;
   return trgeoseqset_make1_exp(geom, sequences, count, maxcount, normalize);
 }
@@ -330,6 +335,10 @@ trgeometryseqset_make_gaps(const GSERIALIZED *geom, TInstant **instants,
     return NULL;
   if (! ensure_not_empty_array(count))
     return NULL;
+  for (int i = 0; i < count; i++)
+    VALIDATE_NOT_NULL(instants[i], NULL);
+  if (! ensure_temporal_isof_type((Temporal *) instants[0], T_TRGEOMETRY))
+    return NULL;
 
   TSequence *seq;
   TSequenceSet *result;
@@ -338,6 +347,8 @@ trgeometryseqset_make_gaps(const GSERIALIZED *geom, TInstant **instants,
   if (maxt == NULL && maxdist <= 0.0)
   {
     seq = trgeometryseq_make(geom, instants, count, true, true, interp, NORMALIZE);
+    if (! seq)
+      return NULL;
     result = trgeometryseqset_make(geom, &seq, 1, NORMALIZE_NO);
     pfree(seq);
     return result;

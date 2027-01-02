@@ -281,7 +281,11 @@ trgeoseq_make_exp(const GSERIALIZED *geom, TInstant **instants,
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(geom, NULL); VALIDATE_NOT_NULL(instants, NULL);
-  if (! ensure_not_empty_array(count) ||
+  if (! ensure_not_empty_array(count))
+    return NULL;
+  for (int i = 0; i < count; i++)
+    VALIDATE_NOT_NULL(instants[i], NULL);
+  if (! ensure_temporal_isof_type((Temporal *) instants[0], T_TRGEOMETRY) ||
       ! trgeoseq_make_valid(geom, instants, count, lower_inc, upper_inc,
           interp))
     return NULL;
