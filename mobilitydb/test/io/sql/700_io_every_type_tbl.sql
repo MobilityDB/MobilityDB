@@ -227,6 +227,8 @@ SELECT asText(getValues(tcbuffer '{Cbuffer(Point(1 1), 0.3)@2001-01-01, Cbuffer(
 SELECT asText(getValues(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]'));
 SELECT asText(getValues(tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03], [Cbuffer(Point(2 2), 0.6)@2001-01-04, Cbuffer(Point(2 2), 0.6)@2001-01-05]}'));
 SELECT asEWKT(points(tcbuffer 'SRID=5676;{Cbuffer(Point(3 3), 0.3)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-02}'));
+SELECT asText(points(tcbuffer '{Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(5 5),1)@2001-01-02, Cbuffer(Point(0 0),1)@2001-01-03, Cbuffer(Point(3 3),1)@2001-01-04}'));
+SELECT asText(points(tcbuffer '{[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(5 5),1)@2001-01-02], [Cbuffer(Point(0 0),1)@2001-01-03, Cbuffer(Point(3 3),1)@2001-01-04]}'));
 SELECT asText(shiftTime(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01', '5 min'));
 SELECT asText(shiftTime(tcbuffer '{Cbuffer(Point(1 1), 0.3)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03}', '5 min'));
 SELECT asText(shiftTime(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]', '5 min'));
@@ -3145,9 +3147,25 @@ SELECT asText(minusGeometry(tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Po
 SELECT asText(atGeometry(tgeompoint '{Point(1 1 1)@2001-01-01, Point(1 1 1.25)@2001-01-02, Point(0 0 3)@2001-01-03}', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
 SELECT asText(atGeometry(tgeompoint 'Point(1 1 1.25)@2001-01-01', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
 SELECT asText(atGeometry(tgeompoint '{Point(1 1)@2001-01-01, Point(4 4)@2001-01-02}', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(atGeometry(tgeompoint '[Point(1 1 1)@2001-01-01, Point(1 1 2)@2001-01-02]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(minusGeometry(tgeompoint '[Point(1 1 1)@2001-01-01, Point(1 1 2)@2001-01-02]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(atGeometry(tgeompoint '[Point(1 1 0)@2001-01-01, Point(1 1 4)@2001-01-05]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(atGeometry(tgeompoint '[Point(-1 1 3)@2001-01-01, Point(3 1 -1)@2001-01-05]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(minusGeometry(tgeompoint '[Point(1 1 0)@2001-01-01, Point(1 1 4)@2001-01-05]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(minusGeometry(tgeompoint '[Point(-1 1 3)@2001-01-01, Point(3 1 -1)@2001-01-05]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(atGeometry(tgeompoint '(Point(3 0 0)@2001-01-01, Point(0 3 0)@2001-01-04)', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(atGeometry(tgeompoint '[Point(3 3 0)@2001-01-01, Point(3 3 4)@2001-01-05]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(minusGeometry(tgeompoint '[Point(3 3 0)@2001-01-01, Point(3 3 4)@2001-01-05]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(atGeometry(tgeompoint '{[Point(1 1 0)@2001-01-01, Point(1 1 4)@2001-01-05], [Point(1 1 1)@2001-01-06, Point(0 1 2)@2001-01-08]}', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(atGeometry(tgeompoint '[Point(0 0 0)@2001-01-01, Point(4 4 4)@2001-01-05]', geometry 'Linestring Z(1 1 1,2 2 2,2 2 5)'));
+SELECT asText(atGeometry(tgeompoint '[Point(0 0 0)@2001-01-01, Point(4 4 4)@2001-01-05]', geometry 'Point Z(3 3 3)'));
+SELECT asText(atGeometry(tgeompoint '[Point(0 0 0)@2001-01-01, Point(4 4 4)@2001-01-05]', geometry 'Polygon Z empty'));
+SELECT asText(atGeometry(tgeompoint '[Point(0 2 1)@2001-01-01, Point(8 2 1)@2001-01-09]', geometry 'Polygon Z((1 0 1,7 0 1,7 4 1,1 4 1,1 0 1),(3 1 1,5 1 1,5 3 1,3 3 1,3 1 1))'));
+SELECT asText(atGeometry(tgeompoint '[Point(-1 1 1)@2001-01-01, Point(3 1 1)@2001-01-05]', geometry 'PolyhedralSurface Z(((0 0 0,0 2 0,2 2 0,2 0 0,0 0 0)),((0 0 2,2 0 2,2 2 2,0 2 2,0 0 2)),((0 0 0,2 0 0,2 0 2,0 0 2,0 0 0)),((0 2 0,0 2 2,2 2 2,2 2 0,0 2 0)),((0 0 0,0 0 2,0 2 2,0 2 0,0 0 0)),((2 0 0,2 2 0,2 2 2,2 0 2,2 0 0)))'));
+SELECT asText(minusGeometry(tgeompoint '[Point(-1 1 1)@2001-01-01, Point(3 1 1)@2001-01-05]', geometry 'PolyhedralSurface Z(((0 0 0,0 2 0,2 2 0,2 0 0,0 0 0)),((0 0 2,2 0 2,2 2 2,0 2 2,0 0 2)),((0 0 0,2 0 0,2 0 2,0 0 2,0 0 0)),((0 2 0,0 2 2,2 2 2,2 2 0,0 2 0)),((0 0 0,0 0 2,0 2 2,0 2 0,0 0 0)),((2 0 0,2 2 0,2 2 2,2 0 2,2 0 0)))'));
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01', geography 'SRID=4326;Linestring(0 0,2 2)'));
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01', geography 'SRID=4269;Polygon((0 0,0 2,2 2,2 0,0 0))'));
-SELECT asText(atGeometry(tgeompoint '[Point(1 1 1)@2001-01-01, Point(1 1 2)@2001-01-02]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+SELECT asText(atGeometry(tgeompoint '[Point(0 0 0)@2001-01-01, Point(4 4 4)@2001-01-05]', geometry 'CircularString Z(0 0 0,1 1 0,2 0 0)'));
 SELECT asText(atStbox(tgeompoint 'Point(1 1)@2001-01-01', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
 SELECT asText(atStbox(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
 SELECT asText(atStbox(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
@@ -5529,6 +5547,8 @@ SELECT asText(getValues(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
 SELECT asText(getValues(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'));
 SELECT asText(getValues(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]'));
 SELECT asText(getValues(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}'));
+SELECT asText(points(tpose '{Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02, Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04}'));
+SELECT asText(points(tpose '{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02], [Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04]}'));
 SELECT asText(shiftTime(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', '5 min'));
 SELECT asText(shiftTime(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}', '5 min'));
 SELECT asText(shiftTime(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', '5 min'));
@@ -7656,6 +7676,8 @@ SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5
 SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(2 2), 0.5)@2001-01-02, Pose(Point(2 2), 0.5)@2001-01-03}'));
 SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.4)@2001-01-02, Pose(Point(3 3), 0.5)@2001-01-03]'));
 SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.4)@2001-01-02], [Pose(Point(3 3), 0.6)@2001-01-04, Pose(Point(3 3), 0.6)@2001-01-05]}'));
+SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02, Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04}'));
+SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02], [Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04]}'));
 SELECT asText(startInstant(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01'));
 SELECT asText(startInstant(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'));
 SELECT asText(startInstant(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]'));
@@ -7762,6 +7784,12 @@ SELECT asText(deleteTime(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1)
 SELECT asText(deleteTime(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', tstzspanset '{[2001-01-01, 2001-01-02]}'));
 SELECT asText(deleteTime(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', tstzspanset '{[2001-01-01, 2001-01-02]}'));
 SELECT asText(tprecision(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-01 00:00:04],[Pose(Point(0 0),0)@2001-01-01 00:00:06, Pose(Point(2 0),0)@2001-01-01 00:00:08]}', interval '2 secs'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(1 1),0)@2001-01-01', interval '1 day', '2001-01-01'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02, Pose(Point(4 0),0)@2001-01-03}', interval '2 days', '2001-01-01'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),1)@2001-01-05]', interval '2 days', '2001-01-01'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),1)@2001-01-05]', interval '2 days', '2001-01-01', 'linear'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-05], [Pose(Point(0 0),0)@2001-01-06, Pose(Point(4 0),0)@2001-01-08]}', interval '3 days', '2001-01-01', 'step'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-02, Pose(Point(4 0),1)@2001-01-03]', interval '7 days', '2001-01-01'));
 SELECT asText(merge(
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(5 0), 0.0)@2001-01-02]',
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0.0)@2001-01-04, Pose(Point(5 0), 0.0)@2001-01-05]'));

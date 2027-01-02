@@ -279,6 +279,9 @@ SELECT getTimestamp(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01');
 
 SELECT asEWKT(points(tcbuffer 'SRID=5676;{Cbuffer(Point(3 3), 0.3)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-02}'));
 SELECT radius(tcbuffer 'SRID=5676;{Cbuffer(Point(3 3), 0.3)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-02}');
+-- A place visited again stands once
+SELECT asText(points(tcbuffer '{Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(5 5),1)@2001-01-02, Cbuffer(Point(0 0),1)@2001-01-03, Cbuffer(Point(3 3),1)@2001-01-04}'));
+SELECT asText(points(tcbuffer '{[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(5 5),1)@2001-01-02], [Cbuffer(Point(0 0),1)@2001-01-03, Cbuffer(Point(3 3),1)@2001-01-04]}'));
 
 -------------------------------------------------------------------------------
 -- Shift and scale functions

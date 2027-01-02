@@ -291,6 +291,10 @@ SELECT duration(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)
 
 SELECT getTimestamp(tpose 'Pose(Point(1 1), 0.5)@2001-01-01');
 
+-- A place visited again stands once
+SELECT asText(points(tpose '{Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02, Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04}'));
+SELECT asText(points(tpose '{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02], [Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04]}'));
+
 -------------------------------------------------------------------------------
 -- Shift and scale functions
 -------------------------------------------------------------------------------

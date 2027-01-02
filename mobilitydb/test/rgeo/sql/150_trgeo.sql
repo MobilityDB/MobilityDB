@@ -318,6 +318,9 @@ SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5
 SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(2 2), 0.5)@2001-01-02, Pose(Point(2 2), 0.5)@2001-01-03}'));
 SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.4)@2001-01-02, Pose(Point(3 3), 0.5)@2001-01-03]'));
 SELECT asText(points(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.4)@2001-01-02], [Pose(Point(3 3), 0.6)@2001-01-04, Pose(Point(3 3), 0.6)@2001-01-05]}'));
+-- A place visited again stands once
+SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02, Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04}'));
+SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02], [Pose(Point(0 0),0)@2001-01-03, Pose(Point(3 3),0)@2001-01-04]}'));
 
 SELECT yaw(trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01');
 SELECT yaw(trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}');
@@ -665,6 +668,17 @@ SELECT numSequences(trgeometrySeqSetGaps(ARRAY[
 
 -- tprecision (extended-shape seqset)
 SELECT asText(tprecision(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-01 00:00:04],[Pose(Point(0 0),0)@2001-01-01 00:00:06, Pose(Point(2 0),0)@2001-01-01 00:00:08]}', interval '2 secs'));
+
+-- tsample: the poses are sampled and the body stays the same
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(1 1),0)@2001-01-01', interval '1 day', '2001-01-01'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02, Pose(Point(4 0),0)@2001-01-03}', interval '2 days', '2001-01-01'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),1)@2001-01-05]', interval '2 days', '2001-01-01'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),1)@2001-01-05]', interval '2 days', '2001-01-01', 'linear'));
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-05], [Pose(Point(0 0),0)@2001-01-06, Pose(Point(4 0),0)@2001-01-08]}', interval '3 days', '2001-01-01', 'step'));
+-- No time bin starts while the value is defined
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-02, Pose(Point(4 0),1)@2001-01-03]', interval '7 days', '2001-01-01'));
+/* Errors */
+SELECT tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(1 1),0)@2001-01-01', interval '0 days', '2001-01-01');
 
 -------------------------------------------------------------------------------
 -- merge: the answer of merging rigid geometries is a rigid geometry, so it
