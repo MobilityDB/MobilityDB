@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: trgeometry_trav_emit_at</title>
+<title>MobilityDB: trgeometry_trav_emit</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -128,7 +128,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__rgeo__conversion_ga43b5c7d9e0d83d5134b3032af399d498.html#ga43b5c7d9e0d83d5134b3032af399d498">trgeometry_to_tgeography</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__rgeo__conversion_ga137cc1c0fb7a5fd65104491f437de231.html#ga137cc1c0fb7a5fd65104491f437de231">trgeometry_to_tgeometry</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2rgeo_2trgeo__spatialfuncs_8c_a2369f7c9229ec04bcd566462b2adb0df.html#a2369f7c9229ec04bcd566462b2adb0df">trgeometry_translates</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2rgeo_2trgeo__spatialfuncs_8c_a1a5e3185156f7e12c67f799f6b2afb47.html#a1a5e3185156f7e12c67f799f6b2afb47">trgeometry_trav_emit_at</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2rgeo_2trgeo__spatialfuncs_8c_a21c8be14a7d253ec6adcbdc6c097da1c.html#a21c8be14a7d253ec6adcbdc6c097da1c">trgeometry_trav_emit</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2rgeo_2trgeo__spatialfuncs_8c_a8f62854c9e54c85ce1a24331a28f1600.html#a8f62854c9e54c85ce1a24331a28f1600">trgeometry_trav_emit_inst</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2rgeo_2trgeo__spatialfuncs_8c_ae63c8a6a45a5ec1d705fd72723a11874.html#ae63c8a6a45a5ec1d705fd72723a11874">trgeometry_trav_segment</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__rgeo__accessor_gafad5e1f103acc3df6c73a5f221afbaf2.html#gafad5e1f103acc3df6c73a5f221afbaf2">trgeometry_traversed_area</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2rgeo_2trgeo__spatialfuncs_8c_adb1089b2cd87798265b5dc5a2ed5644a.html#adb1089b2cd87798265b5dc5a2ed5644a">trgeometry_triangle_append</a></td></tr>
@@ -140,8 +141,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a1a5e3185156f7e12c67f799f6b2afb47" name="a1a5e3185156f7e12c67f799f6b2afb47"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1a5e3185156f7e12c67f799f6b2afb47">&#9670;&#160;</a></span>trgeometry_trav_emit_at()</h2>
+<a id="a21c8be14a7d253ec6adcbdc6c097da1c" name="a21c8be14a7d253ec6adcbdc6c097da1c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a21c8be14a7d253ec6adcbdc6c097da1c">&#9670;&#160;</a></span>trgeometry_trav_emit()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -150,10 +151,10 @@ $(function() {
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static void trgeometry_trav_emit_at </td>
+          <td class="memname">static void trgeometry_trav_emit </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="structTemporal.html">Temporal</a> *&#160;</td>
-          <td class="paramname"><em>temp</em>, </td>
+          <td class="paramtype"><a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> *&#160;</td>
+          <td class="paramname"><em>gs</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -192,10 +193,10 @@ $(function() {
 </table>
 </div><div class="memdoc">
 
-<p>Append the materialised polygon at timestamp <code>t</code> to the running placements, growing them as needed. </p>
+<p>Append a placement of the body to the running placements, growing them as needed. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> rigid geometry </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Placement, which the placements own </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">t</td><td>Timestamp </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">turn</td><td>True if the body turns on its way to this placement </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">start</td><td>True if this placement starts a sequence </td></tr>
