@@ -494,7 +494,7 @@ arcs as arcs (a `CURVEPOLYGON`, or a `MULTISURFACE` of them).
 |---|---|---|---|
 | polygon, multipolygon | positive | round joins | the region the offset curves wind around at least once |
 | line, multiline | positive | round joins, any cap | the same, each line walked out to its end and back under a round cap; under a flat or a square cap, the strips of its end segments and the buffer with round caps of the line between them |
-| polygon, multipolygon | negative | round joins | the region the offset curves of the complement wind around clockwise |
+| polygon, multipolygon, curve polygon, multisurface | negative | round joins | the region the offset curves of the complement wind around clockwise |
 | multipoint | positive | none | the region the circles about its points wind around at least once, a point repeating another dropped |
 | circular string, compound curve, multicurve | positive | round joins, any cap | the region the offset curves wind around at least once, each curve walked out to its end and back, or, under a flat or a square cap, the strips of its end elements and the curve between them |
 | curve polygon, multisurface | positive | round joins | the region the offset curves of its rings wind around at least once |
@@ -571,7 +571,22 @@ of it; the unbounded part of the complement adds one to the winding number
 everywhere, so the erosion is the set of points the curves wind around
 clockwise at least once. That holds however a grown hole meets the contracted
 exterior: inside it, around it, or crossing it. A polygon whose smallest
-enclosing circle is no larger than `r` holds no point of its erosion.
+enclosing circle is no larger than `r` holds no point of its erosion. The rings
+of a curve polygon are offset the same way, their arcs as arcs.
+
+**A negative distance with no exact answer raises an error.** A curve polygon
+or a multisurface with mitre or bevel joins, a triangle, a TIN, a polyhedral
+surface and a collection holding a surface raise
+`MEOS_ERR_FEATURE_NOT_SUPPORTED`, as does a curve polygon with a ring that
+encloses no area or whose sense is not told, or whose arcs the distance may or
+may not cover. So does one whose offset curves coincide, as those of a ring between
+two circles do at exactly half its width: the erosion is empty there and the
+arrangement does not tell it. An empty geometry answers a negative distance only
+where the erosion is empty, or where the geometry holds no surface.
+
+A zero distance answers the surface itself. A collection holding a surface
+beside a point or a line, and a curve polygon with a ring that encloses no area,
+raise the same error, and a polygon that encloses no area answers an empty one.
 
 **Where the arrangement leaves a question open**, the buffer of a polygon is
 built on the older path, whose answers read the tolerances of section 3 and
@@ -652,6 +667,7 @@ rests on a rounding.
 | lines with round joins and round, flat or square caps | 1712 lines at two distances, a grid about each and points along and across each end at 0.999 and 1.001 of the distance | 1021872 of 1021872, with no decline |
 | multipoints | 300 multipoints of two to eight points at two distances, a grid about each and points about every crossing of two circles at 0.999 and 1.001 of the distance | 44728 of 44728, with no decline |
 | erosions | 62800 points about 400 eroded squares and squares with holes; 12366 points about 192 natural areas | 62800 of 62800 and 12366 of 12366, with no decline |
+| erosions of curve polygons and multisurfaces | points inside 240 shapes of segments and arcs turning both ways, half of the surfaces with a hole, at coordinates near 0, 1e3 and 5e5, each at 0.5, 0.95, 0.999, 1.001, 1.05 and 2 of its distance to the boundary | 14529 of 14529, with 9 declined |
 | circular strings, compound curves and curve polygons | 200 geometries of one to three arcs, whole circles among them, at three distances, a grid about each and points at 0.999 and 1.001 of the distance from every arc and every end | 41268 of 41268, with no decline |
 | curve polygons bounded by whole circles, with and without a circular hole | 60 discs at distances below and above the radius of the hole, points at 0.999 and 1.001 of the distance from either circle | 11087 of 11087, with no decline |
 | circular strings and compound curves under a flat or a square cap | 120 curves of one to three arcs, ending in segments or arcs, at 0.3 and 0.97 of the smallest radius of their end arcs, a grid about each, points at 0.999 and 1.001 of the distance from every arc, segment and end, and on both sides of every cut and of every side and corner of a square | 57760 of 57760, with no decline |
