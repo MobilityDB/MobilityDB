@@ -30,9 +30,15 @@ var searchData=
   ['pg_5fss_5ftdwithin_27',['PG_SS_TDWITHIN',['../mobilitydb_2src_2geo_2tgeo__spatialrels_8c_a0a938aaa84f95e6c1d0e7c8f63859918.html#a0a938aaa84f95e6c1d0e7c8f63859918a362669b4c20e67927bf8b118fa29c0b4',1,'tgeo_spatialrels.c']]],
   ['pg_5fss_5ftintersects_28',['PG_SS_TINTERSECTS',['../mobilitydb_2src_2geo_2tgeo__spatialrels_8c_a0a938aaa84f95e6c1d0e7c8f63859918.html#a0a938aaa84f95e6c1d0e7c8f63859918a5c2cedf682944d5a086a6955e640c85b',1,'tgeo_spatialrels.c']]],
   ['pg_5fss_5fttouches_29',['PG_SS_TTOUCHES',['../mobilitydb_2src_2geo_2tgeo__spatialrels_8c_a0a938aaa84f95e6c1d0e7c8f63859918.html#a0a938aaa84f95e6c1d0e7c8f63859918a37a269f8ded83f0482b484565f2b6fb4',1,'tgeo_spatialrels.c']]],
-  ['pose_5fmeet_5fall_30',['POSE_MEET_ALL',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358ad4e32b24d0039cc3dade5fdb4077da3b',1,'pose.h']]],
-  ['pose_5fmeet_5fangle_31',['POSE_MEET_ANGLE',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358a1506346e7c9ad19a829f47ee92911e00',1,'pose.h']]],
-  ['pose_5fmeet_5ffrac_32',['POSE_MEET_FRAC',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358a72bcc67ddc577be98d7744c35a6b1152',1,'pose.h']]],
-  ['pose_5fmeet_5fnone_33',['POSE_MEET_NONE',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358a3387d803d224c8801d5070c5a235a0ff',1,'pose.h']]],
-  ['pose_5fmeet_5fturn_34',['POSE_MEET_TURN',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358aae07a4327cc73b42e033e259ec08971b',1,'pose.h']]]
+  ['pj_5fregion_5fconic_30',['PJ_REGION_CONIC',['../pj__region_8c_a0810a4fef0d52750e9a96e1bea10146e.html#a0810a4fef0d52750e9a96e1bea10146eaa38c4e5ceb5d93344cf02f1518971fc0',1,'pj_region.c']]],
+  ['pj_5fregion_5fcylindrical_31',['PJ_REGION_CYLINDRICAL',['../pj__region_8c_a0810a4fef0d52750e9a96e1bea10146e.html#a0810a4fef0d52750e9a96e1bea10146ead564359ddb16584bb37d227ddc674dfd',1,'pj_region.c']]],
+  ['pj_5fregion_5flonlat_32',['PJ_REGION_LONLAT',['../pj__region_8c_a0810a4fef0d52750e9a96e1bea10146e.html#a0810a4fef0d52750e9a96e1bea10146ea1c64f4483cf256bf530d8eb4a418d493',1,'pj_region.c']]],
+  ['pj_5fregion_5fnone_33',['PJ_REGION_NONE',['../pj__region_8c_a0810a4fef0d52750e9a96e1bea10146e.html#a0810a4fef0d52750e9a96e1bea10146ea85bb86864d1f85ae5959567a9cea4bbc',1,'pj_region.c']]],
+  ['pj_5fregion_5fpolar_34',['PJ_REGION_POLAR',['../pj__region_8c_a0810a4fef0d52750e9a96e1bea10146e.html#a0810a4fef0d52750e9a96e1bea10146eaa5550c14a62725266e9b2551304893c0',1,'pj_region.c']]],
+  ['pj_5fregion_5ftransverse_35',['PJ_REGION_TRANSVERSE',['../pj__region_8c_a0810a4fef0d52750e9a96e1bea10146e.html#a0810a4fef0d52750e9a96e1bea10146eaf0bf7c36d414a11ff6e3e36b18c1f6fb',1,'pj_region.c']]],
+  ['pose_5fmeet_5fall_36',['POSE_MEET_ALL',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358ad4e32b24d0039cc3dade5fdb4077da3b',1,'pose.h']]],
+  ['pose_5fmeet_5fangle_37',['POSE_MEET_ANGLE',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358a1506346e7c9ad19a829f47ee92911e00',1,'pose.h']]],
+  ['pose_5fmeet_5ffrac_38',['POSE_MEET_FRAC',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358a72bcc67ddc577be98d7744c35a6b1152',1,'pose.h']]],
+  ['pose_5fmeet_5fnone_39',['POSE_MEET_NONE',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358a3387d803d224c8801d5070c5a235a0ff',1,'pose.h']]],
+  ['pose_5fmeet_5fturn_40',['POSE_MEET_TURN',['../pose_8h_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358aae07a4327cc73b42e033e259ec08971b',1,'pose.h']]]
 ];

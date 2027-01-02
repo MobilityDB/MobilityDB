@@ -12,5 +12,6 @@ var searchData=
   ['exact_5farea_5fdifference_9',['EXACT_AREA_DIFFERENCE',['../geo__op__diff_8c_af2ddf83148ec419f9371771b49de5772.html#af2ddf83148ec419f9371771b49de5772',1,'geo_op_diff.c']]],
   ['exact_5fsum_5fmaxterms_10',['EXACT_SUM_MAXTERMS',['../geo__dyadic_8h_aa6dde7143a77884173476dc0b41de375.html#aa6dde7143a77884173476dc0b41de375',1,'geo_dyadic.h']]],
   ['expand_11',['EXPAND',['../tpoint__expand_8c_a4e1ead0ea3ebe3b9eb9dc9564c524ccc.html#a4e1ead0ea3ebe3b9eb9dc9564c524ccc',1,'tpoint_expand.c']]],
-  ['expand_5fseq_12',['EXPAND_SEQ',['../ttext__expand_8c_accc65d8dc3b6c9d7b9dd81f43f2538bb.html#accc65d8dc3b6c9d7b9dd81f43f2538bb',1,'ttext_expand.c']]]
+  ['expand_5fseq_12',['EXPAND_SEQ',['../ttext__expand_8c_accc65d8dc3b6c9d7b9dd81f43f2538bb.html#accc65d8dc3b6c9d7b9dd81f43f2538bb',1,'ttext_expand.c']]],
+  ['expected_13',['EXPECTED',['../points__repeated__test_8c_a77886eea637cd9d7ea6f30c9843a128c.html#a77886eea637cd9d7ea6f30c9843a128c',1,'points_repeated_test.c']]]
 ];

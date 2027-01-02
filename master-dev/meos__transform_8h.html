@@ -81,6 +81,7 @@ $(function() {
 <div class="contents">
 <div class="textblock"><code>#include &lt;postgres.h&gt;</code><br />
 <code>#include &lt;liblwgeom.h&gt;</code><br />
+<code>#include &quot;<a class="el" href="pj__region_8h_source.html">geo/pj_region.h</a>&quot;</code><br />
 </div>
 <p><a href="meos__transform_8h_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
@@ -132,6 +133,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a5170604d4f1e3a3bb702c852cb0555fd"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__transform_8h_a5170604d4f1e3a3bb702c852cb0555fd.html#a5170604d4f1e3a3bb702c852cb0555fd">lwproj_lookup</a> (int32_t srid_from, int32_t srid_to, <a class="el" href="structLWPROJ.html">LWPROJ</a> **pj)</td></tr>
 <tr class="memdesc:a5170604d4f1e3a3bb702c852cb0555fd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return 1 if the projection structure was read from the PROJ cache, return 0 otherwise.  <a href="meos__transform_8h_a5170604d4f1e3a3bb702c852cb0555fd.html#a5170604d4f1e3a3bb702c852cb0555fd">More...</a><br /></td></tr>
 <tr class="separator:a5170604d4f1e3a3bb702c852cb0555fd"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac2f77b12f69b9b2e830e54b04f305701"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structPJRegion.html">PJRegion</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__transform_8h_ac2f77b12f69b9b2e830e54b04f305701.html#ac2f77b12f69b9b2e830e54b04f305701">pj_region_lookup</a> (const <a class="el" href="structLWPROJ.html">LWPROJ</a> *pj)</td></tr>
+<tr class="memdesc:ac2f77b12f69b9b2e830e54b04f305701"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return what a transformation of the cache is made of, kept in the cache with the transformation.  <a href="meos__transform_8h_ac2f77b12f69b9b2e830e54b04f305701.html#ac2f77b12f69b9b2e830e54b04f305701">More...</a><br /></td></tr>
+<tr class="separator:ac2f77b12f69b9b2e830e54b04f305701"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5f52970397e99dbd3a5b0db6067a8994"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__transform_8h_a5f52970397e99dbd3a5b0db6067a8994.html#a5f52970397e99dbd3a5b0db6067a8994">spheroid_init_from_srid</a> (int32_t srid, <a class="el" href="structSPHEROID.html">SPHEROID</a> *<a class="el" href="trgeo__distance_8txt_adf47cd2cc5caf41bf8da9bc59ccd4d68.html#adf47cd2cc5caf41bf8da9bc59ccd4d68">s</a>)</td></tr>
 <tr class="memdesc:a5f52970397e99dbd3a5b0db6067a8994"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return 1 if the spheroid in the last argument was initialized from an SRID, return 0 otherwise.  <a href="meos__transform_8h_a5f52970397e99dbd3a5b0db6067a8994.html#a5f52970397e99dbd3a5b0db6067a8994">More...</a><br /></td></tr>
 <tr class="separator:a5f52970397e99dbd3a5b0db6067a8994"><td class="memSeparator" colspan="2">&#160;</td></tr>
