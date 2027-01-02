@@ -33,7 +33,7 @@ each commit it rewrites, and the lines it is approved for.
 - `fix/step-sequence-of-rigid-geometries` rewrites `a8e931bf50` (the owner, 2027-01-02: "approve"): three lines of the expected output of `700_io_every_type_tbl`, which `tools/gen_io_test.py` regenerates; its state is #3928's.
 - `feat/name-the-point-constructors` rewrites `d781631cb3` and rewrites `87ef1a4f8f` (the owner, 2027-01-02: "agree"): seven lines declaring or defining `geompoint_make3dz`, `geogpoint_make3dz`, `pose_make_2d` and `pose_make_3d`, and three calls of `allocator_test.c`, which take the names `geompoint_make3d`, `geogpoint_make3d`, `pose_make2d` and `pose_make3d`; and it rewrites `44a733a074` (the owner, 2027-01-02: "approve"): one call of `geompoint_make3dz` in `geo_test.c`, which takes the name `geompoint_make3d`; its state is #3928's.
 - `fix/buffer-mitre-erosion` rewrites `48759a35c3` (the owner, 2027-01-02: "as you recommend"): one line of `doc/specs/meos-exact-geometry.md`, whose sentence on the erosion of a polygon with a ring that encloses no area is stated for round joins, since an erosion with bevel or mitre joins does not take the older path.
-- `fix/erosion-slit-hole` rewrites `48759a35c3` and rewrites `afc094d22f` (the owner, 2027-01-02: "as you recommend"): the two lines of the same sentence, which states that the erosion of a polygon with round joins is built on the older path where the arrangement leaves a question open, since a hole that encloses no area is answered exactly.
+- `fix/erosion-slit-hole` rewrites `2b2ae6d5e3` (19), rewrites `913d0f8d54` (6), rewrites `afc094d22f` (5), rewrites `7cadc030e5` (3) (the owner, 2027-01-02: "rewrite"): 33 lines of `geo_buffer.c`, where the erosion with bevel and mitre joins also takes round ones and one function, `buffer_ring_covered`, tests whether a circle of the distance holds a ring; and rewrites `48759a35c3` (the owner, 2027-01-02: "as you recommend"): the two lines of the specification, now of `2b2ae6d5e3` and `afc094d22f`, which state that the erosion of a polygon with round joins is built on the older path where the arrangement leaves a question open, since a hole that encloses no area is answered exactly.
 
 ## The merged tasks
 
@@ -565,4 +565,6 @@ each commit it rewrites, and the lines it is approved for.
 | `1146ffabf9` | #4533 | `fix/buffer-flat-polygon` |
 | `48759a35c3` | #4535 | `fix/buffer-curves-touching` |
 | `621b3cd590` | #4545 | `fix/closed-surface-holes` |
+| `62bee3b0cc` | #4550 | `fix/erosion-touching-hole` |
+| `2b2ae6d5e3` | #4552 | `fix/buffer-mitre-erosion` |
 | `196763936a` | #4553 | `fix/ever-excluded-bounds` |
