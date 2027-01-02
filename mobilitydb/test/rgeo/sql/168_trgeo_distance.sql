@@ -447,3 +447,10 @@ SELECT tDwithin(trgeometry 'Polygon((0 0,2 0,0 1,0 0));[Pose(Point(-2 7),0)@2001
 -- An edge of the body passes parallel to the line while its corner stands
 -- opposite the end of the line: the edge faces that end afterwards
 SELECT round(tDistance(trgeometry 'Polygon((0 0,1 0,1 3,0 3,0 0));[Pose(Point(-2 -7),0)@2001-01-01, Pose(Point(-2 -7),1.5)@2001-01-02]', geometry 'LineString(-4 3,6 5)'), 6);
+
+-------------------------------------------------------------------------------
+-- A body that turns meets one of two points between two microseconds
+SELECT eIntersects(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00, Pose(Point(15000000 0),0.3)@2001-01-01 00:00:01]', geometry 'MultiPoint(7300000.3 0.5,7300000.3 9000)'),
+  eDwithin(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00, Pose(Point(15000000 0),0.3)@2001-01-01 00:00:01]', geometry 'MultiPoint(7300000.3 0.5,7300000.3 9000)', 0),
+  nearestApproachDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00, Pose(Point(15000000 0),0.3)@2001-01-01 00:00:01]', geometry 'MultiPoint(7300000.3 0.5,7300000.3 9000)');
+SELECT round(tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00, Pose(Point(15 0),0.3)@2001-01-01 00:00:01]', geometry 'MultiPoint(7.3 1.02,7.3 9)'), 6);

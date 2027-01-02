@@ -1369,18 +1369,16 @@ parse_mfjson_datetimes(json_object *mfjson, int *count)
   TimestampTz *times = palloc(sizeof(TimestampTz) * ndates);
   for (int i = 0; i < ndates; i++)
   {
-    json_object* datevalue = NULL;
-    datevalue = json_object_array_get_idx(datetimes, i);
-    const char *strdatevalue = json_object_get_string(datevalue);
-    if (strdatevalue)
+    json_object *datevalue = json_object_array_get_idx(datetimes, i);
+    if (json_object_get_type(datevalue) != json_type_string)
     {
-      char datetime[33];
-      strcpy(datetime, strdatevalue);
-      /* Replace 'T' by ' ' before converting to timestamptz */
-      datetime[10] = ' ';
-      /* The last argument is for an unused typmod */
-      times[i] = pg_timestamptz_in(datetime, -1);
+      meos_error(ERROR, MEOS_ERR_MFJSON_INPUT,
+        "Invalid value of 'datetimes' array in MFJSON string");
+      pfree(times);
+      return NULL;
     }
+    /* The last argument is for an unused typmod */
+    times[i] = pg_timestamptz_in(json_object_get_string(datevalue), -1);
   }
   *count = ndates;
   return times;
@@ -1464,8 +1462,18 @@ tinstant_from_mfjson(json_object *mfjson, bool spatial, int32 srid,
   if (! values)
     return NULL;
   TimestampTz *times = parse_mfjson_datetimes(mfjson, &ndates);
+  /* The parser of the datetimes raised the error */
+  if (! times)
+  {
+    for (int i = 0; i < nvalues; i++)
+      DATUM_FREE(values[i], temptype_basetype(temptype));
+    pfree(values);
+    return NULL;
+  }
   if (nvalues != 1 || ndates != 1)
   {
+    for (int i = 0; i < nvalues; i++)
+      DATUM_FREE(values[i], temptype_basetype(temptype));
     pfree(values); pfree(times);
     meos_error(ERROR, MEOS_ERR_MFJSON_INPUT,
       "Invalid number of elements in '%s' and/or 'datetimes' arrays",
@@ -1549,8 +1557,19 @@ tinstarr_from_mfjson(json_object *mfjson, bool isgeo, int32_t srid,
   if (! values)
     return NULL;
   TimestampTz *times = parse_mfjson_datetimes(mfjson, &ndates);
+  /* The parser of the datetimes raised the error */
+  if (! times)
+  {
+    for (int i = 0; i < nvalues; i++)
+      DATUM_FREE(values[i], temptype_basetype(temptype));
+    pfree(values);
+    return NULL;
+  }
   if (nvalues != ndates)
   {
+    for (int i = 0; i < nvalues; i++)
+      DATUM_FREE(values[i], temptype_basetype(temptype));
+    pfree(values); pfree(times);
     meos_error(ERROR, MEOS_ERR_MFJSON_INPUT,
       "Distinct number of elements in '%s' and 'datetimes' arrays",
       ! isgeo ? "values" : "coordinates");
