@@ -2447,9 +2447,9 @@ SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(1 0)')), 6
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(1 1)')), 6);
-   round   
------------
- 44.995636
+  round   
+----------
+ 45.18804
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(0 1)')), 6);
@@ -2459,9 +2459,9 @@ SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(0 1)')), 6
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(-1 1)')), 6);
-   round    
-------------
- 315.004364
+   round   
+-----------
+ 314.81196
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(-1 0)')), 6);
@@ -2471,9 +2471,9 @@ SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(-1 0)')), 
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(-1 -1)')), 6);
-   round    
-------------
- 224.995636
+   round   
+-----------
+ 225.18804
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(0 -1)')), 6);
@@ -2483,9 +2483,44 @@ SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(0 -1)')), 
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(1 -1)')), 6);
+   round   
+-----------
+ 134.81196
+(1 row)
+
+-- The bearing is the azimuth on the ellipsoid, as PostGIS computes it
+SELECT round(degrees(bearing(geography 'Point(4.35 50.85)', geography 'Point(2.35 48.86)')), 6);
    round    
 ------------
- 135.004364
+ 213.783469
+(1 row)
+
+SELECT bearing(p, q) = ST_Azimuth(p, q) FROM (VALUES
+  (geography 'Point(4.35 50.85)', geography 'Point(2.35 48.86)')) AS t(p, q);
+ ?column? 
+----------
+ t
+(1 row)
+
+-- Two points a few centimetres apart
+SELECT round(degrees(bearing(geography 'Point(0 0)', geography 'Point(5e-7 0)')), 6);
+ round 
+-------
+    90
+(1 row)
+
+-- Two points on either side of the antimeridian
+SELECT round(degrees(bearing(geography 'Point(179 0)', geography 'Point(-179 0)')), 6);
+ round 
+-------
+    90
+(1 row)
+
+-- From the north pole every direction is a southern one
+SELECT round(degrees(bearing(geography 'Point(0 90)', geography 'Point(0 80)')), 6);
+ round 
+-------
+   180
 (1 row)
 
 SELECT round(degrees(bearing(geometry 'Point(1 1)', tgeompoint 'Point(2 2)@2001-01-01')), 6);
@@ -2593,25 +2628,25 @@ SELECT round(degrees(bearing(geometry 'Point Z empty', tgeompoint '{[Point(2 2 2
 SELECT round(degrees(bearing(geography 'Point(1 1)', tgeogpoint 'Point(2.5 2.5)@2001-01-01')), 6);
                  round                  
 ----------------------------------------
- 44.966183@Mon Jan 01 00:00:00 2001 PST
+ 45.158416@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(1 1)', tgeogpoint '{Point(2.5 2.5)@2001-01-01, Point(1.5 1.5)@2001-01-02, Point(2.5 2.5)@2001-01-03}')), 6);
                                                           round                                                           
 --------------------------------------------------------------------------------------------------------------------------
- {44.966183@Mon Jan 01 00:00:00 2001 PST, 44.988001@Tue Jan 02 00:00:00 2001 PST, 44.966183@Wed Jan 03 00:00:00 2001 PST}
+ {45.158416@Mon Jan 01 00:00:00 2001 PST, 45.180332@Tue Jan 02 00:00:00 2001 PST, 45.158416@Wed Jan 03 00:00:00 2001 PST}
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(1 1)', tgeogpoint '[Point(2.5 2.5)@2001-01-01, Point(1.5 1.5)@2001-01-02, Point(2.5 2.5)@2001-01-03]')), 6);
                                                           round                                                           
 --------------------------------------------------------------------------------------------------------------------------
- [44.966183@Mon Jan 01 00:00:00 2001 PST, 44.988001@Tue Jan 02 00:00:00 2001 PST, 44.966183@Wed Jan 03 00:00:00 2001 PST]
+ [45.158416@Mon Jan 01 00:00:00 2001 PST, 45.180332@Tue Jan 02 00:00:00 2001 PST, 45.158416@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(1 1)', tgeogpoint '{[Point(2.5 2.5)@2001-01-01, Point(1.5 1.5)@2001-01-02, Point(2.5 2.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}')), 6);
                                                                                                     round                                                                                                     
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[44.966183@Mon Jan 01 00:00:00 2001 PST, 44.988001@Tue Jan 02 00:00:00 2001 PST, 44.966183@Wed Jan 03 00:00:00 2001 PST], [44.935629@Thu Jan 04 00:00:00 2001 PST, 44.935629@Fri Jan 05 00:00:00 2001 PST]}
+ {[45.158416@Mon Jan 01 00:00:00 2001 PST, 45.180332@Tue Jan 02 00:00:00 2001 PST, 45.158416@Wed Jan 03 00:00:00 2001 PST], [45.127726@Thu Jan 04 00:00:00 2001 PST, 45.127726@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point empty', tgeogpoint 'Point(2.5 2.5)@2001-01-01')), 6);
@@ -2641,25 +2676,25 @@ SELECT round(degrees(bearing(geography 'Point empty', tgeogpoint '{[Point(2.5 2.
 SELECT round(degrees(bearing(geography 'Point(1 1 1)', tgeogpoint 'Point(2.5 2.5 2.5)@2001-01-01')), 6);
                  round                  
 ----------------------------------------
- 44.966183@Mon Jan 01 00:00:00 2001 PST
+ 45.158416@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(1 1 1)', tgeogpoint '{Point(2.5 2.5 2.5)@2001-01-01, Point(1.5 1.5 1.5)@2001-01-02, Point(2.5 2.5 2.5)@2001-01-03}')), 6);
                                                           round                                                           
 --------------------------------------------------------------------------------------------------------------------------
- {44.966183@Mon Jan 01 00:00:00 2001 PST, 44.988001@Tue Jan 02 00:00:00 2001 PST, 44.966183@Wed Jan 03 00:00:00 2001 PST}
+ {45.158416@Mon Jan 01 00:00:00 2001 PST, 45.180332@Tue Jan 02 00:00:00 2001 PST, 45.158416@Wed Jan 03 00:00:00 2001 PST}
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(1 1 1)', tgeogpoint '[Point(2.5 2.5 2.5)@2001-01-01, Point(1.5 1.5 1.5)@2001-01-02, Point(2.5 2.5 2.5)@2001-01-03]')), 6);
                                                           round                                                           
 --------------------------------------------------------------------------------------------------------------------------
- [44.966183@Mon Jan 01 00:00:00 2001 PST, 44.988001@Tue Jan 02 00:00:00 2001 PST, 44.966183@Wed Jan 03 00:00:00 2001 PST]
+ [45.158416@Mon Jan 01 00:00:00 2001 PST, 45.180332@Tue Jan 02 00:00:00 2001 PST, 45.158416@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point(1 1 1)', tgeogpoint '{[Point(2.5 2.5 2.5)@2001-01-01, Point(1.5 1.5 1.5)@2001-01-02, Point(2.5 2.5 2.5)@2001-01-03],[Point(3.5 3.5 3.5)@2001-01-04, Point(3.5 3.5 3.5)@2001-01-05]}')), 6);
                                                                                                     round                                                                                                     
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[44.966183@Mon Jan 01 00:00:00 2001 PST, 44.988001@Tue Jan 02 00:00:00 2001 PST, 44.966183@Wed Jan 03 00:00:00 2001 PST], [44.935629@Thu Jan 04 00:00:00 2001 PST, 44.935629@Fri Jan 05 00:00:00 2001 PST]}
+ {[45.158416@Mon Jan 01 00:00:00 2001 PST, 45.180332@Tue Jan 02 00:00:00 2001 PST, 45.158416@Wed Jan 03 00:00:00 2001 PST], [45.127726@Thu Jan 04 00:00:00 2001 PST, 45.127726@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT round(degrees(bearing(geography 'Point Z empty', tgeogpoint 'Point(2.5 2.5 2.5)@2001-01-01')), 6);
@@ -2804,25 +2839,25 @@ SELECT round(degrees(bearing(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001
 SELECT round(degrees(bearing(tgeogpoint 'Point(1.5 1.5)@2001-01-01', geography 'Point(1 1)')), 6);
                   round                  
 -----------------------------------------
- 224.998908@Mon Jan 01 00:00:00 2001 PST
+ 225.191239@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT round(degrees(bearing(tgeogpoint '{Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03}', geography 'Point(1 1)')), 6);
                                                             round                                                            
 -----------------------------------------------------------------------------------------------------------------------------
- {224.998908@Mon Jan 01 00:00:00 2001 PST, 225.011997@Tue Jan 02 00:00:00 2001 PST, 224.998908@Wed Jan 03 00:00:00 2001 PST}
+ {225.191239@Mon Jan 01 00:00:00 2001 PST, 225.204231@Tue Jan 02 00:00:00 2001 PST, 225.191239@Wed Jan 03 00:00:00 2001 PST}
 (1 row)
 
 SELECT round(degrees(bearing(tgeogpoint '[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03]', geography 'Point(1 1)')), 6);
                                                             round                                                            
 -----------------------------------------------------------------------------------------------------------------------------
- [224.998908@Mon Jan 01 00:00:00 2001 PST, 225.011997@Tue Jan 02 00:00:00 2001 PST, 224.998908@Wed Jan 03 00:00:00 2001 PST]
+ [225.191239@Mon Jan 01 00:00:00 2001 PST, 225.204231@Tue Jan 02 00:00:00 2001 PST, 225.191239@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
 SELECT round(degrees(bearing(tgeogpoint '{[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}', geography 'Point(1 1)')), 6);
                                                                                                        round                                                                                                       
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[224.998908@Mon Jan 01 00:00:00 2001 PST, 225.011997@Tue Jan 02 00:00:00 2001 PST, 224.998908@Wed Jan 03 00:00:00 2001 PST], [225.033817@Thu Jan 04 00:00:00 2001 PST, 225.033817@Fri Jan 05 00:00:00 2001 PST]}
+ {[225.191239@Mon Jan 01 00:00:00 2001 PST, 225.204231@Tue Jan 02 00:00:00 2001 PST, 225.191239@Wed Jan 03 00:00:00 2001 PST], [225.225915@Thu Jan 04 00:00:00 2001 PST, 225.225915@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT round(degrees(bearing(tgeogpoint 'Point(1.5 1.5)@2001-01-01', geography 'Point empty')), 6);
@@ -2852,25 +2887,25 @@ SELECT round(degrees(bearing(tgeogpoint '{[Point(1.5 1.5)@2001-01-01, Point(2.5 
 SELECT round(degrees(bearing(tgeogpoint 'Point(1.5 1.5 1.5)@2001-01-01', geography 'Point(1 1 1)')), 6);
                   round                  
 -----------------------------------------
- 224.998908@Mon Jan 01 00:00:00 2001 PST
+ 225.191239@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT round(degrees(bearing(tgeogpoint '{Point(1.5 1.5 1.5)@2001-01-01, Point(2.5 2.5 2.5)@2001-01-02, Point(1.5 1.5 1.5)@2001-01-03}', geography 'Point(1 1 1)')), 6);
                                                             round                                                            
 -----------------------------------------------------------------------------------------------------------------------------
- {224.998908@Mon Jan 01 00:00:00 2001 PST, 225.011997@Tue Jan 02 00:00:00 2001 PST, 224.998908@Wed Jan 03 00:00:00 2001 PST}
+ {225.191239@Mon Jan 01 00:00:00 2001 PST, 225.204231@Tue Jan 02 00:00:00 2001 PST, 225.191239@Wed Jan 03 00:00:00 2001 PST}
 (1 row)
 
 SELECT round(degrees(bearing(tgeogpoint '[Point(1.5 1.5 1.5)@2001-01-01, Point(2.5 2.5 2.5)@2001-01-02, Point(1.5 1.5 1.5)@2001-01-03]', geography 'Point(1 1 1)')), 6);
                                                             round                                                            
 -----------------------------------------------------------------------------------------------------------------------------
- [224.998908@Mon Jan 01 00:00:00 2001 PST, 225.011997@Tue Jan 02 00:00:00 2001 PST, 224.998908@Wed Jan 03 00:00:00 2001 PST]
+ [225.191239@Mon Jan 01 00:00:00 2001 PST, 225.204231@Tue Jan 02 00:00:00 2001 PST, 225.191239@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
 SELECT round(degrees(bearing(tgeogpoint '{[Point(1.5 1.5 1.5)@2001-01-01, Point(2.5 2.5 2.5)@2001-01-02, Point(1.5 1.5 1.5)@2001-01-03],[Point(3.5 3.5 3.5)@2001-01-04, Point(3.5 3.5 3.5)@2001-01-05]}', geography 'Point(1 1 1)')), 6);
                                                                                                        round                                                                                                       
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[224.998908@Mon Jan 01 00:00:00 2001 PST, 225.011997@Tue Jan 02 00:00:00 2001 PST, 224.998908@Wed Jan 03 00:00:00 2001 PST], [225.033817@Thu Jan 04 00:00:00 2001 PST, 225.033817@Fri Jan 05 00:00:00 2001 PST]}
+ {[225.191239@Mon Jan 01 00:00:00 2001 PST, 225.204231@Tue Jan 02 00:00:00 2001 PST, 225.191239@Wed Jan 03 00:00:00 2001 PST], [225.225915@Thu Jan 04 00:00:00 2001 PST, 225.225915@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT round(degrees(bearing(tgeogpoint 'Point(1.5 1.5 1.5)@2001-01-01', geography 'Point Z empty')), 6);

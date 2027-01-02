@@ -539,6 +539,19 @@ whose smallest enclosing circle is no larger than `r` lies within the
 distance of its own ring and is covered whole, the radius of that circle
 compared with `r` exactly from the points that define it.
 
+**A surface whose shell winds around no point is buffered as the line its
+shell draws.** Such a shell runs out and back along itself, or is one point
+repeated, so the points of the surface are those of its linework, and its buffer
+is that of the closed line of the shell, or the disc about the point. The
+question is exact: the shell winds around no point where, at every vertex and for
+every line through it, as many segments of the line leave the vertex as reach it.
+An area of 0 does not answer it, the two lobes of a figure of eight cancelling
+in the area. The shell of a curve polygon is read the same way, an arc cancelling
+with the arc of the same three points run back; a shell whose way back writes
+one circle with other points is not told, and its buffer is then not the one of
+its linework. Such a surface is one member of a multi
+geometry or a collection.
+
 **A flat or a square cap is read off strips.** A flat cap leaves out the half
 disc about an end, part of which the disc about the vertex before it may
 cover; a curve turning back across the end would take that part from the

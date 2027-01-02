@@ -1413,7 +1413,7 @@ SELECT round(degrees(angularDifference(tgeompoint '{[Point(1 1)@2001-01-01,
 				<programlisting role="syntax" xml:space="preserve">
 bearing({tpoint,point},{tpoint,point}) → tfloat
 </programlisting>
-				<para>Notice that this function does not accept two temporal geographic points.</para>
+				<para>Notice that this function does not accept two temporal geographic points. For two geographies, the bearing is the azimuth on the ellipsoid.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT degrees(bearing(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]',
   geometry 'Point(2 2)'));
