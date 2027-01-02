@@ -825,6 +825,12 @@ temporal_merge_array(Temporal **temparr, int count)
   VALIDATE_NOT_NULL(temparr, NULL);
   if (! ensure_not_empty_array(count))
     return NULL;
+  for (int i = 0; i < count; i++)
+  {
+    VALIDATE_NOT_NULL(temparr[i], NULL);
+    if (! ensure_same_temporal_type(temparr[0], temparr[i]))
+      return NULL;
+  }
 
   if (count == 1)
     return temporal_copy(temparr[0]);
@@ -839,9 +845,7 @@ temporal_merge_array(Temporal **temparr, int count)
     const GSERIALIZED *geom = trgeometry_geom_p(temparr[0]);
     for (int i = 1; i < count; i++)
     {
-      VALIDATE_NOT_NULL(temparr[i], NULL);
-      if (! ensure_same_temporal_type(temparr[0], temparr[i]) ||
-          ! ensure_spatial_validity(temparr[0], temparr[i]) ||
+      if (! ensure_spatial_validity(temparr[0], temparr[i]) ||
           ! ensure_same_geom(geom, trgeometry_geom_p(temparr[i])))
         return NULL;
     }

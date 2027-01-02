@@ -1789,14 +1789,24 @@ ensure_valid_tinstarr_common(TInstant **instants, int count, bool lower_inc,
       "Instant sequence must have inclusive bounds");
     return false;
   }
-  MeosType basetype = temptype_basetype(instants[0]->temptype);
-  if (interp == STEP && count > 1 && ! upper_inc &&
-    datum_ne(tinstant_value_p(instants[count - 1]),
-      tinstant_value_p(instants[count - 2]), basetype))
+  if (interp == STEP && count > 1 && ! upper_inc)
   {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Invalid end value for temporal sequence with step interpolation");
-    return false;
+    const TInstant *inst1 = instants[count - 2];
+    const TInstant *inst2 = instants[count - 1];
+    /* The two values are read before #ensure_valid_tinstarr tests the types
+     * of the array */
+    if (! ensure_same_temporal_type((Temporal *) instants[0],
+          (Temporal *) inst1) ||
+        ! ensure_same_temporal_type((Temporal *) instants[0],
+          (Temporal *) inst2))
+      return false;
+    if (datum_ne(tinstant_value_p(inst2), tinstant_value_p(inst1),
+          temptype_basetype(inst1->temptype)))
+    {
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+        "Invalid end value for temporal sequence with step interpolation");
+      return false;
+    }
   }
   return true;
 }

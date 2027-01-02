@@ -554,7 +554,7 @@ int main(void)
     TInstant *ginsts[5];
     for (int i = 0; i < 5; i++)
     {
-      Pose *pose = pose_make_2d(xs[i], 0.0, 0.0, false, 0);
+      Pose *pose = pose_make2d(xs[i], 0.0, 0.0, false, 0);
       ginsts[i] = trgeometryinst_make(gbody, pose, timestamptz_in(ts[i], -1));
       meos_free(pose);
     }

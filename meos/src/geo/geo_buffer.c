@@ -12859,6 +12859,172 @@ buffer_round_curve_erosion(const LWGEOM *geom, double radius, int32_t srid)
 }
 
 /**
+ * @brief Return whether the erosion of a polygon with bevel or mitre joins is
+ * empty because the distance is far beyond the size of the polygon
+ * @details Let P be a point of the polygon and D the diagonal of its box. Where
+ * the boundary point nearest to P is within an edge, the strip of the edge
+ * holds P, and where it is a vertex V turning into the polygon by the angle t,
+ * P stands between the normals of its two edges, and the triangle of a bevel
+ * join, which a mitre join holds too, reaches r cos(t/2) from V there. Either
+ * is thus taken out where r cos(t/2) is greater than D at every vertex. The
+ * cosine is read in doubles, cos(t/2)^2 = (1 + cos(t)) / 2 less far more than
+ * its error, and the distance has to be twice D, so the answer is only told
+ * where it holds; where it is not, the curves are arranged
+ * @param[in] poly Polygon
+ * @param[in] radius Distance, positive
+ */
+static bool
+buffer_join_erosion_far(const LWPOLY *poly, double radius)
+{
+  GBOX gb;
+  lwgeom_calculate_gbox((const LWGEOM *) poly, &gb);
+  double diagonal = hypot(gb.xmax - gb.xmin, gb.ymax - gb.ymin);
+  if (! (radius > 2.0 * diagonal))
+    return false;
+  for (uint32_t r = 0; r < poly->nrings; r++)
+  {
+    const POINTARRAY *pa = poly->rings[r];
+    /* The edge arriving at the first vertex is the last one of the ring */
+    double ux = 0.0, uy = 0.0;
+    for (uint32_t i = 1; i < 2 * pa->npoints; i++)
+    {
+      const POINT2D *a = getPoint2d_cp(pa, (i - 1) % pa->npoints);
+      const POINT2D *b = getPoint2d_cp(pa, i % pa->npoints);
+      double dx = b->x - a->x, dy = b->y - a->y, d = hypot(dx, dy);
+      if (d == 0.0)
+        continue;
+      dx /= d; dy /= d;
+      double h2 = 0.5 * (1.0 + ux * dx + uy * dy) - 1e-12;
+      if (! (h2 > 0.0 && radius * sqrt(h2) > 2.0 * diagonal))
+        return false;
+      ux = dx; uy = dy;
+    }
+  }
+  return true;
+}
+
+/**
+ * @brief Return the erosion of a polygon or a multipolygon with bevel or mitre
+ * joins, the region the exact offset curves of its rings wind around
+ * clockwise, as #buffer_round_curve_erosion reads that of a curve polygon
+ * @details The erosion is what the buffer of the complement leaves. Every ring
+ * is walked as a ring of the complement, its shell as a hole of it, so that
+ * the offsets and the corner pieces stand on the side of the polygon
+ * (#buffer_join_ring_offsets, #buffer_mitre_ring_offsets). As a sum of loops
+ * the curves are then the polygon walked clockwise, the rectangle each edge
+ * sweeps into it and the corner piece of each vertex turning into it, so they
+ * wind around a point clockwise where the polygon holds it and none of these
+ * pieces does. A hole enclosing no area is walked out and back as a closed
+ * line is (#buffer_join_line_offsets). A piece swept across a thin polygon may
+ * reach the next one, which it does not erode, so each polygon is arranged
+ * alone
+ * @param[in] geom Polygon or multipolygon
+ * @param[in] radius Distance, positive
+ * @param[in] join Join style, bevel or mitre
+ * @param[in] limit The mitre limit, positive
+ * @param[in] srid Spatial reference identifier
+ * @return NULL where the cut of a corner is not told or where the curves are
+ * not arranged exactly
+ */
+static LWGEOM *
+buffer_join_erosion(const LWGEOM *geom, double radius, JoinStyle join,
+  double limit, int32_t srid)
+{
+  assert(geom); assert(radius > 0.0); assert(join != JOIN_ROUND);
+  if (geom->type == MULTIPOLYGONTYPE)
+  {
+    const LWMPOLY *mpoly = (const LWMPOLY *) geom;
+    LWCOLLECTION *parts = lwcollection_construct_empty(MULTISURFACETYPE, srid,
+      0, 0);
+    for (uint32_t i = 0; i < mpoly->ngeoms; i++)
+    {
+      LWGEOM *part = buffer_join_erosion((const LWGEOM *) mpoly->geoms[i],
+        radius, join, limit, srid);
+      if (! part)
+      {
+        lwcollection_free(parts);
+        return NULL;
+      }
+      if (lwgeom_is_empty(part))
+        lwgeom_free(part);
+      else if (part->type == MULTISURFACETYPE)
+      {
+        /* The surfaces of the part move to the answer */
+        LWCOLLECTION *c = (LWCOLLECTION *) part;
+        lwcollection_concat_in_place(parts, c);
+        c->ngeoms = 0;
+        lwcollection_free(c);
+      }
+      else
+        lwcollection_add_lwgeom(parts, part);
+    }
+    if (parts->ngeoms > 1)
+      return lwcollection_as_lwgeom(parts);
+    LWGEOM *result = parts->ngeoms == 1 ? parts->geoms[0] :
+      lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0));
+    parts->ngeoms = 0;
+    lwcollection_free(parts);
+    return result;
+  }
+
+  const LWPOLY *poly = (const LWPOLY *) geom;
+  /* A shell enclosing no area holds no point to keep */
+  if (poly->nrings == 0 || ring_area_sign(poly->rings[0]) == 0 ||
+      buffer_join_erosion_far(poly, radius))
+    return lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0));
+  BufferKeep keep = {0};
+  MeosArray *edges = meos_array_create(sizeof(Edge));
+  MeosArray *pts = meos_array_create(sizeof(POINT2D));
+  bool told = true;
+  for (uint32_t r = 0; r < poly->nrings && told; r++)
+  {
+    const POINTARRAY *pa = poly->rings[r];
+    if (r > 0 && ring_area_sign(pa) == 0)
+    {
+      told = buffer_join_line_offsets(pa, radius, join, limit, ENDCAP_ROUND,
+        &keep, pts, edges);
+      continue;
+    }
+    TangentPoint *tps = buffer_keep(&keep, sizeof(TangentPoint) *
+      (join == JOIN_MITRE ? 5 : 3) * pa->npoints);
+    EdgeExt *exts = buffer_keep(&keep, sizeof(EdgeExt) * 3 * pa->npoints);
+    uint32_t ntp = 0, nmt = 0;
+    if (join == JOIN_MITRE)
+      told = buffer_mitre_ring_offsets(pa, r > 0, radius, limit, tps, exts,
+        &ntp, buffer_keep(&keep, sizeof(ExactMitre) * pa->npoints), &nmt,
+        edges);
+    else
+      buffer_join_ring_offsets(pa, r > 0, radius, join, tps, exts, &ntp,
+        edges);
+  }
+  /* A hole that is one point repeated is buffered by its circle */
+  if (told && pts->count > 0)
+    buffer_point_circles((POINT2D *) pts->elems, pts->count, radius, &keep,
+      edges);
+  LWGEOM *result = NULL;
+  MeosArray **rings = NULL;
+  uint32_t nrings = 0;
+  int32_t *owner = NULL;
+  if (told && arrange_wound_tangent_surfaces_signed(edges, -1, &rings, &nrings,
+        &owner) == ARR_ANSWERED)
+  {
+    if (nrings > 0)
+      result = buffer_surfaces_from_rings(rings, nrings, owner, srid);
+    else
+    {
+      arrange_rings_free(rings, nrings);
+      if (owner)
+        pfree(owner);
+      result = lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0));
+    }
+  }
+  edge_array_destroy(edges);
+  meos_array_destroy(pts);
+  buffer_keep_free(&keep);
+  return result;
+}
+
+/**
  * @brief Return the erosion of a polygon from its contracted exterior and its
  * grown holes, which no boundary crosses
  * @details Where no two of the curves cross, a grown hole stands inside the
@@ -13239,8 +13405,8 @@ meos_buffer_triangle(const LWTRIANGLE *triangle, double radius,
   POINTARRAY **rings = lwalloc(sizeof(POINTARRAY *));
   rings[0] = ptarray_clone_deep(triangle->points);
   LWPOLY *poly = lwpoly_construct(srid, NULL, 1, rings);
-  LWGEOM *result = meos_buffer_poly(poly, radius, join_style, cap_style,
-    mitre_limit, false);
+  LWGEOM *result = meos_buffer(lwpoly_as_lwgeom(poly), radius, join_style,
+    cap_style, mitre_limit);
   lwpoly_free(poly);
   return result;
 }
@@ -13422,6 +13588,9 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
       if (exact)
         return exact;
     }
+    else
+      /* No other path places the corners of these joins exactly */
+      return buffer_join_erosion(geom, -radius, join_style, mitre_limit, srid);
     if (geom->type == POLYGONTYPE)
       return meos_buffer_poly((const LWPOLY *) geom, -radius, join_style,
         cap_style, mitre_limit, true);

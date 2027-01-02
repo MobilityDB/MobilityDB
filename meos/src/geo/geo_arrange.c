@@ -2292,7 +2292,11 @@ arr_offset_of(const Edge *e, POINT2D *u, POINT2D *v, int *side, double *r)
  * |d| (|d1| |d2| + d1 . d2) for each of them, and the two cross there; where
  * it is away from that side it lies past the end of the first and before the
  * start of the second, and the two do not meet. The turn is decided exactly
- * (#cross_product_sign), the two comparisons in intervals
+ * (#cross_product_sign), the two comparisons in intervals. An offset that
+ * reaches the corner of a mitre join is longer than its segment, so a point
+ * past that end of it is not told here: past the other end of either segment,
+ * and past the common vertex where both reach a corner there, each of its own
+ * turn, as where two rings share the vertex
  * @param[in] p,q Two segments between tangent points
  * @param[out] sign Where they cross, the sign of the cross product of the
  * direction of @p p with that of @p q
@@ -2320,6 +2324,12 @@ arr_offsets_cross(const Edge *p, const Edge *q, int *sign)
     w->y);
   if (turn == 0)
     return -2;
+  /* Past the vertex, the point may be on two offsets that each reach the
+   * corner of a mitre join there, of two turns of the input */
+  const ExactMitre *m1 = (sfirst ? p : q)->ext->to->mitre;
+  const ExactMitre *m2 = (sfirst ? q : p)->ext->from->mitre;
+  if (turn != sside && m1 && m2 && m1 != m2)
+    return -2;
   if (turn != sside)
     return 0;
   IvalTurn t;
@@ -2327,6 +2337,12 @@ arr_offsets_cross(const Edge *p, const Edge *q, int *sign)
   Ival rc = ival_mul(ival(sr), t.c);
   int in1 = ival_sign(ival_sub(ival_mul(t.l1, t.den), rc));
   int in2 = ival_sign(ival_sub(ival_mul(t.l2, t.den), rc));
+  /* Past the far end of a segment, the point may be on an offset that reaches
+   * the corner of a mitre join there (#ExactMitre), which #towerseg_meet tells
+   * by the ends of the two */
+  if ((in1 == -1 && (sfirst ? p : q)->ext->from->mitre) ||
+      (in2 == -1 && (sfirst ? q : p)->ext->to->mitre))
+    return -2;
   if (in1 == -1 || in2 == -1)
     return 0;
   if (in1 != 1 || in2 != 1)
@@ -4744,6 +4760,9 @@ arr_node_right_x(const Arr *a, uint32_t v, const Edge *e, bool *same)
   return c;
 }
 
+static int arr_node_circle_side(const ArrNode *nd, const Edge *circle,
+  bool alongx, int sr);
+
 /* Where node v of the circle of centred arc j stands against the point of
  * that circle furthest along x, (cx + r, cy), walked in the sense of the arc
  * from its start, the point furthest along -x: -1 before it, 1 after it, 0
@@ -4790,6 +4809,14 @@ arr_node_right_order(const Arr *a, uint32_t j, uint32_t v, bool start,
       return 0;
     if (nd->bx.hi < cx.lo)
       return (pos.hi < 2.0) ? -1 : ((pos.lo > 2.0) ? 1 : 2);
+    /* On a circle as small as the rounding of its centre, as the offset of an
+     * arc whose radius is next to the distance, the intervals hold both sides
+     * of the centre, and the side is decided exactly */
+    int sx = arr_node_circle_side(nd, e, true, 0);
+    if (sx == 1)
+      return 0;
+    if (sx == -1)
+      return start ? -1 : 1;
     return 2;
   }
   return a->ccw[j] ? (s < 0 ? -1 : 1) : (s > 0 ? -1 : 1);
@@ -5447,6 +5474,59 @@ arr_order_swap(ArrSweep *order, uint32_t k, uint32_t m, const ArrExtreme *cex,
   return k;
 }
 
+/* Whether the component of nodes @p kn winds around that of nodes @p mn, which
+ * it does not cross: 1 or 0, read at the first node of the second a ray from
+ * which tells it, 2 where none does */
+static int
+arr_component_winds(const Arr *a, const uint32_t *kn, uint32_t nkn,
+  const double kbox[4], const uint32_t *mn, uint32_t nmn)
+{
+  uint32_t cap = 0;
+  for (uint32_t c = 0; c < nkn; c++)
+    cap += a->hoff[kn[c] + 1] - a->hoff[kn[c]];
+  uint32_t *pieces = palloc(sizeof(uint32_t) * Max(cap, 1u));
+  uint32_t off[2] = {0, 0};
+  for (uint32_t c = 0; c < nkn; c++)
+    for (uint32_t h = a->hoff[kn[c]]; h < a->hoff[kn[c] + 1]; h++)
+      if (a->halves[h].out)
+        pieces[off[1]++] = a->halves[h].piece;
+  double box[1][4];
+  memcpy(box[0], kbox, sizeof(box[0]));
+  int result = 2;
+  for (uint32_t c = 0; c < nmn && result == 2; c++)
+  {
+    double px, py;
+    int w;
+    if (arr_component_ray_point(a, &mn[c], 1, mn[c], pieces, off,
+          (const double (*)[4]) box, 1, &px, &py) &&
+        arr_winding_at(a, pieces, off, (const double (*)[4]) box, 1,
+          ival(px), py, &w))
+      result = (w != 0);
+  }
+  pfree(pieces);
+  return result;
+}
+
+/* Whether of two components whose rightmost points are two points of one x, or
+ * are not told apart along it, the second encloses the first: 1 or 0, and 2
+ * where it is not told. A point of the inner one may lie on a side of the outer
+ * one along y, or on another arc of it ending there, where the two touch and no
+ * node records it */
+static int
+arr_tie_encloses(const Arr *a, const uint32_t *cnodes, const uint32_t *cnoff,
+  const double (*cbox)[4], uint32_t k, uint32_t m)
+{
+  const double *bk = cbox[k], *bm = cbox[m];
+  if (bk[0] > bm[1] || bm[0] > bk[1] || bk[2] > bm[3] || bm[2] > bk[3])
+    return 0;
+  const uint32_t *kn = &cnodes[cnoff[k]], *mn = &cnodes[cnoff[m]];
+  uint32_t nkn = cnoff[k + 1] - cnoff[k], nmn = cnoff[m + 1] - cnoff[m];
+  int w = arr_component_winds(a, mn, nmn, bm, kn, nkn);
+  /* Not told, the second may still lie within the first */
+  return (w == 2 && arr_component_winds(a, kn, nkn, bk, mn, nmn) == 1) ?
+    0 : w;
+}
+
 /**
  * @brief Label every piece with the winding numbers on each side, component
  * by component, each from its rightmost point
@@ -5454,11 +5534,12 @@ arr_order_swap(ArrSweep *order, uint32_t k, uint32_t m, const ArrExtreme *cex,
  * from the inner one's rightmost point along the positive x axis crosses the
  * outer one, whose rightmost point lies beyond that crossing. The components
  * are therefore labelled from the one whose rightmost point lies furthest
- * right, which lies within none of the others, so that the winding number
+ * right, which lies within none of the others, and of two at one x the one
+ * enclosing the other first (#arr_tie_encloses), so that the winding number
  * outside each is read off components already labelled, every one enclosing
  * it among them (#arr_winding_at). Two components whose rightmost points the
- * intervals do not order, and whose boxes do not show that neither lies
- * within the other, leave the labels unanswered
+ * intervals do not order are labelled the enclosing one first too, and leave
+ * the labels unanswered where neither is told to enclose the other or not
  */
 static ArrangeStatus
 arr_label_all(Arr *a, uint32_t *outer_piece)
@@ -5587,11 +5668,20 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
           st = ARR_DEPTH;
         else if (c < 0 || (point && rc < 0))
           m = arr_order_swap(order, k, m, cex, ncomp, sufhi);
+        else if (c == 0 && ! point)
+        {
+          int in = arr_tie_encloses(a, cnodes, cnoff,
+            (const double (*)[4]) cbox, order[k].id, order[m].id);
+          if (in == 2)
+            st = ARR_DEPTH;
+          else if (in == 1)
+            m = arr_order_swap(order, k, m, cex, ncomp, sufhi);
+        }
         continue;
       }
       /* The point of an arc furthest along x against a node, compared
        * exactly (#arr_node_right_x): the one further right is labelled
-       * first, and at one x two points apart enclose neither */
+       * first, and at one x the one enclosing the other */
       bool karc = ek->on_arc;
       if (karc != em->on_arc)
       {
@@ -5604,21 +5694,29 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
         /* The sign of the x of the component at m less that of the one
          * at k */
         int d = (s == 2) ? 2 : (karc ? s : - s);
-        if (d < 0 || (d == 0 && ! same))
+        int in = (d != 0 || same) ? 0 : arr_tie_encloses(a, cnodes, cnoff,
+          (const double (*)[4]) cbox, order[k].id, order[m].id);
+        if (d == 0 && in == 2)
+        {
+          st = ARR_DEPTH;
           continue;
-        if (d > 0)
+        }
+        if (d < 0 || (d == 0 && ! same && in == 0))
+          continue;
+        if (d > 0 || in == 1)
         {
           m = arr_order_swap(order, k, m, cex, ncomp, sufhi);
           continue;
         }
       }
-      const double *bk = cbox[order[k].id], *bm = cbox[order[m].id];
-      bool kinm = bk[0] >= bm[0] && bk[1] <= bm[1] && bk[2] >= bm[2] &&
-        bk[3] <= bm[3];
-      bool mink = bm[0] >= bk[0] && bm[1] <= bk[1] && bm[2] >= bk[2] &&
-        bm[3] <= bk[3];
-      if (kinm || mink)
+      /* Two points the intervals do not order along x, as two crossings of
+       * the curves at one x are */
+      int in = arr_tie_encloses(a, cnodes, cnoff,
+        (const double (*)[4]) cbox, order[k].id, order[m].id);
+      if (in == 2)
         st = ARR_DEPTH;
+      else if (in == 1)
+        m = arr_order_swap(order, k, m, cex, ncomp, sufhi);
     }
   pfree(sufhi);
 

@@ -115,7 +115,7 @@ holds(const STBox *box, const Case *c, bool hasz, const char *pipeline,
       double x = c->xmin + (c->xmax - c->xmin) * i / steps;
       double y = c->ymin + (c->ymax - c->ymin) * j / steps;
       GSERIALIZED *gs = hasz ?
-        geompoint_make3dz(c->from, x, y, (i + j) % 2 ? 0.0 : 900.0) :
+        geompoint_make3d(c->from, x, y, (i + j) % 2 ? 0.0 : 900.0) :
         geompoint_make2d(c->from, x, y);
       GSERIALIZED *res = pipeline ?
         geo_transform_pipeline(gs, pipeline, c->to, forward) :
