@@ -307,10 +307,19 @@ Two events come from two different functions.  In a thin region, their
 times can differ by a rounding error, and the origin can already be past
 the next boundary when the walk arrives in the region.
 
-If the walk has no feature yet, or if the origin is inside the line of the
-edge of its feature, a scan of all the edges of A - B gives the closest
-feature, or tells that the origin is inside A - B.  The scan compares
-distances only, thus the local check also examines its result.
+If the walk has no feature yet, if the origin is inside the line of the
+edge of its feature, or if its feature is no vertex of A - B any more, a scan
+of all the edges of A - B gives the closest feature, or tells that the origin
+is inside A - B.  The scan compares distances only, thus the local check also
+examines its result.
+
+A vertex VV(i,j) stops being one of A - B where an edge of A passes a
+parallel reversed edge of B: the two edges change order, and the vertex
+between them becomes a point inside A - B.  The walk is on such a vertex at
+that time only if the origin also leaves the region of one of the two edges
+there, as where a vertex of a body is opposite the end of a segment that one
+of its edges is parallel to.  The edge that starts at the vertex is then no
+edge of A - B, which the local check reads.
 
 Ties
 ....
@@ -360,7 +369,13 @@ the distance is zero, and the walk finds its start and its end.
     an entry through a vertex, because the tie rule puts the walk on an
     edge.  An entry at the time of an event is a crossing at the start of
     the interval, which is not a crossing.  Then the origin is inside the
-    line of the edge, and the scan finds the entry.
+    line of the edge, and the scan finds the entry.  At the end of an edge,
+    the origin can cross G down and the line of the next edge up at the same
+    time, as where a vertex of a body that turns touches the other body.
+    Thus the walk looks for the feature just after the crossing, and the
+    bodies overlap if the origin is inside A - B then, or if the feature is
+    still the edge that it crosses down.  Where no feature is found, one time
+    before the next crossing of an edge in either direction decides.
 
   * Exit: the origin leaves A - B through an edge.  Thus the exit is the
     first crossing up of G of an edge feature, at a time at which the
