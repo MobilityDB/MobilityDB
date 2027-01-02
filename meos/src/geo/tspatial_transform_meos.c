@@ -157,6 +157,9 @@ meos_finalize_projsrs(void)
       pfree(cache->MEOSPROJSRSCache[i].authtext);
     if (cache->MEOSPROJSRSCache[i].urn)
       pfree(cache->MEOSPROJSRSCache[i].urn);
+    pfree(cache->MEOSPROJSRSCache[i].from_def);
+    pfree(cache->MEOSPROJSRSCache[i].to_def);
+    pj_region_destroy(cache->MEOSPROJSRSCache[i].region);
   }
   pfree(cache);
   MEOS_PROJ_CACHE = NULL;

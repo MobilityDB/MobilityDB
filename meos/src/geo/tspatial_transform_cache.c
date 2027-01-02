@@ -299,6 +299,12 @@ DeleteFromMEOSPROJSRSCache(MEOSPROJSRSCache *PROJCache, uint32_t position)
   if (PROJCache->MEOSPROJSRSCache[position].urn)
     pfree(PROJCache->MEOSPROJSRSCache[position].urn);
   PROJCache->MEOSPROJSRSCache[position].urn = NULL;
+  pfree(PROJCache->MEOSPROJSRSCache[position].from_def);
+  PROJCache->MEOSPROJSRSCache[position].from_def = NULL;
+  pfree(PROJCache->MEOSPROJSRSCache[position].to_def);
+  PROJCache->MEOSPROJSRSCache[position].to_def = NULL;
+  pj_region_destroy(PROJCache->MEOSPROJSRSCache[position].region);
+  PROJCache->MEOSPROJSRSCache[position].region = NULL;
   PROJCache->MEOSPROJSRSCache[position].srid_from = SRID_UNKNOWN;
   PROJCache->MEOSPROJSRSCache[position].srid_to = SRID_UNKNOWN;
 }
@@ -399,6 +405,8 @@ AddToMEOSPROJSRSCache(MEOSPROJSRSCache *PROJCache, int32_t srid_from,
   /* The authority is read where the strings are read: copy it where the cache
    * is kept */
   char *authtext = from_strs.authtext ? pstrdup(from_strs.authtext) : NULL;
+  char *from_def = pstrdup(pgstrs_get_entry(&from_strs, i / 3));
+  char *to_def = pstrdup(pgstrs_get_entry(&to_strs, i % 3));
   pjstrs_pfree(&from_strs);
   pjstrs_pfree(&to_strs);
   char *urn = NULL;
@@ -418,6 +426,9 @@ AddToMEOSPROJSRSCache(MEOSPROJSRSCache *PROJCache, int32_t srid_from,
   PROJCache->MEOSPROJSRSCache[cache_position].projection = projection;
   PROJCache->MEOSPROJSRSCache[cache_position].authtext = authtext;
   PROJCache->MEOSPROJSRSCache[cache_position].urn = urn;
+  PROJCache->MEOSPROJSRSCache[cache_position].from_def = from_def;
+  PROJCache->MEOSPROJSRSCache[cache_position].to_def = to_def;
+  PROJCache->MEOSPROJSRSCache[cache_position].region = NULL;
   PROJCache->MEOSPROJSRSCache[cache_position].hits = hits;
 
   proj_cache_leave(oldcontext);
@@ -445,6 +456,34 @@ lwproj_lookup(int32_t srid_from, int32_t srid_to, LWPROJ **pj)
     *pj = AddToMEOSPROJSRSCache(proj_cache, srid_from, srid_to);
   }
   return *pj != NULL;
+}
+
+/**
+ * @brief Return what a transformation of the cache is made of, kept in the
+ * cache with the transformation
+ * @details The entry is the one #GetItemFromPROJCache finds from the two SRIDs,
+ * found here from its transformation
+ * @return NULL for a transformation made from a pipeline, which the cache does
+ * not hold
+ */
+PJRegion *
+pj_region_lookup(const LWPROJ *pj)
+{
+  MEOSPROJSRSCache *cache = GetMEOSPROJSRSCache();
+  for (uint32_t i = 0; cache && i < cache->PROJSRSCacheCount; i++)
+  {
+    PROJSRSCacheItem *item = &cache->MEOSPROJSRSCache[i];
+    if (item->projection != pj)
+      continue;
+    if (! item->region)
+    {
+      void *oldcontext = proj_cache_enter();
+      item->region = pj_region_make(item->from_def, item->to_def);
+      proj_cache_leave(oldcontext);
+    }
+    return item->region;
+  }
+  return NULL;
 }
 
 /**

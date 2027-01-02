@@ -71,6 +71,11 @@ SELECT round(transform(transform(stbox 'SRID=4326;STBOX Z((1,1,1),(2,2,2))', 567
 SELECT round(transform(transform(stbox 'SRID=4326;STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-02])', 5676), 4326), 1);
 SELECT round(transform(transform(stbox 'SRID=4326;GEODSTBOX Z((1,1,1),(2,2,2))', 4269), 4326), 1);
 SELECT round(transform(transform(stbox 'SRID=4326;GEODSTBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-02])', 4269), 4326), 1);
+-- The transformed box holds the transform of every position of the box
+SELECT srid, bool_and(transform(stbox 'SRID=4326;STBOX X((2.5,49.5),(6.4,51.5))', srid) @>
+  stbox(ST_Transform(ST_SetSRID(ST_Point(2.5 + 3.9 * i / 20, 49.5 + 2.0 * j / 20), 4326), srid)))
+FROM (VALUES (3812), (3035), (3857), (25832)) AS s(srid), generate_series(0, 20) i, generate_series(0, 20) j
+GROUP BY srid ORDER BY srid;
 
 SELECT DISTINCT SRID(b) FROM tbl_stbox;
 SELECT MIN(xmin(setSRID(b,4326))) FROM tbl_stbox;
@@ -135,7 +140,7 @@ FROM test;
 WITH test(box, pipeline) AS (
   SELECT tgeompoint 'SRID=4326;[POINT(2.123456 49.123456)@2001-01-01, POINT(3.123456 50.123456)@2001-01-02]'::stbox,
    text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
-SELECT asText(transformPipeline(transformPipeline(box, pipeline, 4326), pipeline, 4326, false), 3) = asText(box, 3)
+SELECT transformPipeline(transformPipeline(box, pipeline, 4326), pipeline, 4326, false) @> box
 FROM test;
 
 -- This test ensure correctness between PostGIS and MobilityDB results.

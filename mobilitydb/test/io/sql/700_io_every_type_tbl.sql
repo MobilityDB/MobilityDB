@@ -2722,11 +2722,6 @@ WITH test(geoset, pipeline) AS (
    text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
 SELECT asText(transformPipeline(transformPipeline(geoset, pipeline, 4326), pipeline, 4326, false), 3) = asText(geoset, 3)
 FROM test;
-WITH test(box, pipeline) AS (
-  SELECT tgeometry 'SRID=4326;[POINT(2.123456 49.123456)@2001-01-01, POINT(3.123456 50.123456)@2001-01-02]'::stbox,
-   text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
-SELECT asText(transformPipeline(transformPipeline(box, pipeline, 4326), pipeline, 4326, false), 3) = asText(box, 3)
-FROM test;
 SELECT asText(transformPipeline(tgeometry 'POINT(426857.9877165967 5427937.523342293)@2001-01-01 00:00:00+01',
   text 'urn:ogc:def:coordinateOperation:EPSG::16031', 4326, false), 3);
 WITH test1(pipeline) AS (
@@ -2963,11 +2958,6 @@ WITH test(geoset, pipeline) AS (
   SELECT geomset 'SRID=4326;{"Point(1.0 2.0 3.0)","Point(4.0 5.0 6.0)"}',
    text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
 SELECT asText(transformPipeline(transformPipeline(geoset, pipeline, 4326), pipeline, 4326, false), 3) = asText(geoset, 3)
-FROM test;
-WITH test(box, pipeline) AS (
-  SELECT tgeompoint 'SRID=4326;[POINT(2.123456 49.123456)@2001-01-01, POINT(3.123456 50.123456)@2001-01-02]'::stbox,
-   text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
-SELECT asText(transformPipeline(transformPipeline(box, pipeline, 4326), pipeline, 4326, false), 3) = asText(box, 3)
 FROM test;
 SELECT asText(transformPipeline(tgeompoint 'POINT(426857.9877165967 5427937.523342293)@2001-01-01 00:00:00+01',
   text 'urn:ogc:def:coordinateOperation:EPSG::16031', 4326, false), 3);

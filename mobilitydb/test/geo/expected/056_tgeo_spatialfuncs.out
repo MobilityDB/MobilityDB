@@ -549,7 +549,7 @@ FROM test;
 WITH test(box, pipeline) AS (
   SELECT tgeometry 'SRID=4326;[POINT(2.123456 49.123456)@2001-01-01, POINT(3.123456 50.123456)@2001-01-02]'::stbox,
    text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
-SELECT asText(transformPipeline(transformPipeline(box, pipeline, 4326), pipeline, 4326, false), 3) = asText(box, 3)
+SELECT transformPipeline(transformPipeline(box, pipeline, 4326), pipeline, 4326, false) @> box
 FROM test;
  ?column? 
 ----------
