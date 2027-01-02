@@ -19,7 +19,6 @@ One line for each branch not yet merged, naming the branch, the word `rewrites` 
 each commit it rewrites, and the lines it is approved for.
 
 - `fix/arc-past-doubles` rewrites `e37f4d941c` and rewrites `de9bf39a43`: 5 lines of the first (#4163) in `emit_arc_edge` and the comment of `arc_circle_nearest`, and 10 of the second (#4223) in `arc_geometry`, all in `geo_funcs.c`, which read an arc around a circle past the largest double as straight segments or as no arc.
-- `geo/buffer-line-joins` rewrites `f2eb3e2f0c` (83 and 32 moved), rewrites `64baeb970f` (26), rewrites `8b14e8b1bb` (7 and 3 moved), rewrites `11e7caadec` (3), rewrites `1597979084` (3), rewrites `afc094d22f` (3), rewrites `b2c0122cf4` (3), rewrites `72beba7107` (0 and 2 moved): 128 lines rewritten and 37 moved, which order and place the offsets of a walk and read a line.
 - `fix/buffer-curves-touching` rewrites `f269514e77` (11 and 10 moved), rewrites `1597979084` (4), rewrites `64baeb970f` (3), rewrites `2e5ae9c74b` (2), rewrites `cff0d387cb` (1), rewrites `f2eb3e2f0c` (1 and 2 moved): 22 lines rewritten and 12 moved, which place the meetings of the offsets of curves.
 - `geo/buffer-curve-joins` rewrites `2e5ae9c74b` (26 and 27 moved), rewrites `a332ba87f5` (5 and 3 moved), rewrites `afc094d22f` (4), rewrites `f269514e77` (1): 36 lines rewritten and 30 moved, which offset a curve with round joins.
 - `fix/ever-excluded-bounds` rewrites `6ebbb2b7ec` (6), rewrites `96a4b889dd` (2): 8 lines rewritten, which read the ever and always distances at a bound.
@@ -548,3 +547,4 @@ each commit it rewrites, and the lines it is approved for.
 | `beb915e0a4` | #4494 | `docs/portable-names-of-engines` |
 | `17cf73d606` | #4505 | `fix/arc-middle-far-centre` |
 | `ad71563291` | #4507 | `meos/sql-signatures-reach-the-catalog` |
+| `bd372bf0f2` | #4508 | `geo/buffer-line-joins` |
