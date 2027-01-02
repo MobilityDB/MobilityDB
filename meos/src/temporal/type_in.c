@@ -3035,13 +3035,20 @@ set_from_wkb_state(meos_wkb_parse_state *s)
     values[i] = base_from_wkb_state(s);
     if (s->error)
     {
+      /* A refused value may be read already */
+      if (values[i])
+        DATUM_FREE(values[i], s->basetype);
       for (int j = 0; j < i; j++)
         DATUM_FREE(values[j], s->basetype);
       pfree(values);
       return NULL;
     }
   }
-  Set *result = set_make_free(values, count, s->basetype, ORDER_NO);
+  /* The set copies the values read */
+  Set *result = set_make(values, count, s->basetype, ORDER_NO);
+  for (int i = 0; i < count; i++)
+    DATUM_FREE(values[i], s->basetype);
+  pfree(values);
   /* A spatial set whose elements carry no SRID of their own (a cell, a network
    * point, a point cloud value) has the one its type fixes, not the one read
    * from the header, so a header stating another one contradicts the value */
