@@ -176,6 +176,18 @@ tangent_point_ycentre(const TangentPoint *tp)
   return tp->k ? tp->c2y : tp->c1y;
 }
 
+/* Whether two tangents of pairs of circles of one radius, not zero, touch one
+ * circle, neither past it nor at the corner of a mitre join nor at the end of
+ * the offset of an arc */
+static inline bool
+tangents_one_circle(const TangentPoint *a, const TangentPoint *b)
+{
+  return ! a->mitre && ! b->mitre && ! a->arc && ! b->arc && ! a->along &&
+    ! b->along && a->r1 == a->r2 && b->r1 == b->r2 && a->r1 == b->r1 &&
+    a->r1 != 0.0 && tangent_point_xcentre(a) == tangent_point_xcentre(b) &&
+    tangent_point_ycentre(a) == tangent_point_ycentre(b);
+}
+
 /* How the corner of a mitre join is cut (#ExactMitre). The predicate of
  * #mitre_corner_kind keeps 2 for a sign it does not tell (#dyadic_pred_run),
  * which no kind takes */
@@ -216,8 +228,9 @@ typedef struct ExactMitre
 /* The numbers of a tower of square roots Q(sqrt h_1)(sqrt h_2) ... (the
  * section of geo_funcs.c that computes in it): a number of k roots is
  * a + b sqrt(h_k), held as the 2^k coefficients of the products of the
- * roots, each a value of a #DyadicCtx */
-#define TOWER_MAXDEPTH 4
+ * roots, each a value of a #DyadicCtx. Two points of the cuts of two mitre
+ * joins hold six, three each (#tower_point_mitre) */
+#define TOWER_MAXDEPTH 6
 #define TOWER_SIZE (1 << TOWER_MAXDEPTH)
 
 /* A number of a tower, its coefficients by the products of the roots */
@@ -1810,6 +1823,8 @@ extern void edges_add_tangent_arc(MeosArray *edges, double cx, double cy,
 extern void edges_add_offset_arc(MeosArray *edges, bool ccw,
   const TangentPoint *from, const TangentPoint *to);
 extern int towerseg_meet(const Edge *p, const Edge *q, TowerMeet out[2]);
+extern int towerseg_same_line(const Edge *p, const Edge *q);
+extern int tangent_sense(const TangentPoint *a, const TangentPoint *b);
 extern int meets_order_tower(const Edge *e, bool ccw, const MeetPoint *a,
   const MeetPoint *b);
 extern int towerseg_side(const Edge *s, double px, double py);
@@ -1825,6 +1840,7 @@ extern int tower_circles_right_cmp(const Edge *p, const Edge *q);
 extern int tower_arc_within_disc(const ExactArc *arc, const POINT2D *support,
   int nsupport, double radius);
 extern int meets_x_cmp(const MeetPoint *a, const MeetPoint *b);
+extern bool meet_point_x_sum(const MeetPoint *m, double x[2]);
 extern bool tangent_point_box(const TangentPoint *tp, double x, double y,
   double box[4]);
 extern bool meet_point_bounds(const MeetPoint *m, double *x, double *y,
@@ -1832,6 +1848,35 @@ extern bool meet_point_bounds(const MeetPoint *m, double *x, double *y,
 extern int meets_same_point(const MeetPoint *a, const MeetPoint *b);
 extern int edges_turn_cmp_meet(const Edge *e1, bool ccw1, bool out1,
   const Edge *e2, bool ccw2, bool out2, const MeetPoint *at);
+
+extern int edges_turn_cmp_axis(const Edge *e1, bool ccw1, bool out1,
+  const Edge *e2, bool ccw2, bool out2, const MeetPoint *at);
+
+/* A vector given by two points the input doubles hold */
+typedef struct
+{
+  double ax, ay, bx, by;
+} DoubleVec;
+
+/* The vector between the centres of the circles of a tangent point, or with
+ * @p normal that vector turned a quarter counterclockwise, reversed where
+ * @p sense is negative */
+static inline DoubleVec
+tangent_axis_vec(const TangentPoint *t, bool normal, int sense)
+{
+  DoubleVec v = normal ? (DoubleVec) {- t->c1y, t->c1x, - t->c2y, t->c2x} :
+    (DoubleVec) {t->c1x, t->c1y, t->c2x, t->c2y};
+  return (sense < 0) ? (DoubleVec) {v.bx, v.by, v.ax, v.ay} : v;
+}
+
+/* The signs of the components of a vector */
+static inline void
+double_vec_signs(DoubleVec v, int *sx, int *sy)
+{
+  *sx = (v.bx > v.ax) - (v.bx < v.ax);
+  *sy = (v.by > v.ay) - (v.by < v.ay);
+  return;
+}
 
 /* The edges of one geometry, kept so that several relationships asked about it
  * read them once. A relationship extracts the edges of both its operands, and
