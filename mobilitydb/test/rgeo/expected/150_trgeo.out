@@ -2806,6 +2806,47 @@ SELECT asText(tprecision(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point
  POLYGON((0 0,1 0,1 1,0 1,0 0));{[Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(4 0),0)@Mon Jan 01 00:00:04 2001 PST, Pose(POINT(0 0),0)@Mon Jan 01 00:00:06 2001 PST, Pose(POINT(2 0),0)@Mon Jan 01 00:00:08 2001 PST]}
 (1 row)
 
+-- tsample: the poses are sampled and the body stays the same
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(1 1),0)@2001-01-01', interval '1 day', '2001-01-01'));
+                                     astext                                     
+--------------------------------------------------------------------------------
+ POLYGON((0 0,1 0,1 1,0 1,0 0));Pose(POINT(1 1),0)@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02, Pose(Point(4 0),0)@2001-01-03}', interval '2 days', '2001-01-01'));
+                                                              astext                                                               
+-----------------------------------------------------------------------------------------------------------------------------------
+ POLYGON((0 0,1 0,1 1,0 1,0 0));{Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(4 0),0)@Wed Jan 03 00:00:00 2001 PST}
+(1 row)
+
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),1)@2001-01-05]', interval '2 days', '2001-01-01'));
+                                                                                        astext                                                                                        
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POLYGON((0 0,1 0,1 1,0 1,0 0));{Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(2 0),0.5)@Wed Jan 03 00:00:00 2001 PST, Pose(POINT(4 0),1)@Fri Jan 05 00:00:00 2001 PST}
+(1 row)
+
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),1)@2001-01-05]', interval '2 days', '2001-01-01', 'linear'));
+                                                              astext                                                               
+-----------------------------------------------------------------------------------------------------------------------------------
+ POLYGON((0 0,1 0,1 1,0 1,0 0));[Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(4 0),1)@Fri Jan 05 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-05], [Pose(Point(0 0),0)@2001-01-06, Pose(Point(4 0),0)@2001-01-08]}', interval '3 days', '2001-01-01', 'step'));
+                                                                                               astext                                                                                               
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;POLYGON((0 0,1 0,1 1,0 1,0 0));{[Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(3 0),0)@Thu Jan 04 00:00:00 2001 PST], [Pose(POINT(2 0),0)@Sun Jan 07 00:00:00 2001 PST]}
+(1 row)
+
+-- No time bin starts while the value is defined
+SELECT asText(tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-02, Pose(Point(4 0),1)@2001-01-03]', interval '7 days', '2001-01-01'));
+ astext 
+--------
+ 
+(1 row)
+
+/* Errors */
+SELECT tsample(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(1 1),0)@2001-01-01', interval '0 days', '2001-01-01');
+ERROR:  The interval must be positive: @ 0
 -------------------------------------------------------------------------------
 -- merge: the answer of merging rigid geometries is a rigid geometry, so it
 -- carries the body its operands share
