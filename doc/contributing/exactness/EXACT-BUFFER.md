@@ -230,15 +230,15 @@ items).
   smallest normal double.
 - **The arc whose ends nearly meet**, two changes. MobilityDB #4506, merged as `a38ad5dbc9`: an arc
   whose two ends the middle point sees under an acute angle, decided exactly, makes the whole turn
-  its sweep rounds to nothing, where its buffer was empty. Branch `fix/buffer-nearly-closed-ring`,
-  its pull request opened with this record: a piece of the ring written from one point back to it is
+  its sweep rounds to nothing, where its buffer was empty. MobilityDB #4517,
+  merged as `a70c28476d`: a piece of the ring written from one point back to it is
   kept where it passes half a turn, and the offset of an arc carries the bound its centre is known
   with; no line of a merged task is rewritten, CGAL agrees on its 13 witnesses and every speed cell
   of the buffer is at parity. Of 6 000 arcs whose ends are 1 to 100 roundings apart, 2 075 buffers
   are off their closed form 4πRr by more than 1e-6 on master, 249 with the arcs above, 37 with the
   first branch and none with both.
 - **A negative distance of a curve polygon or a multisurface**, branch
-  `fix/buffer-negative-curve-surfaces` stacked on the two above, not on GitHub: eroded with round
+  `fix/buffer-negative-curve-surfaces`, not on GitHub, its checks running: eroded with round
   joins as step 22 erodes a polygon, where the answer was an empty surface with no error, by a
   function of its own (`buffer_round_curve_erosion`) beside that of step 22, which stays as merged.
   CGAL agrees with 14 529 of 14 529 answers, 9 more being declined, and with 1 346 of 1 346 for

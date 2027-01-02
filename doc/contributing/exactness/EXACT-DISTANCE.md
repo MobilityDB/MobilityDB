@@ -259,7 +259,8 @@ tolerances of `arcarc_intersect`, the curve polygon path of the circular buffer 
 function answering up to DBL_MAX moved outside its answers (`cbuffer_radius` and the distance
 wrappers of the poses and point clouds reading DBL_MAX as no answer),
 `fix/no-negative-zero` (a value MEOS holds is never -0, written +0 at the guards that refuse a
-NaN or an infinity, stated in `doc/specs/meos-finite-values.md`), `fix/pointcloud-lib-failure-values`
+NaN or an infinity, stated in `doc/specs/meos-finite-values.md`; its pull request opened with this
+record: none of 72 inputs and operations stores a -0), `fix/pointcloud-lib-failure-values`
 (MobilityDB #4126, merged as `eb140a5bfe`: the vendored point cloud library answers its failure
 value after an error report where it went on, the no-point dimensional WKB ending on SIGSEGV in
 `pc_patch_dimensional_compress` without it under a handler that returns; valgrind clean on the 13
