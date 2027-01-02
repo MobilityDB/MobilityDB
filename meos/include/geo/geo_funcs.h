@@ -1353,8 +1353,8 @@ extern int within_periods_merge(int64 *per, int np, int64 D,
 extern int motion_edges_always_within(const double *c0, const double *c1,
   const MotionEdges *me, const Edge *const *cand, int ncand, double d);
 extern int motion_edges_ever_within(const double *c0, const double *c1,
-  const MotionEdges *me, const Edge *const *cand, int ncand, double d,
-  bool lower_inc, bool upper_inc);
+  double r0, double r1, const MotionEdges *me, const Edge *const *cand,
+  int ncand, double d, bool lower_inc, bool upper_inc);
 extern int motion_edges_contacts(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
   int ncand, int64 D, TimestampTz lower, bool first, bool points,

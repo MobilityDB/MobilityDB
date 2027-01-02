@@ -920,6 +920,31 @@ SELECT eTouches(tgeompoint '(Point(8 3)@2001-01-01, Point(9 12)@2001-01-02)', ge
 SELECT aTouches(tgeompoint '[Point(0 1)@2001-01-01, Point(4 3)@2001-01-01 00:00:00.000001]', geometry 'GeometryCollection(Polygon((0 0,4 0,4 4,0 4,0 0)),Linestring(90 0,92 0))');
 
 -------------------------------------------------------------------------------
+-- A point in the interior of a line at an end of its path is contained by it,
+-- where the sequence holds that end
+SELECT eContains(geometry 'Linestring(2 2,2 5,1 1)', tgeompoint '[Point(2 5)@2001-01-01, Point(4 3)@2001-01-03]');
+SELECT eContains(geometry 'Linestring(2 2,2 5,1 1)', tgeompoint '(Point(2 5)@2001-01-01, Point(4 3)@2001-01-03]');
+SELECT eContains(geometry 'Linestring(0 2,2 0)', tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02), (Point(1 1)@2001-01-02, Point(2 2)@2001-01-03]}');
+-- A geography point meets a geography at a bound the sequence excludes alone
+SELECT eIntersects(tgeogpoint '(Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Polygon((1 0,3 0,3 2,1 2,1 0))'),
+  eIntersects(tgeogpoint '[Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Polygon((1 0,3 0,3 2,1 2,1 0))');
+SELECT eIntersects(tgeogpoint '[Point(1 4)@2001-01-01, Point(1 2)@2001-01-03)', geography 'Point(1 2)'),
+  eIntersects(tgeogpoint '[Point(1 4)@2001-01-01, Point(1 2)@2001-01-03]', geography 'Point(1 2)');
+SELECT eIntersects(tgeogpoint '(Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Linestring(0 2,1 2)'),
+  eIntersects(tgeogpoint '[Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Linestring(0 2,1 2)');
+SELECT eIntersects(tgeogpoint '(Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Linestring(1 2,1 3)'),
+  eIntersects(tgeogpoint '[Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Linestring(1 2,1 3)');
+SELECT eIntersects(tgeogpoint '(Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Geometrycollection(Point(1 2),Point empty)'),
+  eIntersects(tgeogpoint '[Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Geometrycollection(Point(1 2),Point empty)');
+SELECT eIntersects(tgeogpoint '(Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Multipoint(1 2,1 4)'),
+  eIntersects(tgeogpoint '[Point(1 2)@2001-01-01, Point(1 4)@2001-01-03]', geography 'Multipoint(1 2,1 4)');
+SELECT eIntersects(tgeogpoint '(Point(0 0)@2001-01-01, Point(4 0)@2001-01-03)', geography 'Linestring(0 0,2 3,4 0)'),
+  eIntersects(tgeogpoint '(Point(0 0)@2001-01-01, Point(4 0)@2001-01-03)', geography 'Linestring(0 0,2 3,2 -3)');
+SELECT eIntersects(tgeogpoint '{[Point(5 5)@2001-01-01], (Point(1 2)@2001-01-02, Point(1 4)@2001-01-03]}', geography 'Point(1 2)');
+-- A bound the sequence excludes a rounding off a line, which the point crosses
+-- after it or moves away from
+SELECT eIntersects(tgeogpoint '(Point(-12.487054679928715 13.677387860735859)@2001-01-01, Point(-13.467635355619635 13.873503995874042)@2001-01-03]', geography 'Linestring(-12 16,-16 -4)');
+SELECT eIntersects(tgeogpoint '(Point(1.192798809252531 -12.468088463529782)@2001-01-01, Point(0.808688169453843 -12.788180663362022)@2001-01-03]', geography 'Linestring(0 -11,5 -17)');
 -- Two values that share the upper bound of a sequence that excludes it
 SELECT eDwithin(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', 1);
 SELECT aDisjoint(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}');

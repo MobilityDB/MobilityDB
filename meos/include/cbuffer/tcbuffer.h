@@ -112,6 +112,9 @@ extern bool tcbuffer_disc_within_ctx(const Cbuffer *cb, double dist,
 extern int tcbufferseg_within_exact_ctx(const Cbuffer *cb1,
   const Cbuffer *cb2, double dist, const void *ctxv, int64 D, int64 *lo,
   int64 *hi);
+extern bool tcbufferseg_ever_within_ctx(const Cbuffer *cb1,
+  const Cbuffer *cb2, double dist, const void *ctxv, bool lower_inc,
+  bool upper_inc);
 extern int tcbufferseg_contacts_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
   const void *ctxv, int64 D, TimestampTz lower, bool first, int64 *out);
 extern bool tcbuffer_disc_touch_ctx(const Cbuffer *cb, const void *ctx);
