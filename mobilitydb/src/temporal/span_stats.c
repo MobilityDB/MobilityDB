@@ -70,9 +70,6 @@ input_meosoper(FunctionCallInfo fcinfo, int argno)
 {
   char *name = text_to_cstring(PG_GETARG_TEXT_PP(argno));
   MeosOper result = meosoper_from_string(name);
-  if (result == UNKNOWN_OP)
-    ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
-      errmsg("Unknown operator: %s", name)));
   pfree(name);
   return result;
 }
