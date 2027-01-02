@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: pose_make_2d</title>
+<title>MobilityDB: geompoint_make3d</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="group__meos__pose__base__constructor.html">Constructor functions</a></li>  </ul>
+<li class="navelem"><a class="el" href="group__meos__geo__base__constructor.html">Constructor functions</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,25 +79,30 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__pose__base__constructor_ga03d273333d98e303b2f9d69cc486f5c3.html#ga03d273333d98e303b2f9d69cc486f5c3">pose_copy</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="group__meos__pose__base__constructor_gac79c580e5b62bb613854251749c2ea64.html#gac79c580e5b62bb613854251749c2ea64">pose_make_2d</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__pose__base__constructor_gae39fe1b616637a8218db9852558a89b3.html#gae39fe1b616637a8218db9852558a89b3">pose_make_3d</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__pose__base__constructor_ga78076e80290144efda958018ee77fb1b.html#ga78076e80290144efda958018ee77fb1b">pose_make_point2d</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__pose__base__constructor_ga97fc765c85aaa2cae3c9d47611b15074.html#ga97fc765c85aaa2cae3c9d47611b15074">pose_make_point3d</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__pose__base__constructor_ga83e35f4b61cf89bca4afc1884e9dd45b.html#ga83e35f4b61cf89bca4afc1884e9dd45b">pose_make_point3d_ypr</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__constructor_ga9231d4f80b9f3b524d2cb7daa20309f3.html#ga9231d4f80b9f3b524d2cb7daa20309f3">geo_copy</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__constructor_gabc7af52ea3b2bdec8c7057cd00a6b1c7.html#gabc7af52ea3b2bdec8c7057cd00a6b1c7">geogpoint_make2d</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__constructor_gafabb7479bdcbc86171b054ad5b100ab7.html#gafabb7479bdcbc86171b054ad5b100ab7">geogpoint_make3d</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__constructor_ga5160f4fd7b130678d7e6d9a95cf5f854.html#ga5160f4fd7b130678d7e6d9a95cf5f854">geompoint_make2d</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__geo__base__constructor_gab82b17b57ac10a6962be338509cc2918.html#gab82b17b57ac10a6962be338509cc2918">geompoint_make3d</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="gac79c580e5b62bb613854251749c2ea64" name="gac79c580e5b62bb613854251749c2ea64"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gac79c580e5b62bb613854251749c2ea64">&#9670;&#160;</a></span>pose_make_2d()</h2>
+<a id="gab82b17b57ac10a6962be338509cc2918" name="gab82b17b57ac10a6962be338509cc2918"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gab82b17b57ac10a6962be338509cc2918">&#9670;&#160;</a></span>geompoint_make3d()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="structPose.html">Pose</a> * pose_make_2d </td>
+          <td class="memname"><a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> * geompoint_make3d </td>
           <td>(</td>
+          <td class="paramtype">int32&#160;</td>
+          <td class="paramname"><em>srid</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
           <td class="paramtype">double&#160;</td>
           <td class="paramname"><em>x</em>, </td>
         </tr>
@@ -111,19 +116,7 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>theta</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>geodetic</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int32&#160;</td>
-          <td class="paramname"><em>srid</em>&#160;</td>
+          <td class="paramname"><em>z</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -133,16 +126,8 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Construct a 2D pose value from the arguments. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">x,y</td><td>Position </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">theta</td><td>Orientation </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">srid</td><td>SRID </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__pose__base__constructor_gae148f228f9e51f8c838af082f93cbeaf.html#gae148f228f9e51f8c838af082f93cbeaf" title="Construct a 2D pose from a position and a rotation angle.">Pose_constructor_2d()</a> </dd></dl>
+<p>Return a 3D geometry point constructed from the arguments. </p>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__geo__base__spatial_ga6847a2755d6b66e80815d586f14d13ff.html#ga6847a2755d6b66e80815d586f14d13ff" title="Return a 3D geometry point from its coordinates and SRID.">Geompoint_make3d()</a> </dd></dl>
 
 </div>
 </div>
