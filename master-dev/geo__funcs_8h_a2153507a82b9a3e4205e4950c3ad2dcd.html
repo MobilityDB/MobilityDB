@@ -390,7 +390,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a80034bac98c75674748c0d5670474e28.html#a80034bac98c75674748c0d5670474e28">motion_edges_always_within</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a6b71a1ff3d75f2fa1f77d4188d34a057.html#a6b71a1ff3d75f2fa1f77d4188d34a057">motion_edges_contacts</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1">motion_edges_dwithin_periods</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_a7b1d643c2de8cc724fbac552e1bae67a.html#a7b1d643c2de8cc724fbac552e1bae67a">motion_edges_ever_within</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_a2153507a82b9a3e4205e4950c3ad2dcd.html#a2153507a82b9a3e4205e4950c3ad2dcd">motion_edges_ever_within</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_aec7852c514911cad30d74ab7feb334fe.html#aec7852c514911cad30d74ab7feb334fe">motion_edges_init</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_ae7fe4e10df36bc3dcb72e3597ea39a92.html#ae7fe4e10df36bc3dcb72e3597ea39a92">motion_edges_reach_box</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a9cc0273166338f158ba91ac9f4835bf6.html#a9cc0273166338f158ba91ac9f4835bf6">motion_edges_reach_search</a></td></tr>
@@ -558,8 +558,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a7b1d643c2de8cc724fbac552e1bae67a" name="a7b1d643c2de8cc724fbac552e1bae67a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7b1d643c2de8cc724fbac552e1bae67a">&#9670;&#160;</a></span>motion_edges_ever_within()</h2>
+<a id="a2153507a82b9a3e4205e4950c3ad2dcd" name="a2153507a82b9a3e4205e4950c3ad2dcd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2153507a82b9a3e4205e4950c3ad2dcd">&#9670;&#160;</a></span>motion_edges_ever_within()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -575,6 +575,18 @@ $(function() {
           <td></td>
           <td class="paramtype">const double *&#160;</td>
           <td class="paramname"><em>c1</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double&#160;</td>
+          <td class="paramname"><em>r0</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double&#160;</td>
+          <td class="paramname"><em>r1</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -620,10 +632,11 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return 1 if a point moving linearly over a segment is within a distance of a geometry at some fraction of it, 0 otherwise, decided exactly. </p>
-<p >The point is within the distance over the union of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_adfb0ce354469974185ca85bac4f321bd.html#adfb0ce354469974185ca85bac4f321bd">span_union_next</a>, the intervals those of a disc of radius <code>d</code>, read over continuous time: a contact between two microseconds counts as any other, whereas the periods of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1" title="Return the number of periods during which a disc moving linearly over a segment is within a distance ...">motion_edges_dwithin_periods</a> hold whole microseconds alone. A point that meets no edge lies inside or outside the area throughout, and is read at its start (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_a5350e5a0f3be271d67ca623afe584ac7.html#a5350e5a0f3be271d67ca623afe584ac7">motion_point_inside_between</a>) </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Return 1 if a disc moving linearly over a segment is within a distance of a geometry at some fraction of it, 0 otherwise, decided exactly, a point being a disc of radius 0. </p>
+<p >The disc is within the distance over the union of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_adfb0ce354469974185ca85bac4f321bd.html#adfb0ce354469974185ca85bac4f321bd">span_union_next</a>, read over continuous time: a contact between two microseconds counts as any other, whereas the periods of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1" title="Return the number of periods during which a disc moving linearly over a segment is within a distance ...">motion_edges_dwithin_periods</a> hold whole microseconds alone. A centre that comes within reach of no edge lies inside or outside the area throughout, and is read at its start (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_a5350e5a0f3be271d67ca623afe584ac7.html#a5350e5a0f3be271d67ca623afe584ac7">motion_point_inside_between</a>) </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">c0,c1</td><td>The point at the start and at the end </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">c0,c1</td><td>Centre of the disc at the start and at the end </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">r0,r1</td><td>Radius of the disc at the start and at the end </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">me</td><td>Edges of the geometry (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_aec7852c514911cad30d74ab7feb334fe.html#aec7852c514911cad30d74ab7feb334fe" title="Describe the edges of a geometry for motion_edges_dwithin_periods.">motion_edges_init</a>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">cand,ncand</td><td>Candidate edges of the segment, holding every edge of <code>me</code> whose box meets the box of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_ae7fe4e10df36bc3dcb72e3597ea39a92.html#ae7fe4e10df36bc3dcb72e3597ea39a92" title="Write in box the box holding every edge a period of a disc moving linearly over a segment can come fr...">motion_edges_reach_box</a>, or NULL to read all the edges </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">d</td><td>Distance, finite and not negative </td></tr>
