@@ -979,7 +979,7 @@ int main(void)
     GSERIALIZED *meet = geom_intersection2d(la, lb);
     GSERIALIZED *want = i ?
       geompoint_make2d(0, -0.000933830321879449, 0.0006953436600629695) :
-      geompoint_make3dz(0, 0.0008412787305070356, 0.0006819706168199973,
+      geompoint_make3d(0, 0.0008412787305070356, 0.0006819706168199973,
         882.1446861201454);
     assert(meet != NULL);
     assert(want != NULL);

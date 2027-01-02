@@ -100,7 +100,7 @@ int main(void)
    * comparisons report whatever the interpolation, as the restriction does */
   Temporal *step = tpose_in("Interp=Step;[Pose(Point(0 0),0)@2001-01-01, "
     "Pose(Point(2 0),0.5)@2001-01-03]");
-  Pose *pose3d = pose_make_3d(1, 0, 0, 1, 0, 0, 0, false, 0);
+  Pose *pose3d = pose_make3d(1, 0, 0, 1, 0, 0, 0, false, 0);
   assert(step); assert(pose3d);
   meos_errno_reset();
   int ever = ever_eq_tpose_pose(step, pose3d);

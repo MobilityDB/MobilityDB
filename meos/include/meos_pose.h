@@ -169,8 +169,8 @@ extern Temporal *tpose_translate(const Temporal *temp, double deltax, double del
 /* Constructor functions */
 
 extern Pose *pose_copy(const Pose *pose);
-extern Pose *pose_make_2d(double x, double y, double theta, bool geodetic, int32 srid);
-extern Pose *pose_make_3d(double x, double y, double z, double W, double X, double Y, double Z, bool geodetic, int32 srid);
+extern Pose *pose_make2d(double x, double y, double theta, bool geodetic, int32 srid);
+extern Pose *pose_make3d(double x, double y, double z, double W, double X, double Y, double Z, bool geodetic, int32 srid);
 extern Pose *pose_make_point2d(const GSERIALIZED *gs, double theta);
 extern Pose *pose_make_point3d(const GSERIALIZED *gs, double W, double X, double Y, double Z);
 extern Pose *pose_make_point3d_ypr(const GSERIALIZED *gs, double yaw, double pitch, double roll);

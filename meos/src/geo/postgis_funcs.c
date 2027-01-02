@@ -716,7 +716,7 @@ geo_mem_size(const GSERIALIZED *gs)
 /**
  * @ingroup meos_geo_base_constructor
  * @brief Return a 2D geometry point constructed from the arguments
- * @csqlfn #Geom_makepoint()
+ * @csqlfn #Geompoint_make2d()
  */
 GSERIALIZED *
 geompoint_make2d(int32 srid, double x, double y)
@@ -751,11 +751,11 @@ geogpoint_make2d(int32 srid, double x, double y)
 
 /**
  * @ingroup meos_geo_base_constructor
- * @brief Return a 3DZ geometry point constructed from the arguments
- * @csqlfn #Geom_makepoint3dz()
+ * @brief Return a 3D geometry point constructed from the arguments
+ * @csqlfn #Geompoint_make3d()
  */
 GSERIALIZED *
-geompoint_make3dz(int32 srid, double x, double y, double z)
+geompoint_make3d(int32 srid, double x, double y, double z)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y) ||
@@ -770,10 +770,10 @@ geompoint_make3dz(int32 srid, double x, double y, double z)
 
 /**
  * @ingroup meos_geo_base_constructor
- * @brief Return a 3DZ geography point constructed from the arguments
+ * @brief Return a 3D geography point constructed from the arguments
  */
 GSERIALIZED *
-geogpoint_make3dz(int32 srid, double x, double y, double z)
+geogpoint_make3d(int32 srid, double x, double y, double z)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y) ||

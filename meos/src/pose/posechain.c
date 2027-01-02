@@ -690,8 +690,8 @@ posechain_link_pose(const PoseChain *pc, int n, bool outer)
   bool geodetic = outer && MEOS_FLAGS_GET_GEODETIC(pc->flags);
   int32_t srid = outer ? posechain_srid(pc) : SRID_UNKNOWN;
   return MEOS_FLAGS_GET_Z(pc->flags) ?
-    pose_make_3d(v[0], v[1], v[2], v[3], v[4], v[5], v[6], geodetic, srid) :
-    pose_make_2d(v[0], v[1], v[2], geodetic, srid);
+    pose_make3d(v[0], v[1], v[2], v[3], v[4], v[5], v[6], geodetic, srid) :
+    pose_make2d(v[0], v[1], v[2], geodetic, srid);
 }
 
 /**
@@ -748,9 +748,9 @@ posechain_prefix_pose(const PoseChain *pc, int n)
   }
   int32_t srid = posechain_srid(pc);
   return hasz ?
-    pose_make_3d(acc[0], acc[1], acc[2], acc[3], acc[4], acc[5], acc[6],
+    pose_make3d(acc[0], acc[1], acc[2], acc[3], acc[4], acc[5], acc[6],
       geodetic, srid) :
-    pose_make_2d(acc[0], acc[1], acc[2], geodetic, srid);
+    pose_make2d(acc[0], acc[1], acc[2], geodetic, srid);
 }
 
 /**
@@ -1688,7 +1688,7 @@ posechain_motion(const PoseChain *pc, const Pose *frame)
   poses[0] = moved;
   if (MEOS_FLAGS_GET_Z(frame->flags) && ! MEOS_FLAGS_GET_Z(pc->flags))
   {
-    Pose *identity = pose_make_3d(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, false,
+    Pose *identity = pose_make3d(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, false,
       posechain_srid(pc));
     for (int i = 1; i < count; i++)
     {

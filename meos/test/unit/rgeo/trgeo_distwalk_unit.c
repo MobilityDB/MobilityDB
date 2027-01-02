@@ -53,7 +53,7 @@
 
 extern void meos_initialize(void);
 extern void meos_finalize(void);
-extern Pose *pose_make_2d(double x, double y, double theta, bool geodetic,
+extern Pose *pose_make2d(double x, double y, double theta, bool geodetic,
   int32 srid);
 extern Pose *posesegm_interpolate(const Pose *start, const Pose *end,
   double ratio);
@@ -165,8 +165,8 @@ int main(void)
       double th1 = rnd(-M_PI, M_PI), th2 = rnd(-M_PI, M_PI);
       DistMotion mm;
       distmotion_set(&mm, 0, 0, th1, 0, 0, th2);
-      Pose *p1 = pose_make_2d(0, 0, th1, false, 0);
-      Pose *p2 = pose_make_2d(0, 0, th2, false, 0);
+      Pose *p1 = pose_make2d(0, 0, th1, false, 0);
+      Pose *p2 = pose_make2d(0, 0, th2, false, 0);
       for (int j = 0; j <= 8; j++)
       {
         double r = (double) j / 8.0;
