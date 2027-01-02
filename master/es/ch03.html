@@ -70,7 +70,7 @@ SELECT stbox 'SRID=4326;GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
 			</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_asText"></a>
-					<a class="indexterm" name="id2733"></a>
+					<a class="indexterm" name="id2735"></a>
 					<p>Devuelve la representación de texto conocido (WKT)</p>
 					<pre class="programlisting syntax">
 asText(box,maxdecimaldigits integer=15) → text
@@ -85,7 +85,7 @@ SELECT asText(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 -- STBOX X((1,1),(2,2))
 </pre>
 				</li><li class="listitem"><a name="stbox_asEWKT"></a>
-					<a class="indexterm" name="id2744"></a>
+					<a class="indexterm" name="id2746"></a>
 					<p>Devuelve la representación de texto conocido extendido (EWKT) de un cuadro espaciotemporal</p>
 					<pre class="programlisting syntax">
 asEWKT(stbox,maxdecimaldigits integer=15) → text
@@ -98,8 +98,8 @@ SELECT asEWKT(stbox 'SRID=4326;GEODSTBOX Z((1.55,1.55,1.55),(2.55,2.55,2.55))', 
 -- SRID=4326;GEODSTBOX Z((2,2,2),(3,3,3))
 </pre>
 				</li><li class="listitem"><a name="box_asBinary"></a>
-					<a class="indexterm" name="id2753"></a>
-					<a class="indexterm" name="id2756"></a>
+					<a class="indexterm" name="id2755"></a>
+					<a class="indexterm" name="id2758"></a>
 					<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB)</p>
 					<pre class="programlisting syntax">
 asBinary(box,endian text='') → bytea
@@ -108,21 +108,21 @@ asHexWKB(box,endian text='') → text
 					<p>El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina. Como para todo tipo espacial, la representación de una <code class="varname">stbox</code> no escribe su SRID, que escriben <code class="varname">asEWKB</code> y <code class="varname">asHexEWKB</code>.</p>
 					<pre class="programlisting">
 SELECT asBinary(tbox 'TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))');
--- \x011b0003270001009c57d3c11c000000fc2ef1d51c00000d0001000000000000f03f0000000000000040
+-- \x011b00032700010040eba9c21c000000a0c2c7d61c00000d0001000000000000f03f0000000000000040
 SELECT asBinary(tbox 'TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))', 'XDR');
--- \x00001b0300270100001cc1d3579c0000001cd5f12efc00000d013ff00000000000004000000000000000
+-- \x00001b0300270100001cc2a9eb400000001cd6c7c2a000000d013ff00000000000004000000000000000
 SELECT asBinary(stbox 'STBOX X((1,1),(2,2))');
 -- \x01190001000000000000f03f0000000000000040000000000000f03f0000000000000040
 SELECT asHexWKB(tbox 'TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))');
--- 011B0003270001009C57D3C11C000000FC2EF1D51C00000D0001000000000000F03F0000000000000040
-SELECT asHexWKB(tbox 'TBOXFLOAT XT([1,2)[2001-01-01,2001-01-02))', 'XDR');
--- 00001B0300270100001CC1D3579C0000001CD5F12EFC00000D013FF00000000000004000000000000000
+-- 011B00032700010040EBA9C21C000000A0C2C7D61C00000D0001000000000000F03F0000000000000040
+SELECT asHexWKB(tbox 'TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))', 'XDR');
+-- 00001B0300270100001CC2A9EB400000001CD6C7C2A000000D013FF00000000000004000000000000000
 SELECT asHexWKB(stbox 'STBOX X((1,1),(2,2))');
 -- 01190001000000000000F03F0000000000000040000000000000F03F0000000000000040
 </pre>
 				</li><li class="listitem"><a name="stbox_asEWKB"></a>
-					<a class="indexterm" name="id2767"></a>
-					<a class="indexterm" name="id2770"></a>
+					<a class="indexterm" name="id2769"></a>
+					<a class="indexterm" name="id2772"></a>
 					<p>Devuelve la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB) de una caja espaciotemporal</p>
 					<pre class="programlisting syntax">
 asEWKB(stbox,endian text='') → bytea
@@ -136,7 +136,7 @@ SELECT asHexEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))', 'XDR');
 -- 0000194100000EE43FF000000000000040000000000000003FF00000000000004000000000000000
 </pre>
 				</li><li class="listitem"><a name="boxFromText"></a>
-					<a class="indexterm" name="id2780"></a>
+					<a class="indexterm" name="id2782"></a>
 					<p>Entrada desde la representación de texto conocido (WKT)</p>
 					<pre class="programlisting syntax">
 boxFromText(text) → box
@@ -149,7 +149,7 @@ SELECT stboxFromText('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 -- SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-02])
 </pre>
 				</li><li class="listitem"><a name="stboxFromEWKT"></a>
-					<a class="indexterm" name="id2793"></a>
+					<a class="indexterm" name="id2795"></a>
 					<p>Entrada de un cuadro espaciotemporal desde la representación de texto conocido extendido (EWKT)</p>
 					<pre class="programlisting syntax">
 stboxFromEWKT(text) → stbox
@@ -160,8 +160,8 @@ SELECT stboxFromEWKT('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 -- SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-02])
 </pre>
 				</li><li class="listitem"><a name="boxFromBinary"></a>
-					<a class="indexterm" name="id2802"></a>
-					<a class="indexterm" name="id2805"></a>
+					<a class="indexterm" name="id2804"></a>
+					<a class="indexterm" name="id2807"></a>
 					<p>Entrada desde la representación binaria conocida (WKB) o desde la representación hexadecimal binaria conocida (HexWKB)</p>
 					<pre class="programlisting syntax">
 boxFromBinary(bytea) → box
@@ -170,21 +170,21 @@ boxFromHexWKB(text) → box
 					<p>En las funciones anteriores, <code class="varname">box</code> reemplaza cualquier tipo de cuadro delimitador, a saber, <code class="varname">tbox</code> o <code class="varname">stbox</code>.</p>
 					<pre class="programlisting">
 SELECT tboxFromBinary(
-  '\x011b0003270001009c57d3c11c000000fc2ef1d51c00000d0001000000000000f03f0000000000000040');
--- TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))
+  '\x011b00032700010040eba9c21c000000a0c2c7d61c00000d0001000000000000f03f0000000000000040');
+-- TBOXFLOAT XT([1, 2),[2001-01-01, 2001-01-02))
 SELECT stboxFromBinary(
   '\x01190001000000000000f03f0000000000000040000000000000f03f0000000000000040');
 --  STBOX X((1,1),(2,2))
 SELECT tboxFromHexWKB(
-  '011B0003270001009C57D3C11C000000FC2EF1D51C00000D0001000000000000F03F0000000000000040');
--- TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02)))
+  '011B00032700010040EBA9C21C000000A0C2C7D61C00000D0001000000000000F03F0000000000000040');
+-- TBOXFLOAT XT([1, 2),[2001-01-01, 2001-01-02))
 SELECT stboxFromHexWKB(
   '01190001000000000000F03F0000000000000040000000000000F03F0000000000000040');
 -- STBOX X((1,1),(2,2))
 </pre>
 				</li><li class="listitem"><a name="stboxFromEWKB"></a>
-					<a class="indexterm" name="id2816"></a>
-					<a class="indexterm" name="id2819"></a>
+					<a class="indexterm" name="id2818"></a>
+					<a class="indexterm" name="id2821"></a>
 					<p>Entrada de una caja espaciotemporal desde la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB)</p>
 					<pre class="programlisting syntax">
 stboxFromEWKB(bytea) → stbox

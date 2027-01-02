@@ -2,10 +2,10 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_convert_to"></a>
-				<a class="indexterm" name="id2874"></a>
-				<a class="indexterm" name="id2877"></a>
-				<a class="indexterm" name="id2880"></a>
-				<a class="indexterm" name="id2883"></a>
+				<a class="indexterm" name="id2876"></a>
+				<a class="indexterm" name="id2879"></a>
+				<a class="indexterm" name="id2882"></a>
+				<a class="indexterm" name="id2885"></a>
 				<p>Convierte un <code class="varname">tbox</code> a otro tipo</p>
 				<pre class="programlisting syntax">
 tbox::{intspan,floatspan,tstzspan}
@@ -22,8 +22,8 @@ SELECT tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02))'::tstzspan;
 -- [2001-01-01, 2001-01-02)
 </pre>
 			</li><li class="listitem"><a name="tbox_convert_from"></a>
-				<a class="indexterm" name="id2891"></a>
-				<a class="indexterm" name="id2894"></a>
+				<a class="indexterm" name="id2893"></a>
+				<a class="indexterm" name="id2896"></a>
 				<p>Convierte otro tipo a un <code class="varname">tbox</code></p>
 				<pre class="programlisting syntax">
 {numbers,times,tnumber}::tbox
@@ -40,12 +40,12 @@ SELECT tstzspanset '{(2001-01-01,2001-01-02),(2001-01-03,2001-01-04)}'::tbox;
 -- TBOX T((2001-01-01,2001-01-04))
 </pre>
 			</li><li class="listitem"><a name="stbox_convert_to"></a>
-				<a class="indexterm" name="id2902"></a>
-				<a class="indexterm" name="id2905"></a>
-				<a class="indexterm" name="id2908"></a>
-				<a class="indexterm" name="id2911"></a>
-				<a class="indexterm" name="id2914"></a>
-				<a class="indexterm" name="id2917"></a>
+				<a class="indexterm" name="id2904"></a>
+				<a class="indexterm" name="id2907"></a>
+				<a class="indexterm" name="id2910"></a>
+				<a class="indexterm" name="id2913"></a>
+				<a class="indexterm" name="id2916"></a>
+				<a class="indexterm" name="id2919"></a>
 				<p>Convierte un <code class="varname">stbox</code> a otro tipo</p>
 				<pre class="programlisting syntax">
 stbox::{box2d,box3d,geo,tstzspan}
@@ -75,8 +75,8 @@ SELECT stbox 'STBOX XT(((1.0,2.0),(3.0,4.0)),[2001-01-01,2001-01-03])'::tstzspan
 -- [2001-01-01, 2001-01-03]
 </pre>
 			</li><li class="listitem"><a name="stbox_convert_from"></a>
-				<a class="indexterm" name="id2928"></a>
-				<a class="indexterm" name="id2931"></a>
+				<a class="indexterm" name="id2930"></a>
+				<a class="indexterm" name="id2933"></a>
 				<p>Convierte otro tipo a un <code class="varname">stbox</code></p>
 				<pre class="programlisting syntax">
 {box2d,box3d,geo,times,tgeo}::stbox

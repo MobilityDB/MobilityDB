@@ -5,7 +5,7 @@
 		<p>The QUADBIN cells a trajectory covers are the values of <a class="link" href="ch16s12.html#tcell_tgeompoint_to_th3"><code class="varname">tquadbin</code></a> over it, which are the join key a Raquet table is read by.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_grid_disk"></a>
-				<a class="indexterm" name="id16248"></a>
+				<a class="indexterm" name="id16250"></a>
 				<p>All cells within <code class="varname">k</code> grid steps of the origin</p>
 				<pre class="programlisting syntax">
 gridDisk(h3index,integer) → h3indexset
@@ -31,7 +31,7 @@ SELECT s2EdgeNeighbors(s2cell '47c3c');
 -- {"47c14", "47c24", "47c34", "47c44"}
 </pre>
 			</li><li class="listitem"><a name="tcell_cell_to_children"></a>
-				<a class="indexterm" name="id16263"></a>
+				<a class="indexterm" name="id16265"></a>
 				<p>All children of a cell at the given target resolution</p>
 				<pre class="programlisting syntax">
 cellToChildren(h3index,integer) → h3indexset
@@ -54,7 +54,7 @@ SELECT cellToChildren(s2cell '47c3c', 8);
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/cellneighbors.png" width="100%" alt="Above, a cell in orange with its neighbors: for H3 (a) and QUADBIN (b) those at one step in blue and those at two steps in light blue, and for S2 (c) those that share an edge. Below, the same cell outlined in brown with its children at the next resolution, in dark lines, and at the one after it, in light lines."></td></tr></table></div>
 				</div><p class="title"><b>Figure 16.4. Above, a cell in orange with its neighbors: for H3 (a) and QUADBIN (b) those at one step in blue and those at two steps in light blue, and for S2 (c) those that share an edge. Below, the same cell outlined in brown with its children at the next resolution, in dark lines, and at the one after it, in light lines.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tcell_compact_cells"></a>
-				<a class="indexterm" name="id16282"></a>
+				<a class="indexterm" name="id16284"></a>
 				<p>Compacted representation of a cell set, finer cells being merged into their parent whenever the parent's full set of children is present</p>
 				<pre class="programlisting syntax">
 compactCells(cellset) → cellset
@@ -74,7 +74,7 @@ SELECT compactCells(cellToChildren(s2cell '47c3c', 9));
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/cellcompact.png" width="100%" alt="The cells of a commune of Brussels, outlined in red, in the three grids (a, b, c), and the same cells compacted, darker the coarser they are (d, e, f): 1,876 cells of H3 become 262, 690 of QUADBIN become 123, and 1,568 of S2 become 227. The gaps between the compacted H3 cells are places that their children cover and they do not. Basemap © OpenStreetMap contributors."></td></tr></table></div>
 				</div><p class="title"><b>Figure 16.5. The cells of a commune of Brussels, outlined in red, in the three grids (a, b, c), and the same cells compacted, darker the coarser they are (d, e, f): 1,876 cells of H3 become 262, 690 of QUADBIN become 123, and 1,568 of S2 become 227. The gaps between the compacted H3 cells are places that their children cover and they do not. Basemap © OpenStreetMap contributors.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tcell_uncompact_cells"></a>
-				<a class="indexterm" name="id16300"></a>
+				<a class="indexterm" name="id16302"></a>
 				<p>Uncompacted representation at the given resolution, the inverse of <code class="varname">compactCells</code></p>
 				<pre class="programlisting syntax">
 uncompactCells(cellset,integer) → cellset

@@ -35,7 +35,7 @@ VALUES (1, 1, 'X', 'int32_t', 1, 0, true, 'Easting'),
 		<p>Mixing schemas is rejected at construction time: a <code class="varname">tpcpoint</code> sequence whose instants carry different <code class="varname">pcid</code> values cannot be built, and the same holds for a <code class="varname">pcpointset</code> and a <code class="varname">pcpatchset</code>. The schema is what gives the dimensions their meaning, so a value mixing schemas would carry coordinates nothing can interpret.</p>
 		<p>Three helpers answer what a <code class="varname">pcid</code> names without a value of that schema in hand and without depending on the table layout. They resolve the schema as a value of it is read, from the two tables above and else from <code class="varname">pointcloud_formats</code>, so a <code class="varname">pcid</code> pgPointCloud states is answered as one the tables state. Each answers <code class="varname">NULL</code> for a <code class="varname">pcid</code> no schema states, and <code class="varname">pointCloudSchemaSRID</code> answers 0 for a schema stating no reference system.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pointcloud_pointCloudSchemaSRID"></a>
-				<a class="indexterm" name="id17827"></a>
+				<a class="indexterm" name="id17829"></a>
 				<p>Return the spatial reference system every value of a schema is expressed in</p>
 				<pre class="programlisting syntax">
 pointCloudSchemaSRID(integer) → integer
@@ -45,7 +45,7 @@ SELECT pointCloudSchemaSRID(1);
 -- 4326
 </pre>
 			</li><li class="listitem"><a name="pointcloud_pointCloudSchemaCompression"></a>
-				<a class="indexterm" name="id17834"></a>
+				<a class="indexterm" name="id17836"></a>
 				<p>Return how a patch of a schema is stored</p>
 				<pre class="programlisting syntax">
 pointCloudSchemaCompression(integer) → text
@@ -55,7 +55,7 @@ SELECT pointCloudSchemaCompression(1);
 -- none
 </pre>
 			</li><li class="listitem"><a name="pointcloud_pointCloudSchemaNDims"></a>
-				<a class="indexterm" name="id17841"></a>
+				<a class="indexterm" name="id17843"></a>
 				<p>Return how many dimensions of a schema hold values</p>
 				<pre class="programlisting syntax">
 pointCloudSchemaNDims(integer) → integer

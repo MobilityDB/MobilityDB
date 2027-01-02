@@ -1,8 +1,8 @@
 <html><head><meta charset="UTF-8"><title>13.21. Simplification</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s20.html" title="13.20. Spatial Operations"><link rel="next" href="ch13s22.html" title="13.22. Indexing"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">13.21. Simplification</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s20.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s22.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_simplification"></a>13.21. Simplification</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_minDistSimplify"></a>
-				<a class="indexterm" name="id12515"></a>
-				<a class="indexterm" name="id12518"></a>
+				<a class="indexterm" name="id12517"></a>
+				<a class="indexterm" name="id12520"></a>
 				<p>Return a temporal pose simplified ensuring that consecutive points are at least a certain distance or time interval apart</p>
 				<pre class="programlisting syntax">
 minDistSimplify(tpose,mindist float) → tpose
@@ -18,8 +18,8 @@ SELECT asText(minTimeDeltaSimplify(tpose '[Pose(Point(1 1), 0)@2001-01-01,
 -- [Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(3 3),0)@2001-01-04]
 </pre>
 			</li><li class="listitem"><a name="tpose_maxDistSimplify"></a>
-				<a class="indexterm" name="id12527"></a>
-				<a class="indexterm" name="id12530"></a>
+				<a class="indexterm" name="id12529"></a>
+				<a class="indexterm" name="id12532"></a>
 				<p>Return a temporal pose simplified using the <a class="ulink" href="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm" target="_top">Douglas-Peucker algorithm</a></p>
 				<pre class="programlisting syntax">
 maxDistSimplify(tpose,maxdist float,syncdist boolean=true) → tpose

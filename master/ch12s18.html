@@ -1,8 +1,8 @@
 <html><head><meta charset="UTF-8"><title>12.18. Simplification</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch12.html" title="Chapter 12. Temporal Circular Buffers"><link rel="prev" href="ch12s17.html" title="12.17. Aggregations"><link rel="next" href="ch12s19.html" title="12.19. Indexing"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">12.18. Simplification</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s17.html">Prev</a> </td><th width="60%" align="center">Chapter 12. Temporal Circular Buffers</th><td width="20%" align="right"> <a accesskey="n" href="ch12s19.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_simplification"></a>12.18. Simplification</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_minDistSimplify"></a>
-				<a class="indexterm" name="id11175"></a>
-				<a class="indexterm" name="id11178"></a>
+				<a class="indexterm" name="id11177"></a>
+				<a class="indexterm" name="id11180"></a>
 				<p>Return a temporal circular buffer simplified ensuring that consecutive centers are at least a certain distance or time interval apart</p>
 				<pre class="programlisting syntax">
 minDistSimplify(tcbuffer,mindist float) → tcbuffer
@@ -23,8 +23,8 @@ SELECT asText(minTimeDeltaSimplify(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01,
 -- [Cbuffer(POINT(0 0),1)@2001-01-01, Cbuffer(POINT(4 0),1)@2001-01-04]
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_maxDistSimplify"></a>
-				<a class="indexterm" name="id11186"></a>
-				<a class="indexterm" name="id11189"></a>
+				<a class="indexterm" name="id11188"></a>
+				<a class="indexterm" name="id11191"></a>
 				<p>Return a temporal circular buffer simplified using the <a class="ulink" href="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm" target="_top">Douglas-Peucker algorithm</a></p>
 				<pre class="programlisting syntax">
 maxDistSimplify(tcbuffer,maxdist float,syncdist boolean=true) → tcbuffer

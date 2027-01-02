@@ -2,7 +2,7 @@
 		
 		<p>QUADBIN is built on the slippy-map (Web-Mercator) tile scheme, so a cell maps directly to a tile coordinate triple <code class="varname">(x,y,z)</code> and to the base-4 quadkey string tile servers use. These conversions are the QUADBIN-specific bridge to the tiling ecosystem, and have no counterpart in a hexagonal or a spherical-quadrilateral grid.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_quadbin_is_valid_index"></a>
-				<a class="indexterm" name="id16868"></a>
+				<a class="indexterm" name="id16870"></a>
 				<p>Return whether a value is a structurally valid QUADBIN identifier</p>
 				<pre class="programlisting syntax">
 isValidIndex(quadbin) → boolean
@@ -15,7 +15,7 @@ SELECT isValidIndex(quadbin '504b5fffffffffff');
 -- t
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_cell_sibling"></a>
-				<a class="indexterm" name="id16879"></a>
+				<a class="indexterm" name="id16881"></a>
 				<p>Return the neighbouring cell at the same resolution in the given direction</p>
 				<pre class="programlisting syntax">
 quadbinCellSibling(quadbin,text) → quadbin
@@ -28,8 +28,8 @@ SELECT quadbinCellSibling(
 -- t
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_cell_to_quadkey"></a>
-				<a class="indexterm" name="id16892"></a>
-				<a class="indexterm" name="id16895"></a>
+				<a class="indexterm" name="id16894"></a>
+				<a class="indexterm" name="id16897"></a>
 				<p>Emit the base-4 slippy-tile quadkey string of a cell</p>
 				<pre class="programlisting syntax">
 quadbinCellToQuadkey(quadbin) → text
@@ -45,8 +45,8 @@ SELECT quadbinCellToQuadkey(quadbin '48a6227affffffff');
 -- 1202021322
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_grid_distance"></a>
-				<a class="indexterm" name="id16905"></a>
-				<a class="indexterm" name="id16908"></a>
+				<a class="indexterm" name="id16907"></a>
+				<a class="indexterm" name="id16910"></a>
 				<p>Return the temporal grid distance between two temporal QUADBIN cells</p>
 				<pre class="programlisting syntax">
 tGridDistance(tquadbin,tquadbin) → tbigint
@@ -63,7 +63,7 @@ SELECT tquadbin(quadbinTileToCell(0, 3, 3), timestamptz '2001-01-01') &lt;-&gt;
 -- 7@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_cell_to_tile"></a>
-				<a class="indexterm" name="id16918"></a>
+				<a class="indexterm" name="id16920"></a>
 				<p>Decompose a cell back into its tile coordinate triple, returned as an integer array holding x, then y, then z</p>
 				<pre class="programlisting syntax">
 quadbinCellToTile(quadbin) → integer[]
@@ -76,7 +76,7 @@ SELECT quadbinCellToTile(quadbin '48a6227affffffff');
 -- {524,343,10}
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_tile_to_cell"></a>
-				<a class="indexterm" name="id16926"></a>
+				<a class="indexterm" name="id16928"></a>
 				<p>Build a cell from slippy-map tile coordinates: column <code class="varname">x</code>, row <code class="varname">y</code>, and zoom <code class="varname">z</code></p>
 				<pre class="programlisting syntax">
 quadbinTileToCell(integer,integer,integer) → quadbin

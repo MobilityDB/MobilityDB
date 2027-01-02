@@ -1,9 +1,9 @@
 <html><head><meta charset="UTF-8"><title>12.8. Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch12.html" title="Capítulo 12. Búferes circulares temporales"><link rel="prev" href="ch12s07.html" title="12.7. Accesores"><link rel="next" href="ch12s09.html" title="12.9. Modificaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">12.8. Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s07.html">Anterior</a> </td><th width="60%" align="center">Capítulo 12. Búferes circulares temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch12s09.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_transformations"></a>12.8. Transformaciones</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_tcbufferInst"></a>
-				<a class="indexterm" name="id10142"></a>
-				<a class="indexterm" name="id10145"></a>
-				<a class="indexterm" name="id10148"></a>
+				<a class="indexterm" name="id10144"></a>
+				<a class="indexterm" name="id10147"></a>
+				<a class="indexterm" name="id10150"></a>
 				<p>Transforma un búfer circular temporal en otro subtipo</p>
 				<pre class="programlisting syntax">
 tcbufferInst(tcbuffer) → tcbufferInst
@@ -19,7 +19,7 @@ SELECT asText(tcbufferSeqSet(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01'));
 -- {[Cbuffer(POINT(1 1),0.5)@2001-01-01]}
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_setInterp"></a>
-				<a class="indexterm" name="id10155"></a>
+				<a class="indexterm" name="id10157"></a>
 				<p>Transforma un búfer circular temporal en otra interpolación</p>
 				<pre class="programlisting syntax">
 setInterp(tcbuffer,interp text) → tcbuffer
@@ -32,7 +32,7 @@ SELECT asText(setInterp(tcbuffer '{[Cbuffer(Point(1 1),0.1)@2001-01-01],
 -- {Cbuffer(POINT(1 1),0.1)@2001-01-01, Cbuffer(POINT(1 1),0.2)@2001-01-02}
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_round"></a>
-				<a class="indexterm" name="id10162"></a>
+				<a class="indexterm" name="id10164"></a>
 				<p>Redondea los puntos y los radios del búfer circular temporal en el número de lugares decimales</p>
 				<pre class="programlisting syntax">
 round(tcbuffer,integer) → tcbuffer
@@ -43,7 +43,7 @@ SELECT asText(round(tcbuffer '{[Cbuffer(Point(1 1.123456789),0.123456789)@2001-0
 -- {[Cbuffer(POINT(1 1.123),0.123)@2001-01-01, Cbuffer(POINT(1 1),0.5)@2001-01-02)}
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_stops"></a>
-				<a class="indexterm" name="id10169"></a>
+				<a class="indexterm" name="id10171"></a>
 				<p>Extrae las subsecuencias en las que el búfer circular temporal permanece dentro de un área de un tamaño máximo dado durante al menos la duración dada</p>
 				<pre class="programlisting syntax">
 stops(tcbuffer,maxdist float=0.0,minduration interval='0 minutes') → tcbuffer
@@ -57,7 +57,7 @@ SELECT asText(stops(tcbuffer '[Cbuffer(Point(1 1), 0.5)@2001-01-01,
    [Cbuffer(POINT(2 2),0.5)@2001-01-03, Cbuffer(POINT(2 2),0.5)@2001-01-04]} */
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_translate"></a>
-				<a class="indexterm" name="id10179"></a>
+				<a class="indexterm" name="id10181"></a>
 				<p>Devuelve un valor temporal trasladado por los desplazamientos dados</p>
 				<pre class="programlisting syntax">
 translate(tcbuffer,deltax float,deltay float) → tcbuffer
@@ -70,7 +70,7 @@ SELECT asText(translate(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01,
 -- [Cbuffer(POINT(2 3),0.5)@2001-01-01, Cbuffer(POINT(4 4),1)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_rotate"></a>
-				<a class="indexterm" name="id10188"></a>
+				<a class="indexterm" name="id10190"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del origen o de un punto</p>
 				<pre class="programlisting syntax">
 rotate(tcbuffer,angle float) → tcbuffer
@@ -85,7 +85,7 @@ SELECT asText(rotate(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01,
    Cbuffer(POINT(1.885467 3.053278),1)@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_rotateZ"></a>
-				<a class="indexterm" name="id10197"></a>
+				<a class="indexterm" name="id10199"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje z</p>
 				<pre class="programlisting syntax">
 rotateZ(tcbuffer,angle float) → tcbuffer

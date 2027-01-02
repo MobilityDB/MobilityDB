@@ -4,7 +4,7 @@
 		<p>La <code class="varname">trgeometry</code> se puede proyectar a sus tipos componentes o a una trayectoria de puntos puros.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_to_tpose"></a>
-				<a class="indexterm" name="id12392"></a>
+				<a class="indexterm" name="id12394"></a>
 				<p>Devuelve la pose temporal subyacente</p>
 				<pre class="programlisting syntax">
 tpose(trgeometry) → tpose
@@ -15,7 +15,7 @@ SELECT asText(tpose(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- [Pose(POINT(0 0),0)@..., Pose(POINT(10 0),0.5)@...]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_to_tgeompoint"></a>
-				<a class="indexterm" name="id12399"></a>
+				<a class="indexterm" name="id12401"></a>
 				<p>Devuelve la trayectoria de la posición de la pose como un punto temporal</p>
 				<pre class="programlisting syntax">
 tgeompoint(trgeometry) → tgeompoint
@@ -28,8 +28,8 @@ SELECT asText(tgeompoint(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- [POINT(0 0)@..., POINT(10 0)@...]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_to_tgeometry"></a>
-				<a class="indexterm" name="id12409"></a>
-				<a class="indexterm" name="id12412"></a>
+				<a class="indexterm" name="id12411"></a>
+				<a class="indexterm" name="id12414"></a>
 				<p>Devuelve el cuerpo donde está en cada instante, como una geometría o una geografía temporal</p>
 				<pre class="programlisting syntax">
 tgeometry(trgeometry) → tgeometry

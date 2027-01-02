@@ -2,8 +2,8 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_asText"></a>
-				<a class="indexterm" name="id10541"></a>
-				<a class="indexterm" name="id10544"></a>
+				<a class="indexterm" name="id10543"></a>
+				<a class="indexterm" name="id10546"></a>
 				<p>Return the Well-Known Text (WKT) or the Extended Well-Known Text (EWKT) representation</p>
 				<pre class="programlisting syntax">
 asText({tcbuffer,tcbuffer[],cbuffer[]}) → {text,text[]}
@@ -23,7 +23,7 @@ SELECT asEWKT(ARRAY[cbuffer 'Cbuffer(SRID=5676;Point(0 0),1)',
 -- {"SRID=5676;Cbuffer(POINT(0 0),1)","SRID=5676;Cbuffer(POINT(1 1),2)"}
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_asMFJSON"></a>
-				<a class="indexterm" name="id10551"></a>
+				<a class="indexterm" name="id10553"></a>
 				<p>Return the Moving Features JSON (MF-JSON) representation</p>
 				<pre class="programlisting syntax">
 asMFJSON(tcbuffer) → text
@@ -32,24 +32,24 @@ asMFJSON(tcbuffer) → text
 				<pre class="programlisting">
 SELECT asMFJSON(tcbuffer 'Cbuffer(Point(1 2),0.5)@2001-01-01', 3);
 /* {"type":"MovingCircularBuffer","bbox":[[0.5,1.5],[1.5,2.5]],
-   "period":{"begin":"2001-01-01T00:00:00","end":"2001-01-01T00:00:00",
-   "lower_inc":true,"upper_inc":true}, "values":[{"point":[1,2],"radius":0.5}],
-   "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
+   "period":{"begin":"2001-01-01T00:00:00+00:00","end":"2001-01-01T00:00:00+00:00",
+   "lower_inc":true,"upper_inc":true},"values":[{"point":[1,2],"radius":0.5}],
+   "datetimes":["2001-01-01T00:00:00+00:00"],"interpolation":"None"} */
 SELECT asMFJSON(tcbuffer 'SRID=4326;
   [Cbuffer(Point(1 1),0.2)@2001-01-01, Cbuffer(Point(2 2),0.4)@2001-01-02)', 3);
 /* {"type":"MovingCircularBuffer","crs":{"type":"Name",
    "properties":{"name":"EPSG:4326"}},"bbox":[[0.8,0.8],[2.4,2.4]],
-   "period":{"begin":"2001-01-01T00:00:00","end":"2001-01-02T00:00:00",
+   "period":{"begin":"2001-01-01T00:00:00+00:00","end":"2001-01-02T00:00:00+00:00",
    "lower_inc":true,"upper_inc":false},
    "values":[{"point":[1,1],"radius":0.2},{"point":[2,2],"radius":0.4}],
-   "datetimes":["2001-01-01T00:00:00","2001-01-02T00:00:00"],
+   "datetimes":["2001-01-01T00:00:00+00:00","2001-01-02T00:00:00+00:00"],
    "lower_inc":true,"upper_inc":false,"interpolation":"Linear"} */
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_asBinary"></a>
-				<a class="indexterm" name="id10564"></a>
-				<a class="indexterm" name="id10567"></a>
-				<a class="indexterm" name="id10570"></a>
-				<a class="indexterm" name="id10573"></a>
+				<a class="indexterm" name="id10566"></a>
+				<a class="indexterm" name="id10569"></a>
+				<a class="indexterm" name="id10572"></a>
+				<a class="indexterm" name="id10575"></a>
 				<p>Return the Well-Known Binary (WKB), the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 				<pre class="programlisting syntax">
 asBinary(tcbuffer,endian text='') → bytea
@@ -60,17 +60,17 @@ asHexEWKB(tcbuffer,endian text='') → text
 				<p>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</p>
 				<pre class="programlisting">
 SELECT asBinary(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01');
--- \x013b0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
+-- \x013b0001000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000
 SELECT asEWKB(tcbuffer 'SRID=7844;Cbuffer(Point(1 2),1)@2001-01-01');
--- \x013b0041a41e0000000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
+-- \x013b0041a41e0000000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000
 SELECT asHexWKB(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01');
--- 013B0001000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
+-- 013B0001000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000
 SELECT asHexEWKB(tcbuffer 'SRID=3812;Cbuffer(Point(1 2),1)@2001-01-01');
--- 013B0041E40E0000000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
+-- 013B0041E40E0000000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tcbufferFromText"></a>
-				<a class="indexterm" name="id10581"></a>
-				<a class="indexterm" name="id10584"></a>
+				<a class="indexterm" name="id10583"></a>
+				<a class="indexterm" name="id10586"></a>
 				<p>Input from the Well-Known Text (WKT) or from the Extended Well-Known Text (EWKT) representation</p>
 				<pre class="programlisting syntax">
 tcbufferFromText(text) → tcbuffer
@@ -85,7 +85,7 @@ SELECT asEWKT(tcbufferFromEWKT(text 'SRID=3812;
 -- SRID=3812;[Cbuffer(POINT(1 2),1)@2001-01-01, Cbuffer(POINT(3 4),2)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tcbufferFromMFJSON"></a>
-				<a class="indexterm" name="id10591"></a>
+				<a class="indexterm" name="id10593"></a>
 				<p>Input from the Moving Features JSON (MF-JSON) representation</p>
 				<pre class="programlisting syntax">
 tcbufferFromMFJSON(text) → tcbuffer
@@ -99,10 +99,10 @@ SELECT asEWKT(tcbufferFromMFJSON(asMFJSON(tcbuffer 'SRID=5676;
 -- SRID=5676;[Cbuffer(POINT(1 2),1)@2001-01-01, Cbuffer(POINT(3 4),2)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tcbufferFromBinary"></a>
-				<a class="indexterm" name="id10598"></a>
-				<a class="indexterm" name="id10601"></a>
-				<a class="indexterm" name="id10604"></a>
-				<a class="indexterm" name="id10607"></a>
+				<a class="indexterm" name="id10600"></a>
+				<a class="indexterm" name="id10603"></a>
+				<a class="indexterm" name="id10606"></a>
+				<a class="indexterm" name="id10609"></a>
 				<p>Input from the Well-Known Binary (WKB), from the Extended Well-Known Binary (EWKB), from the Hexadecimal Well-Known Binary (HexWKB), or from the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 				<pre class="programlisting syntax">
 tcbufferFromBinary(bytea) → tcbuffer
@@ -112,13 +112,13 @@ tcbufferFromHexEWKB(text) → tcbuffer
 </pre>
 				<pre class="programlisting">
 SELECT asEWKT(tcbufferFromBinary(
-  '\x013b0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
+  '\x013b0001000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000'));
 -- Cbuffer(POINT(1 2),1)@2001-01-01
 SELECT asEWKT(tcbufferFromEWKB(
-  '\x013b0041a41e0000000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
+  '\x013b0041a41e0000000000000000f03f0000000000000040000000000000f03f0040eba9c21c0000'));
 -- SRID=7844;Cbuffer(POINT(1 2),1)@2001-01-01
 SELECT asEWKT(tcbufferFromHexEWKB(
-  '013B0041E40E0000000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000'));
+  '013B0041E40E0000000000000000F03F0000000000000040000000000000F03F0040EBA9C21C0000'));
 -- SRID=3812;Cbuffer(POINT(1 2),1)@2001-01-01
 </pre>
 			</li></ul></div>

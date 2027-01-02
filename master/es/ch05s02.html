@@ -3,14 +3,14 @@
 		<p>Hay dos conjuntos complementarios de funciones de restricción. El primer conjunto de funciones restringe el valor temporal con respecto a un valor o una extensión de tiempo. Dos ejemplos son <code class="varname">atValues</code> o <code class="varname">atTime</code>. El segundo conjunto de funciones restringe el valor temporal con respecto al <span class="emphasis"><em>complement</em></span> de un valor o una extensión de tiempo. Dos ejemplos son <code class="varname">minusValues</code> o <code class="varname">minusTime</code></p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_atValues"></a>
-				<a class="indexterm" name="id4410"></a>
-				<a class="indexterm" name="id4413"></a>
-				<a class="indexterm" name="id4416"></a>
-				<a class="indexterm" name="id4419"></a>
-				<a class="indexterm" name="id4422"></a>
-				<a class="indexterm" name="id4425"></a>
-				<a class="indexterm" name="id4428"></a>
-				<a class="indexterm" name="id4431"></a>
+				<a class="indexterm" name="id4412"></a>
+				<a class="indexterm" name="id4415"></a>
+				<a class="indexterm" name="id4418"></a>
+				<a class="indexterm" name="id4421"></a>
+				<a class="indexterm" name="id4424"></a>
+				<a class="indexterm" name="id4427"></a>
+				<a class="indexterm" name="id4430"></a>
+				<a class="indexterm" name="id4433"></a>
 				<p>Restringe a (al complemento de) un valor o un conjunto de valores o, para un número temporal, un span o un conjunto de spans de valores</p>
 				<pre class="programlisting syntax">
 atValue(ttype,base) → ttype
@@ -66,8 +66,8 @@ SELECT asText(minusValue(tgeometry '[Point(0 0)@2001-01-01,
 --  {[POINT(0 0)@2001-01-01, POINT(0 0)@2001-01-02)}
 </pre>
 				</li><li class="listitem"><a name="ttype_atTime"></a>
-				<a class="indexterm" name="id4439"></a>
-				<a class="indexterm" name="id4442"></a>
+				<a class="indexterm" name="id4441"></a>
+				<a class="indexterm" name="id4444"></a>
 				<p>Restringe a (al complemento de) un valor de tiempo</p>
 				<pre class="programlisting syntax">
 atTime(ttype,times) → ttype
@@ -100,8 +100,8 @@ SELECT minusTime(tint '[1@2001-01-01, 1@2001-01-15)',
    [1@2001-01-05, 1@2001-01-15)} */
 </pre>
 			</li><li class="listitem"><a name="ttype_beforeTimestamp"></a>
-				<a class="indexterm" name="id4450"></a>
-				<a class="indexterm" name="id4453"></a>
+				<a class="indexterm" name="id4452"></a>
+				<a class="indexterm" name="id4455"></a>
 				<p>Mantiene los instantes de un valor temporal que son anteriores o posteriores a una marca de tiempo, o iguales a ella</p>
 				<pre class="programlisting syntax">
 beforeTimestamp(ttype,timestamptz,strict boolean=true) → ttype

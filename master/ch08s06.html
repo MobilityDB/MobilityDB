@@ -3,7 +3,7 @@
 		<p>Operands of different dimensions read the dimensions both of them have, see <a class="xref" href="ch08s03.html" title="8.3. Operands of Different Dimensions">Section 8.3</a>.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_nearestApproachDistance"></a>
-				<a class="indexterm" name="id7669"></a>
+				<a class="indexterm" name="id7671"></a>
 				<p>Return the smallest distance ever <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -46,7 +46,7 @@ SELECT ST_DistanceCPA(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01
 -- 0.5
 </pre>
 			</li><li class="listitem"><a name="tgeo_nearestApproachInstant"></a>
-				<a class="indexterm" name="id7700"></a>
+				<a class="indexterm" name="id7702"></a>
 				<p>Return the instant of the first temporal point at which the two arguments are at the nearest distance <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -86,7 +86,7 @@ SELECT to_timestamp(ST_ClosestPointOfApproach( tgeompoint '[Point(0 0 0)@2001-01
 -- 2001-01-03 12:00:00
 </pre>
 			</li><li class="listitem"><a name="tgeo_minDistance"></a>
-				<a class="indexterm" name="id7729"></a>
+				<a class="indexterm" name="id7731"></a>
 				<p>Return the minimum spatial distance between two sets of temporal geometries, ignoring time</p>
 				<pre class="programlisting syntax">
 minDistance(tgeo[],tgeo[]) → float
@@ -104,7 +104,7 @@ SELECT round(minDistance(
 -- 111195.080
 </pre>
 			</li><li class="listitem"><a name="tgeo_shortestLine"></a>
-				<a class="indexterm" name="id7740"></a>
+				<a class="indexterm" name="id7742"></a>
 				<p>Return the line connecting the nearest approach point <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -152,7 +152,7 @@ SELECT ST_CPAWithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-0
 		<p>Against a geometry of points and segments, the points where the nearest part of the geometry changes are computed too. The value at such a point is its distance over continuous time, 0 where the point meets the geometry, and it is stated at the microsecond nearest to that point, a tie going to the even microsecond; a point whose nearest microsecond is the instant of an end of the segment adds no value.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_tdistance"></a>
-				<a class="indexterm" name="id7771"></a>
+				<a class="indexterm" name="id7773"></a>
 				<p>Return the temporal distance <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>

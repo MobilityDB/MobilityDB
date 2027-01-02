@@ -17,6 +17,14 @@
 	</p>
 
 	<p>
+		Los ejemplos de este manual se ejecutan en la zona horaria UTC, que se establece como sigue.
+		</p><pre class="programlisting">
+SET timezone = 'UTC';
+</pre><p>
+		Una marca de tiempo escrita sin zona horaria se lee en la zona horaria de la sesión, y los formatos binario y MF-JSON expresan el instante que denota. Por lo tanto, los valores de los ejemplos en estos formatos difieren en otra zona horaria.
+	</p>
+
+	<p>
 			A continuación presentamos las funciones y operadores para tipos de conjunto y de rango. Estas funciones y operadores son polimórficos, es decir, sus argumentos pueden ser de varios tipos y el tipo de resultado puede depender del tipo de los argumentos. Para expresar esto en la firma de las funciones y los operadores, utilizamos la siguiente notación:
 	</p>
 	<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
@@ -174,7 +182,7 @@ SELECT tstzspanset '{[2001-01-01 08:00:00, 2001-01-01 08:10:00),
 		</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_asText"></a>
-				<a class="indexterm" name="id1797"></a>
+				<a class="indexterm" name="id1799"></a>
 				<p>Devuelve la representación de texto conocido (WKT)</p>
 				<pre class="programlisting syntax">
 asText({floatset,floatspans},maxdecimaldigits integer=15) → text
@@ -187,7 +195,7 @@ SELECT asText(floatspanset '{[1.55,2.55],[4,5]}',0);
 -- {[2, 3], [4, 5]}
 </pre>
 			</li><li class="listitem"><a name="setspan_asEWKT"></a>
-				<a class="indexterm" name="id1806"></a>
+				<a class="indexterm" name="id1808"></a>
 				<p>Devuelve la representación extendida de texto conocido (EWKT) de un conjunto espacial</p>
 				<pre class="programlisting syntax">
 asEWKT(spatialset,maxdecimaldigits integer=15) → text
@@ -200,8 +208,8 @@ SELECT asEWKT(h3indexset '{8928308280fffff, 8928308280bffff}');
 -- SRID=4326;{"8928308280bffff", "8928308280fffff"}
 </pre>
 			</li><li class="listitem"><a name="setspan_asBinary"></a>
-				<a class="indexterm" name="id1815"></a>
-				<a class="indexterm" name="id1818"></a>
+				<a class="indexterm" name="id1817"></a>
+				<a class="indexterm" name="id1820"></a>
 				<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB)</p>
 				<pre class="programlisting syntax">
 asBinary({set,spans},endian text='') → bytea
@@ -223,8 +231,8 @@ SELECT asHexWKB(floatspanset '{[1, 2], [4, 5]}', 'XDR');
 -- 00000E00000002033FF000000000000040000000000000000340100000000000004014000000000000
 </pre>
 			</li><li class="listitem"><a name="setspan_asEWKB"></a>
-				<a class="indexterm" name="id1826"></a>
-				<a class="indexterm" name="id1829"></a>
+				<a class="indexterm" name="id1828"></a>
+				<a class="indexterm" name="id1831"></a>
 				<p>Devuelve la representación extendida binaria conocida (EWKB) o la representación hexadecimal extendida binaria conocida (HexEWKB) de un conjunto espacial</p>
 				<pre class="programlisting syntax">
 asEWKB(spatialset,endian text='') → bytea
@@ -248,9 +256,9 @@ SELECT asHexEWKB(h3indexset '{8a2a1072b59ffff}', 'XDR');
 -- 00004561000010E60000000108A2A1072B59FFFF
 </pre>
 			</li><li class="listitem"><a name="setspan_FromText"></a>
-				<a class="indexterm" name="id1847"></a>
-				<a class="indexterm" name="id1850"></a>
-				<a class="indexterm" name="id1853"></a>
+				<a class="indexterm" name="id1849"></a>
+				<a class="indexterm" name="id1852"></a>
+				<a class="indexterm" name="id1855"></a>
 				<p>Entrada desde la representación de texto conocido (WKT)</p>
 				<pre class="programlisting syntax">
 settypeFromText(text) → set
@@ -273,9 +281,9 @@ SELECT asText(geomsetFromText('{"Point(1 1)", "Point(2 2)"}'));
 -- {"POINT(1 1)", "POINT(2 2)"}
 </pre>
 			</li><li class="listitem"><a name="setspan_FromBinary"></a>
-				<a class="indexterm" name="id1864"></a>
-				<a class="indexterm" name="id1867"></a>
-				<a class="indexterm" name="id1870"></a>
+				<a class="indexterm" name="id1866"></a>
+				<a class="indexterm" name="id1869"></a>
+				<a class="indexterm" name="id1872"></a>
 				<p>Entrada desde la representación binaria conocida (WKB)</p>
 				<pre class="programlisting syntax">
 settypeFromBinary(bytea) → set
@@ -293,9 +301,9 @@ SELECT floatspansetFromBinary(
 -- {[1, 2], [4, 5]}
 </pre>
 			</li><li class="listitem"><a name="setspan_FromHexWKB"></a>
-				<a class="indexterm" name="id1878"></a>
-				<a class="indexterm" name="id1881"></a>
-				<a class="indexterm" name="id1884"></a>
+				<a class="indexterm" name="id1880"></a>
+				<a class="indexterm" name="id1883"></a>
+				<a class="indexterm" name="id1886"></a>
 				<p>Entrada desde la representación hexadecimal binaria conocida (HexWKB)</p>
 				<pre class="programlisting syntax">
 settypeFromHexWKB(text) → set
@@ -315,8 +323,8 @@ SELECT floatspansetFromHexWKB(
 -- {[1, 2], [4, 5]}
 </pre>
 			</li><li class="listitem"><a name="setspan_FromEWKT"></a>
-				<a class="indexterm" name="id1892"></a>
-				<a class="indexterm" name="id1895"></a>
+				<a class="indexterm" name="id1894"></a>
+				<a class="indexterm" name="id1897"></a>
 				<p>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT) de un conjunto espacial</p>
 				<pre class="programlisting syntax">
 spatialsettypeFromText(text) → spatialset
@@ -334,8 +342,8 @@ SELECT h3indexsetFromEWKT('SRID=3857;{8928308280fffff}');
 -- ERROR:  The SRID 3857 cannot be stated for the h3index
 </pre>
 			</li><li class="listitem"><a name="setspan_FromEWKB"></a>
-				<a class="indexterm" name="id1903"></a>
-				<a class="indexterm" name="id1906"></a>
+				<a class="indexterm" name="id1905"></a>
+				<a class="indexterm" name="id1908"></a>
 				<p>Entrada desde la representación extendida binaria conocida (EWKB) o desde la representación hexadecimal extendida binaria conocida (HexEWKB) de un conjunto espacial</p>
 				<pre class="programlisting syntax">
 spatialsettypeFromEWKB(bytea) → spatialset
