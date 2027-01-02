@@ -2292,7 +2292,11 @@ arr_offset_of(const Edge *e, POINT2D *u, POINT2D *v, int *side, double *r)
  * |d| (|d1| |d2| + d1 . d2) for each of them, and the two cross there; where
  * it is away from that side it lies past the end of the first and before the
  * start of the second, and the two do not meet. The turn is decided exactly
- * (#cross_product_sign), the two comparisons in intervals
+ * (#cross_product_sign), the two comparisons in intervals. An offset that
+ * reaches the corner of a mitre join is longer than its segment, so a point
+ * past that end of it is not told here: past the other end of either segment,
+ * and past the common vertex where both reach a corner there, each of its own
+ * turn, as where two rings share the vertex
  * @param[in] p,q Two segments between tangent points
  * @param[out] sign Where they cross, the sign of the cross product of the
  * direction of @p p with that of @p q
@@ -2320,6 +2324,12 @@ arr_offsets_cross(const Edge *p, const Edge *q, int *sign)
     w->y);
   if (turn == 0)
     return -2;
+  /* Past the vertex, the point may be on two offsets that each reach the
+   * corner of a mitre join there, of two turns of the input */
+  const ExactMitre *m1 = (sfirst ? p : q)->ext->to->mitre;
+  const ExactMitre *m2 = (sfirst ? q : p)->ext->from->mitre;
+  if (turn != sside && m1 && m2 && m1 != m2)
+    return -2;
   if (turn != sside)
     return 0;
   IvalTurn t;
@@ -2327,6 +2337,12 @@ arr_offsets_cross(const Edge *p, const Edge *q, int *sign)
   Ival rc = ival_mul(ival(sr), t.c);
   int in1 = ival_sign(ival_sub(ival_mul(t.l1, t.den), rc));
   int in2 = ival_sign(ival_sub(ival_mul(t.l2, t.den), rc));
+  /* Past the far end of a segment, the point may be on an offset that reaches
+   * the corner of a mitre join there (#ExactMitre), which #towerseg_meet tells
+   * by the ends of the two */
+  if ((in1 == -1 && (sfirst ? p : q)->ext->from->mitre) ||
+      (in2 == -1 && (sfirst ? q : p)->ext->to->mitre))
+    return -2;
   if (in1 == -1 || in2 == -1)
     return 0;
   if (in1 != 1 || in2 != 1)

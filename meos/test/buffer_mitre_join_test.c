@@ -121,6 +121,19 @@ main(void)
   buffer_area_is("two squares apart",
     "MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))",
     "join=mitre", 18.0);
+  /* A right triangle with two sides of 4: its area 8, its perimeter
+   * 8 + 4 sqrt(2) and the cotangents of half its angles, 3 + 2 sqrt(2), as a
+   * polygon, a triangle and in a TIN, and a square as a polyhedral surface */
+  const double triangle = 19.0 + 6.0 * sqrt(2.0);
+  buffer_area_is("a right triangle as a polygon",
+    "Polygon((0 0,4 0,0 4,0 0))", "join=mitre", triangle);
+  buffer_area_is("a right triangle", "Triangle((0 0,4 0,0 4,0 0))",
+    "join=mitre", triangle);
+  buffer_area_is("two triangles apart",
+    "Tin(((0 0,4 0,0 4,0 0)),((20 0,24 0,20 4,20 0)))", "join=mitre",
+    2.0 * triangle);
+  buffer_area_is("a square as a polyhedral surface",
+    "PolyhedralSurface(((0 0,2 0,2 2,0 2,0 0)))", "join=mitre", 16.0);
   /* The limit 1.2 cuts each corner, the triangle beyond the cut of height
    * sqrt(2) - 1.2 and base twice that */
   double h = sqrt(2.0) - 1.2;

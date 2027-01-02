@@ -318,6 +318,16 @@ SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
 SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
   'join=mitre mitre_limit=0.5'))::numeric, 6);
 
+-- A negative distance with these joins: an L of area 12 eroded by 0.3 is of area
+-- 7.56 with mitre joins, its vertex turning inward losing the square of side 0.3
+-- whole, and 7.605 with bevel joins, losing half of it; a square with a hole of
+-- side 2 loses that hole grown with its four corners. A triangle grows as the
+-- polygon of its ring does, by 19 + 6 sqrt(2)
+SELECT round(area(buffer(geometry 'Polygon((0 0,4 0,4 2,2 2,2 4,0 4,0 0))', -0.3, 'join=mitre'))::numeric, 6) AS mitre,
+  round(area(buffer(geometry 'Polygon((0 0,4 0,4 2,2 2,2 4,0 4,0 0))', -0.3, 'join=bevel'))::numeric, 6) AS bevel;
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,6 4,6 6,4 6,4 4))', -1, 'join=mitre'))::numeric, 6);
+SELECT round(area(buffer(geometry 'Triangle((0 0,4 0,0 4,0 0))', 1, 'join=mitre'))::numeric, 6);
+
 -- A hole narrower than twice the distance closes, one exactly that wide
 -- shrinks to a point and closes too, a wider one survives
 SELECT h, round(ST_Area(buffer(ST_MakePolygon(
