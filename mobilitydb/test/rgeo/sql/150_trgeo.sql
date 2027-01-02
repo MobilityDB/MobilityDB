@@ -52,6 +52,13 @@ SELECT asEWKT(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.5)@2001
 SELECT asEWKT(tgeompoint '[Point(1 1)@2001-01-01, SRID=5676;Point(2 2)@2001-01-02]');
 /* Errors */
 SELECT trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));SRID=3812;Pose(Point(1 1), 0.5)@2001-01-01';
+-- A step value holds its last pose up to an exclusive end, in every input
+SELECT trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(2 2), 0)@2001-01-02)';
+SELECT trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02)}';
+SELECT trgeometrySeq(ARRAY[trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0)@2001-01-01', 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(2 2), 0)@2001-01-02'], 'step', true, false);
+SELECT trgeometryFromMFJSON(replace(asMFJSON(trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(2 2), 0)@2001-01-02]'), '"upper_inc":true', '"upper_inc":false'));
+-- The byte of the bounds of the sequence
+SELECT trgeometryFromBinary(set_byte(asBinary(trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(2 2), 0)@2001-01-02]', 'NDR'), 85, 1));
 
 -------------------------------------------------------------------------------
 
