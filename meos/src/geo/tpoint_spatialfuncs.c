@@ -9502,34 +9502,15 @@ geom_bearing(Datum point1, Datum point2)
 
 /**
  * @brief Return the bearing between two geography points
- * @details The formulae used are the following:
- * - lat  = sin(Δlong).cos(lat2)
- * - long = cos(lat1).sin(lat2) - sin(lat1).cos(lat2).cos(Δlong)
- * - θ    = atan2(lat, long)
- * @note Derived from https://gist.github.com/jeromer/2005586
- * @note In PostGIS, for geodetic coordinates, X is longitude and Y is latitude
+ * @details The bearing is the azimuth of the geodesic on the WGS 84 ellipsoid
+ * that joins the two points (#datum_geog_azimuth), which the bearing extends
+ * to two equal points, whose azimuth is undefined, by the value 0
  */
 static Datum
 geog_bearing(Datum point1, Datum point2)
 {
-  const POINT2D *p1 = DATUM_POINT2D_P(point1);
-  const POINT2D *p2 = DATUM_POINT2D_P(point2);
-  if ((fabs(p1->x - p2->x) <= MEOS_EPSILON) &&
-      (fabs(p1->y - p2->y) <= MEOS_EPSILON))
-    return Float8GetDatum(0.0);
-
-  double lat1 = float8_mul(p1->y, RADIANS_PER_DEGREE);
-  double lat2 = float8_mul(p2->y, RADIANS_PER_DEGREE);
-  double diffLong = float8_mul(p2->x - p1->x, RADIANS_PER_DEGREE);
-  double lat = float8_sin(diffLong) * float8_cos(lat2);
-  double lgt = ( float8_cos(lat1) * float8_sin(lat2) ) -
-    ( float8_sin(lat1) * float8_cos(lat2) * float8_cos(diffLong) );
-  /* Notice that the arguments are inverted, e.g., wrt the atan2 in Python */
-  double initial_bearing = float8_atan2(lat, lgt);
-  /* Normalize the bearing from -180° to + 180° (in radians) to
-   * 0° to 360° (in radians) */
-  double bearing = fmod(initial_bearing + M_PI * 2.0, M_PI * 2.0);
-  return Float8GetDatum(bearing);
+  double azimuth = DatumGetFloat8(datum_geog_azimuth(point1, point2));
+  return Float8GetDatum(isnan(azimuth) ? 0.0 : azimuth);
 }
 
 /**
