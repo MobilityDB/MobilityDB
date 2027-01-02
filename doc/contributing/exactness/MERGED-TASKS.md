@@ -20,7 +20,6 @@ each commit it rewrites, and the lines it is approved for.
 
 - `geo/buffer-curve-joins` rewrites `2e5ae9c74b` (26 and 27 moved), rewrites `a332ba87f5` (5 and 3 moved), rewrites `afc094d22f` (4), rewrites `f269514e77` (1), rewrites `bd372bf0f2` (15), rewrites `1146ffabf9` (5 and 2 moved): 55 lines rewritten and 32 moved, which offset a curve with round joins and a surface winding around no point.
 - `fix/arc-height-past-doubles` rewrites `44a733a074` (27 and 6 moved), rewrites `de9bf39a43` (9 and 2 moved), rewrites `41427e5012` (1) (the owner, 2027-01-02: "rewrite"): 37 lines rewritten and 8 moved in `geo_funcs.c` and the specification, which compare the heights two inputs hold where they meet within a tolerance and read the height of a far arc along its chord.
-- `fix/ever-excluded-bounds` rewrites `6ebbb2b7ec` (6), rewrites `96a4b889dd` (2): 8 lines rewritten, which read the ever and always distances at a bound.
 - `fix/trgeometry-distance-between-microseconds` rewrites `02eaa09cfa` (7), rewrites `5297c3b9f5` (3): 10 lines rewritten in `trgeo_distance.c`, which set the distance at each instant to a geometry of several parts, and their comments.
 - `fix/trgeometry-distance-near-miss` rewrites `02eaa09cfa` (2): 2 lines of a comment of `trgeo_distance.c`, which state where the distance at an extremum comes from.
 - `feat/restrict-3d-linear-geometry` rewrites `c088ca94dd` (3): 3 lines of test 700, a restriction to a geometry with Z refused in linear interpolation, which answers.
@@ -566,3 +565,4 @@ each commit it rewrites, and the lines it is approved for.
 | `1146ffabf9` | #4533 | `fix/buffer-flat-polygon` |
 | `48759a35c3` | #4535 | `fix/buffer-curves-touching` |
 | `621b3cd590` | #4545 | `fix/closed-surface-holes` |
+| `196763936a` | #4553 | `fix/ever-excluded-bounds` |
