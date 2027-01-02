@@ -33,6 +33,14 @@
 	</para>
 
 	<para>
+		Los ejemplos de este manual se ejecutan en la zona horaria UTC, que se establece como sigue.
+		<programlisting language="sql" xml:space="preserve">
+SET timezone = 'UTC';
+</programlisting>
+		Una marca de tiempo escrita sin zona horaria se lee en la zona horaria de la sesión, y los formatos binario y MF-JSON expresan el instante que denota. Por lo tanto, los valores de los ejemplos en estos formatos difieren en otra zona horaria.
+	</para>
+
+	<para>
 			A continuación presentamos las funciones y operadores para tipos de conjunto y de rango. Estas funciones y operadores son polimórficos, es decir, sus argumentos pueden ser de varios tipos y el tipo de resultado puede depender del tipo de los argumentos. Para expresar esto en la firma de las funciones y los operadores, utilizamos la siguiente notación:
 	</para>
 	<itemizedlist>

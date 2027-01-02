@@ -33,6 +33,14 @@
 	</para>
 
 	<para>
+		The examples of this manual are executed in the time zone UTC, which is set as follows.
+		<programlisting language="sql" xml:space="preserve">
+SET timezone = 'UTC';
+</programlisting>
+		A timestamp written without a time zone is read in the time zone of the session, and the binary and MF-JSON formats state the instant it denotes. Therefore, the values of the examples in these formats differ in another time zone.
+	</para>
+
+	<para>
 		We present next the functions and operators for set and span types. These functions and operators are polymorphic, that is, their arguments may be of several types, and the result type may depend on the type of the arguments. To express this in the signature of the functions and operators, we use the following notation:
 	</para>
 	<itemizedlist>
