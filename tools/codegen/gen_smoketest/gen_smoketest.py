@@ -921,7 +921,7 @@ TPOSE_CONFIG = dict(
         # (norm 2), which the constructor rejects; supply the identity
         # quaternion (W,X,Y,Z) = (1,0,0,0). pose_make_point3d also needs a 3D
         # point geometry.
-        "pose_make_3d":      {3: "1.0", 4: "0.0", 5: "0.0", 6: "0.0"},
+        "pose_make3d":       {3: "1.0", 4: "0.0", 5: "0.0", 6: "0.0"},
         "pose_make_point3d": {0: "geom_pointz1", 1: "1.0", 2: "0.0", 3: "0.0", 4: "0.0"},
         # The YPR constructor needs the same 3D point; its angles are plain
         # radians, so the default "double -> 1.0" mapping is already valid.
@@ -1071,7 +1071,7 @@ TPOSE_CONFIG = dict(
     "{\\"PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))\\", "
     "\\"PoseChain(Pose(Point(1 1), 0), Pose(Point(2 1), 0))\\"}");
   GSERIALIZED *geom_pointz1 = geom_in("SRID=5676;Point(0 0 0)", -1);
-  Pose *pose3d1 = pose_make_3d(0, 0, 0, 1, 0, 0, 0, false, 5676);
+  Pose *pose3d1 = pose_make3d(0, 0, 0, 1, 0, 0, 0, false, 5676);
   Set *poseset1 = poseset_in("{\\"Pose(Point(0 0), 0.0)\\", \\"Pose(Point(1 1), 0.5)\\"}");
   Temporal *tfloat1 = tfloat_in("[1@2001-01-02, 2@2001-01-03]");
   STBox *stbox1 = stbox_in("STBOX X((0, 0), (10, 10))");
@@ -1762,9 +1762,9 @@ TGEOMETRY_CONFIG = dict(
         # not depend on a working geog_in call.
         "geog_from_hexewkb": {0: '"0101000020E610000000000000000000400000000000804840"'},
         "geogset_in":        {0: '"{\\"SRID=4326;Point(2 49)\\", \\"SRID=4326;Point(3 49)\\"}"'},
-        # geogpoint_make{2d,3dz} take a raw SRID int; force a real geodetic one.
+        # geogpoint_make{2d,3d} take a raw SRID int; force a real geodetic one.
         "geogpoint_make2d":  {0: "4326"},
-        "geogpoint_make3dz": {0: "4326"},
+        "geogpoint_make3d":  {0: "4326"},
         # geom_to_geog reads its geometry's coordinates as lon/lat; give it a
         # planar geometry that actually carries lon/lat coordinates.
         "geom_to_geog":      {0: "geom_lonlat1"},

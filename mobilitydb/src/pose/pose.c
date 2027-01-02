@@ -498,7 +498,7 @@ Pose_constructor_2d(PG_FUNCTION_ARGS)
   double y = PG_GETARG_FLOAT8(1);
   double theta = PG_GETARG_FLOAT8(2);
   int32_t srid = PG_GETARG_INT32(3);
-  PG_RETURN_POINTER(pose_make_2d(x, y, theta, false, srid));
+  PG_RETURN_POINTER(pose_make2d(x, y, theta, false, srid));
 }
 
 PGDLLEXPORT Datum Pose_constructor_3d(PG_FUNCTION_ARGS);
@@ -519,7 +519,7 @@ Pose_constructor_3d(PG_FUNCTION_ARGS)
   double Y = PG_GETARG_FLOAT8(5);
   double Z = PG_GETARG_FLOAT8(6);
   int32_t srid = PG_GETARG_INT32(7);
-  PG_RETURN_POINTER(pose_make_3d(x, y, z, W, X, Y, Z, false, srid));
+  PG_RETURN_POINTER(pose_make3d(x, y, z, W, X, Y, Z, false, srid));
 }
 
 PGDLLEXPORT Datum Pose_constructor_point2d(PG_FUNCTION_ARGS);

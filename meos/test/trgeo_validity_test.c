@@ -234,7 +234,7 @@ int main(void)
 
   /* An empty body and a body with M are refused by the constructor of an
    * instant and by the parser, rather than read as a body */
-  Pose *pose = pose_make_2d(0.0, 0.0, 0.0, false, 0);
+  Pose *pose = pose_make2d(0.0, 0.0, 0.0, false, 0);
   TimestampTz t = timestamptz_in("2001-01-01", -1);
   const char *bodies[] = {"Polygon EMPTY",
     "Polygon M((0 0 0,1 0 0,0 1 0,0 0 0))"};

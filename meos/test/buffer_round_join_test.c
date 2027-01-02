@@ -374,6 +374,29 @@ main(void)
     assert(fabs(geom_area(strip) - chords[i]) < 1e-9);
     meos_free(flat); meos_free(strip);
   }
+  /* The strip of an arc of radius R under a flat cap at a distance one rounding
+   * off R is the sector of radius 2 R, its inner offset a circle smaller than
+   * the rounding of its centre: of area 2 R^2 times the sweep, for arcs from
+   * the point of their circle furthest to the left */
+  const char *sectors[] = {
+    "CircularString(-2944 -5376,-2304 -3456,-640 -2304)",
+    "CircularString(0.04296875 -0.0419921875,0.0439453125 -0.044921875,"
+      "0.044921875 -0.0458984375)",
+    "CircularString(-0.00390625 -0.0068359375,-0.001953125 -0.0107421875,"
+      "0.0009765625 -0.01171875)"};
+  const double sector_radii[] = {3200.0, 5.0 / 1024, 5.0 / 1024};
+  const double sweeps[] = {atan2(24.0, 7.0), atan2(4.0, 3.0), pi / 2.0};
+  for (int i = 0; i < 9; i++)
+  {
+    double r = sector_radii[i / 3], area = 2.0 * r * r * sweeps[i / 3];
+    double dist = (i % 3 == 0) ? nextafter(r, 0.0) :
+      (i % 3 == 1) ? r : nextafter(r, INFINITY);
+    GSERIALIZED *arc = geom_in(sectors[i / 3], -1);
+    GSERIALIZED *sector = geom_buffer(arc, dist, "endcap=flat");
+    assert(sector != NULL);
+    assert(fabs(geom_area(sector) - area) < 1e-12 * area);
+    meos_free(arc); meos_free(sector);
+  }
   /* An arc of all but a rounding of its circle, whose ends nearly meet */
   buffer_area_is("a disc whose arc ends one rounding off its start",
     "CurvePolygon(CompoundCurve(CircularString(1 1,1000 1,1 1.0000000000000002),"

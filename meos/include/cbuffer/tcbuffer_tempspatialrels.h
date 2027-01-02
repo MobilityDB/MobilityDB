@@ -49,6 +49,8 @@ extern Temporal *tinterrel_tcbuffer_geo(const Temporal *temp,
   const GSERIALIZED *gs, bool tinter);
 extern int edisjoint_tcbuffer_geo_native(const Temporal *temp,
   const GSERIALIZED *gs);
+extern int edwithin_tcbuffer_geo_held(const Temporal *temp,
+  const GSERIALIZED *gs, double dist);
 extern int eatouches_tcbuffer_geo_native(const Temporal *temp,
   const GSERIALIZED *gs, bool ever);
 extern int eacontains_tcbuffer_geo_native(const Temporal *temp,

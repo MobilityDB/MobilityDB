@@ -34,7 +34,7 @@ modification_families:
   file: mobilitydb/sql/geo/052_tgeo.in.sql
   reference: true
   begin: "\n * Modification Functions\n"
-  end: "\n * Stops Function\n"
+  end: "\n * Multidimensional tiling\n"
   blocks:
   - lit: "/*****************************************************************************\n * Modification Functions\n *****************************************************************************/\n\n"
   - fns:

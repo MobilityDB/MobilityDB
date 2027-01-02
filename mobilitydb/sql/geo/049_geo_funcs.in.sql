@@ -306,11 +306,11 @@ CREATE FUNCTION makeLine(geometry[])
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION makePoint(x float, y float, srid integer)
   RETURNS geometry
-  AS 'MODULE_PATHNAME', 'Geom_makepoint'
+  AS 'MODULE_PATHNAME', 'Geompoint_make2d'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION makePoint(x float, y float, z float, srid integer)
   RETURNS geometry
-  AS 'MODULE_PATHNAME', 'Geom_makepoint3dz'
+  AS 'MODULE_PATHNAME', 'Geompoint_make3d'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************

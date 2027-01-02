@@ -107,10 +107,10 @@ int main(void)
     geompoint_make2d(invalid, 1, 1), MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("geogpoint_make2d(SRID_INVALID, ...)",
     geogpoint_make2d(invalid, 1, 1), MEOS_ERR_INVALID_ARG_VALUE);
-  check_refused("geompoint_make3dz(SRID_INVALID, ...)",
-    geompoint_make3dz(invalid, 1, 1, 1), MEOS_ERR_INVALID_ARG_VALUE);
-  check_refused("geogpoint_make3dz(SRID_INVALID, ...)",
-    geogpoint_make3dz(invalid, 1, 1, 1), MEOS_ERR_INVALID_ARG_VALUE);
+  check_refused("geompoint_make3d(SRID_INVALID, ...)",
+    geompoint_make3d(invalid, 1, 1, 1), MEOS_ERR_INVALID_ARG_VALUE);
+  check_refused("geogpoint_make3d(SRID_INVALID, ...)",
+    geogpoint_make3d(invalid, 1, 1, 1), MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("stbox_make(..., SRID_INVALID, ...)",
     stbox_make(true, false, false, invalid, 1, 2, 1, 2, 0, 0, NULL),
     MEOS_ERR_INVALID_ARG_VALUE);

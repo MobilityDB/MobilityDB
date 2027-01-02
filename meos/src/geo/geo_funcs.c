@@ -17509,26 +17509,26 @@ quadratic_nonpos_spans(DyadicCtx *ctx, const DyadicWide *A,
 }
 
 /* Write in @p out the interval of fractions of [0, 1] at which a disc, in 3D a
- * ball, moving linearly over a segment meets the point @p a, and return 1, or
- * 0 where it never does: its distance to the point less its radius is
- * convex */
+ * ball, moving linearly over a segment is within a distance @p d of the point
+ * @p a, and return 1, or 0 where it never is: its distance to the point less
+ * its radius is convex */
 static int
 point_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
-  double r0, double r1, const double *a, int ndims, const WideRoot *f0,
-  const WideRoot *f1, RootSpan *out)
+  double r0, double r1, double d, const double *a, int ndims,
+  const WideRoot *f0, const WideRoot *f1, RootSpan *out)
 {
   DyadicWideArena *ar = &ctx->warena;
   DyadicWide *A, *B, *C;
-  point_motion_dwithin_coeffs(c0, c1, a, a, ndims, r0, r1, 0.0, 0.0, 0.0, 0.0,
+  point_motion_dwithin_coeffs(c0, c1, a, a, ndims, r0, r1, 0.0, 0.0, d, 0.0,
     ar, &A, &B, &C, NULL, NULL);
   return quadratic_nonpos_spans(ctx, A, B, C, f0, f1, out);
 }
 
 /**
  * @brief Write in @p out the intervals of fractions of a segment at which a
- * disc moving linearly over it meets a segment `a b`, and return their
- * number, at most 3
- * @details It meets it where it is within a zero distance of an end
+ * disc moving linearly over it is within a distance @p d of a segment `a b`,
+ * and return their number, at most 3
+ * @details It is within it where it is within it of an end
  * (#point_contact_spans) or of the line where its foot lies on the segment
  * (#segm_line_coeffs), each quadratic read by #quadratic_nonpos_spans; the
  * distance to each less the radius is convex, so each gives one interval. In
@@ -17536,17 +17536,17 @@ point_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
  */
 static int
 segm_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
-  double r0, double r1, const double *a, const double *b, int ndims,
+  double r0, double r1, double d, const double *a, const double *b, int ndims,
   const WideRoot *f0, const WideRoot *f1, RootSpan *out)
 {
   DyadicWideArena *ar = &ctx->warena;
-  int n = point_contact_spans(ctx, c0, c1, r0, r1, a, ndims, f0, f1, out);
+  int n = point_contact_spans(ctx, c0, c1, r0, r1, d, a, ndims, f0, f1, out);
   if (point_eq(a, b, ndims))
     return n;
-  n += point_contact_spans(ctx, c0, c1, r0, r1, b, ndims, f0, f1, &out[n]);
+  n += point_contact_spans(ctx, c0, c1, r0, r1, d, b, ndims, f0, f1, &out[n]);
   DyadicWide *A, *B, *C;
   const DyadicWide *s0, *s1, *l2;
-  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, ndims, 0.0, &A, &B, &C, &s0, &s1,
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, ndims, d, &A, &B, &C, &s0, &s1,
     &l2);
   /* The fractions at which the projection s0 + s1 f lies in [0, l2] */
   WideRoot jl = *f0, jh = *f1;
@@ -17602,9 +17602,9 @@ poly_roots_isolate(DyadicCtx *ctx, const WideSturm *st,
 
 /**
  * @brief Write in @p out the intervals of fractions of a segment at which a
- * disc moving linearly over it meets an arc, and return their number, at
- * most #MOTION_EDGE_PERIODS
- * @details It meets it where it meets an end (#point_contact_spans), or
+ * disc moving linearly over it is within a distance @p d of an arc, and return
+ * their number, at most #MOTION_EDGE_PERIODS
+ * @details It is where it is within it of an end (#point_contact_spans), or
  * where its centre lies in the closed wedge of the arc and the quartic G of
  * #arc_band_poly is not positive. In each interval of the wedge, the roots
  * of the square-free part of G are isolated (#poly_roots_isolate), G keeps
@@ -17616,17 +17616,17 @@ poly_roots_isolate(DyadicCtx *ctx, const WideSturm *st,
  */
 static int
 arc_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
-  double r0, double r1, const Edge *e, const WideRoot *f0, const WideRoot *f1,
-  WideSturm *st, PolyRoot *pool, RootSpan *out)
+  double r0, double r1, double d, const Edge *e, const WideRoot *f0,
+  const WideRoot *f1, WideSturm *st, PolyRoot *pool, RootSpan *out)
 {
   DyadicWideArena *ar = &ctx->warena;
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-  int n = point_contact_spans(ctx, c0, c1, r0, r1, a, 2, f0, f1, out);
-  n += point_contact_spans(ctx, c0, c1, r0, r1, b, 2, f0, f1, &out[n]);
+  int n = point_contact_spans(ctx, c0, c1, r0, r1, d, a, 2, f0, f1, out);
+  n += point_contact_spans(ctx, c0, c1, r0, r1, d, b, 2, f0, f1, &out[n]);
   WidePoly S, Ls, G;
   const DyadicWide *R2;
   WideSpan wedge[2];
-  int nw = arc_band_poly(ctx, c0, c1, r0, r1, e, 0.0, &S, &Ls, &R2, &G,
+  int nw = arc_band_poly(ctx, c0, c1, r0, r1, e, d, &S, &Ls, &R2, &G,
     wedge);
   const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
   /* The chain of the square-free part of G, as
@@ -17783,16 +17783,21 @@ typedef struct
 } MeetSpans;
 
 /* Write in @p ms the intervals of fractions at which a disc moving linearly
- * over a segment meets the candidate edges in the box of the walk */
+ * over a segment is within a distance of the candidate edges in the box of the
+ * walk */
 static void
 motion_edges_meet_spans(DyadicCtx *ctx, const double *c0, const double *c1,
-  double r0, double r1, const Edge *const *cand, int ncand,
+  double r0, double r1, double d, const Edge *const *cand, int ncand,
   const double *box, const WideRoot *f0, const WideRoot *f1, MeetSpans *ms)
 {
   ms->sp = palloc(sizeof(RootSpan) * (MOTION_EDGE_PERIODS * ncand + 1));
   ms->nsp = 0;
   ms->st = NULL;
   ms->pool = NULL;
+  /* The larger reach of the disc, a rounded sum going up */
+  double reach = Max(r0, r1);
+  if (d > 0.0)
+    reach = (reach > 0.0) ? nextafter(reach + d, DBL_MAX) : d;
   int narcs = 0;
   for (int k = 0; k < ncand; k++)
   {
@@ -17810,7 +17815,7 @@ motion_edges_meet_spans(DyadicCtx *ctx, const double *c0, const double *c1,
       /* The intervals of an arc are those of the segment whole, of which one
        * that does not reach the stretch read is left out */
       RootSpan *sp = &ms->sp[ms->nsp];
-      int n = arc_contact_spans(ctx, c0, c1, r0, r1, e, f0, f1,
+      int n = arc_contact_spans(ctx, c0, c1, r0, r1, d, e, f0, f1,
         &ms->st[narcs], &ms->pool[8 * narcs], sp);
       for (int i = 0; i < n; i++)
         if (wide_root_cmp(ctx, &sp[i].hi, f0) >= 0 &&
@@ -17820,10 +17825,10 @@ motion_edges_meet_spans(DyadicCtx *ctx, const double *c0, const double *c1,
       continue;
     }
     /* A segment the path of the centre stays farther from than the larger
-     * radius is never met (#motion_segm_beyond) */
-    if (motion_segm_beyond(c0, c1, a, b, 2, Max(r0, r1)))
+     * radius and the distance is never within it (#motion_segm_beyond) */
+    if (motion_segm_beyond(c0, c1, a, b, 2, reach))
       continue;
-    ms->nsp += segm_contact_spans(ctx, c0, c1, r0, r1, a, b, 2, f0, f1,
+    ms->nsp += segm_contact_spans(ctx, c0, c1, r0, r1, d, a, b, 2, f0, f1,
       &ms->sp[ms->nsp]);
   }
   if (ms->nsp > 1)
@@ -17987,7 +17992,7 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
   WideRoot f0 = wide_root_quot(ctx, dyadic_wide_zero(ar), one),
     f1 = wide_root_quot(ctx, one, one);
   MeetSpans ms;
-  motion_edges_meet_spans(ctx, c0, c1, r0, r1, cand, ncand, box, &f0, &f1,
+  motion_edges_meet_spans(ctx, c0, c1, r0, r1, 0.0, cand, ncand, box, &f0, &f1,
     &ms);
   MotionAreaGap gap = {c0, c1, me, &f0, &f1, 1, 0, 1};
   SpanUnion u = {ctx, ms.sp, ms.nsp, region ? &motion_point_inside_between :
@@ -18028,15 +18033,17 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
 }
 
 /**
- * @brief Return 1 if a point moving linearly over a segment is within a
- * distance of a geometry at some fraction of it, 0 otherwise, decided exactly
- * @details The point is within the distance over the union of
- * #span_union_next, the intervals those of a disc of radius @p d, read over
- * continuous time: a contact between two microseconds counts as
- * any other, whereas the periods of #motion_edges_dwithin_periods hold whole
- * microseconds alone. A point that meets no edge lies inside or outside the
+ * @brief Return 1 if a disc moving linearly over a segment is within a
+ * distance of a geometry at some fraction of it, 0 otherwise, decided exactly,
+ * a point being a disc of radius 0
+ * @details The disc is within the distance over the union of
+ * #span_union_next, read over continuous time: a contact between two
+ * microseconds counts as any other, whereas the periods of
+ * #motion_edges_dwithin_periods hold whole microseconds alone. A centre that
+ * comes within reach of no edge lies inside or outside the
  * area throughout, and is read at its start (#motion_point_inside_between)
- * @param[in] c0,c1 The point at the start and at the end
+ * @param[in] c0,c1 Centre of the disc at the start and at the end
+ * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] me Edges of the geometry (#motion_edges_init)
  * @param[in] cand,ncand Candidate edges of the segment, holding every edge of
  * @p me whose box meets the box of #motion_edges_reach_box, or NULL to read
@@ -18046,13 +18053,13 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
  * end; a contact at a bound it does not hold is not one
  */
 int
-motion_edges_ever_within(const double *c0, const double *c1,
-  const MotionEdges *me, const Edge *const *cand, int ncand, double d,
-  bool lower_inc, bool upper_inc)
+motion_edges_ever_within(const double *c0, const double *c1, double r0,
+  double r1, const MotionEdges *me, const Edge *const *cand, int ncand,
+  double d, bool lower_inc, bool upper_inc)
 {
   double box[4];
-  bool region = motion_edges_walk_init(c0, c1, d, d, me, 0.0, &cand,
-    &ncand, box);
+  bool region = motion_edges_walk_init(c0, c1, r0, r1, me, d, &cand, &ncand,
+    box);
   if (ncand == 0)
     return region && motion_point_inside_segms(c0, c1, 1, 0, NULL, me);
   DyadicCtx dctx;
@@ -18063,7 +18070,7 @@ motion_edges_ever_within(const double *c0, const double *c1,
   WideRoot f0 = wide_root_quot(ctx, dyadic_wide_zero(ar), one),
     f1 = wide_root_quot(ctx, one, one);
   MeetSpans ms;
-  motion_edges_meet_spans(ctx, c0, c1, d, d, cand, ncand, box, &f0, &f1,
+  motion_edges_meet_spans(ctx, c0, c1, r0, r1, d, cand, ncand, box, &f0, &f1,
     &ms);
   MotionAreaGap gap = {c0, c1, me, &f0, &f1, 1, 0, 1};
   SpanUnion u = {ctx, ms.sp, ms.nsp, region ? &motion_point_inside_between :
@@ -18144,8 +18151,8 @@ always_within_exact(const double *c0, const double *c1, const MotionEdges *me,
   WideRoot f0 = wide_root_quot(ctx, dyadic_wide_of_int64(ar, n0), wD),
     f1 = wide_root_quot(ctx, dyadic_wide_of_int64(ar, n1), wD);
   MeetSpans ms;
-  motion_edges_meet_spans(ctx, c0, c1, d, d, cand, ncand, sbox, &f0, &f1,
-    &ms);
+  motion_edges_meet_spans(ctx, c0, c1, 0.0, 0.0, d, cand, ncand, sbox, &f0,
+    &f1, &ms);
   MotionAreaGap gap = {c0, c1, me, &f0, &f1, D, n0, n1};
   SpanUnion u = {ctx, ms.sp, ms.nsp, region ? &motion_point_inside_between :
     NULL, &gap, &f0, &f1, 0};
@@ -18616,7 +18623,8 @@ motion3d_ea_within(const double *c0, const double *c1,
     RootSpan s[3];
     if (f->rings)
       continue;
-    int n = segm_contact_spans(ctx, c0, c1, d, d, f->a, f->b, 3, &f0, &f1, s);
+    int n = segm_contact_spans(ctx, c0, c1, 0.0, 0.0, d, f->a, f->b, 3, &f0, &f1,
+      s);
     for (int j = 0; j < n; j++)
       meos_array_add_intl(spans, &s[j]);
   }

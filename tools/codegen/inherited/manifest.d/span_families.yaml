@@ -3579,7 +3579,7 @@ span_families:
   file: mobilitydb/sql/geo/050_geoset.in.sql
   reference: true
   begin: "/*****************************************************************************/\n\n-- The function is not STRICT\nCREATE FUNCTION setUnionTransition(internal, geometry)"
-  end: "/*****************************************************************************\n * Selectivity functions"
+  end: "/******************************************************************************\n * Comparison functions and B-tree indexing"
   order: [geom, geog]
   insts:
     geom: {v: geometry, vs: geomset}
