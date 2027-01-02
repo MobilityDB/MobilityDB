@@ -75,7 +75,7 @@ SELECT scale(tstzspanset '{[2001-01-01, 2001-01-03], [2001-01-04, 2001-01-05]}',
 /* {[2001-01-01 00:00:00, 2001-01-01 12:00:00],
    [2001-01-01 18:00:00, 2001-01-02 00:00:00]} */
 SELECT scale(tstzset '{2001-01-01}', '-1 day');
--- ERROR:  The duration must be a positive interval: -1 days
+-- ERROR:  The interval must be positive: -1 days
 </pre>
 			</li><li class="listitem"><a name="setspan_shiftScale"></a>
 				<a class="indexterm" name="id2801"></a>

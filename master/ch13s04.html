@@ -25,11 +25,12 @@ SELECT asEWKT(tpose(Sequence,5676) 'SRID=5676;
   [Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-03]');
 -- SRID=5676;[Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(1 1),0.5)@2001-01-03]
 SELECT tpose(Sequence) 'Pose(Point(1 1), 0.2)@2001-01-01';
--- ERROR: Temporal type (Instant) does not match column type (Sequence)
+/* ERROR:  Temporal subtype of the tpose value (Instant) does not match column subtype
+   (Sequence) */
 SELECT tpose(PointZ) 'Pose(Point(1 1), 0.2)@2001-01-01';
--- Column has Z dimension but the tpose value does not
+-- ERROR:  Column has Z dimension but the tpose value does not
 SELECT tpose(5676) 'Pose(Point(1 1), 0.2)@2001-01-01';
--- ERROR:  Temporal pose SRID (0) does not match column SRID (5676)
+-- ERROR:  SRID of the tpose value (0) does not match column SRID (5676)
 SELECT asEWKT(tposechain(Sequence,5676) 'SRID=5676;
   [PoseChain(Pose(Point(1 1), 0.2))@2001-01-01,
   PoseChain(Pose(Point(1 1), 0.5))@2001-01-03]');

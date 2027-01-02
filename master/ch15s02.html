@@ -4,10 +4,10 @@
 		<p>When manipulating JSON collections of varying structure, it may be the case that an item is defined in some of the documents but not all. PostgreSQL provides the <span class="emphasis"><em>lax mode</em></span> for this purpose, where the argument <code class="varname">null_value_treatment</code> determines the behavior in the case a function returns a NULL value. The argument can take one of the following values: <code class="varname">'raise_exception'</code>, <code class="varname">'use_json_null'</code>, <code class="varname">'delete_key'</code>, <code class="varname">'return_target'</code>, where <code class="varname">'use_json_null'</code> is the default value. In PostgreSQL the lax mode is supported only for <span class="emphasis"><em>update</em></span> (not <span class="emphasis"><em>query</em></span>) operations with the function <code class="varname">jsonb_set_lax</code>. In MobilityDB, we kept the same semantics for the corresponding function <code class="varname">jsonbsetSetLax</code>, but we enabled similar behavior for <span class="emphasis"><em>all</em></span> JSON operations that may return a null value, except that we replaced the value <code class="varname">'return_target'</code> with <code class="varname">'return_null'</code>, since the former is not meaningful for set operations. For operators such as <code class="varname">-&gt;</code>, the default value <code class="varname">'use_json_null'</code> is used and cannot be changed, whereas for the corresponding functions <code class="varname">jsonbsetObjectField</code>, the last argument specifies the behavior in the case the function returns NULL. We illustrate this behavior for function <code class="varname">jsonbsetObjectField</code> below.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="jsonbset_object_field"></a>
-				<a class="indexterm" name="id14120"></a>
-				<a class="indexterm" name="id14123"></a>
-				<a class="indexterm" name="id14126"></a>
-				<a class="indexterm" name="id14129"></a>
+				<a class="indexterm" name="id14121"></a>
+				<a class="indexterm" name="id14124"></a>
+				<a class="indexterm" name="id14127"></a>
+				<a class="indexterm" name="id14130"></a>
 				<p>Extract a JSON object field specified by a key</p>
 				<pre class="programlisting syntax">
 {textset,jsonbset} -&gt; text → {textset,jsonbset}
@@ -42,10 +42,10 @@ SELECT jsonbsetObjectField(set(ARRAY[jsonb '{"unit": "km", "speed": 10}',
 -- NULL
 </pre>
 			</li><li class="listitem"><a name="jsonbset_extract_path"></a>
-				<a class="indexterm" name="id14140"></a>
-				<a class="indexterm" name="id14143"></a>
-				<a class="indexterm" name="id14146"></a>
-				<a class="indexterm" name="id14149"></a>
+				<a class="indexterm" name="id14141"></a>
+				<a class="indexterm" name="id14144"></a>
+				<a class="indexterm" name="id14147"></a>
+				<a class="indexterm" name="id14150"></a>
 				<p>Extract a JSON object field specified by a path</p>
 				<pre class="programlisting syntax">
 {textset,jsonbset} #&gt; text[] → {textset,jsonbset}
@@ -62,8 +62,8 @@ SELECT set(ARRAY[jsonb '{"position":"Point(1 1)", "PoIs":["Grand Place", "La Bou
 -- {"La Bourse", "Manneken Pis"}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_array_element"></a>
-				<a class="indexterm" name="id14156"></a>
-				<a class="indexterm" name="id14159"></a>
+				<a class="indexterm" name="id14157"></a>
+				<a class="indexterm" name="id14160"></a>
 				<p>Extract an element from a JSON array</p>
 				<pre class="programlisting syntax">
 jsonbsetArrayElement(jsonbset,integer,null_handle text='use_json_null') → jsonbset
@@ -78,9 +78,9 @@ SELECT jsonbsetArrayElement(set(ARRAY[jsonb '["Grand Place", "La Bourse"]',
 -- {"\"La Bourse\"", "\"Manneken Pis\""}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_alphanumset"></a>
-				<a class="indexterm" name="id14166"></a>
-				<a class="indexterm" name="id14169"></a>
-				<a class="indexterm" name="id14172"></a>
+				<a class="indexterm" name="id14167"></a>
+				<a class="indexterm" name="id14170"></a>
+				<a class="indexterm" name="id14173"></a>
 				<p>Extract a alphanumeric value from a JSONB set given by a key</p>
 				<pre class="programlisting syntax">
 intset(jsonbset,text,null_handle text='raise_exception') → tint
@@ -100,7 +100,7 @@ SELECT textset(jsonbset '{"{\"road\": \"Bvd Gén. Jacques\", \"category\": \"pri
 -- {"primary", "residential"}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_concat"></a>
-				<a class="indexterm" name="id14182"></a>
+				<a class="indexterm" name="id14183"></a>
 				<p>JSONB set concatenation</p>
 				<pre class="programlisting syntax">
 {jsonb,jsonbset} || {jsonbset,jsonb} → jsonbset
@@ -113,7 +113,7 @@ SELECT jsonb '{"unit":"km"}' || set(ARRAY[jsonb '{"speed":10}', '{"speed":20}'])
 -- {"{\"unit\": \"km\", \"speed\": 10}", "{\"unit\": \"km\", \"speed\": 20}"}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_delete"></a>
-				<a class="indexterm" name="id14190"></a>
+				<a class="indexterm" name="id14191"></a>
 				<p>JSONB set deletion</p>
 				<pre class="programlisting syntax">
 jsonbset - {integer,text,text[]} → jsonbset
@@ -150,7 +150,7 @@ SELECT setMinus(set(ARRAY[jsonb '["Grand Place", "La Bourse"]', '["Palais Royal"
 -- {"[\"La Bourse\"]"}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_exists"></a>
-				<a class="indexterm" name="id14201"></a>
+				<a class="indexterm" name="id14202"></a>
 				<p>JSONB set exists</p>
 				<pre class="programlisting syntax">
 jsonbset ? text → boolean[]
@@ -171,8 +171,8 @@ SELECT jsonbset '{"{\"speed\": 10}",
 -- {f,t}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_set"></a>
-				<a class="indexterm" name="id14213"></a>
-				<a class="indexterm" name="id14216"></a>
+				<a class="indexterm" name="id14214"></a>
+				<a class="indexterm" name="id14217"></a>
 				<p>JSONB set assignment</p>
 				<pre class="programlisting syntax">
 jsonbsetSet(jsonbset,path text[],val jsonb,create_missing boolean=true) → jsonbset
@@ -195,7 +195,7 @@ SELECT jsonbsetSetLax(set(ARRAY[jsonb '{"speed": 10, "units": "km/h"}', '{"speed
 -- {"{\"speed\": 10}", "{\"speed\": 20}"}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_insert"></a>
-				<a class="indexterm" name="id14237"></a>
+				<a class="indexterm" name="id14238"></a>
 				<p>Return the <code class="varname">jsonbset</code> value with <code class="varname">jsonb</code> inserted</p>
 				<pre class="programlisting syntax">
 jsonbsetInsert(jsonbset,path text[],val jsonb,after boolean=false) → jsonbset
@@ -204,16 +204,16 @@ jsonbsetInsert(jsonbset,path text[],val jsonb,after boolean=false) → jsonbset
 				<pre class="programlisting">
 SELECT jsonbsetInsert(set(ARRAY[jsonb '{"speed":10}', '{"speed":20}']), ARRAY['units'],
   '"km/h"'::jsonb);
--- {"{\"speed\": 10}", "{\"speed\": 20}"}
+-- {"{\"speed\": 10, \"units\": \"km/h\"}", "{\"speed\": 20, \"units\": \"km/h\"}"}
 SELECT jsonbsetInsert(set(ARRAY[jsonb '{"speed":10}', '{"speed":20}']), ARRAY['units'],
   '"km/h"'::jsonb, false);
--- {"{\"speed\": 10}", "{\"speed\": 20}"}
+-- {"{\"speed\": 10, \"units\": \"km/h\"}", "{\"speed\": 20, \"units\": \"km/h\"}"}
 SELECT jsonbsetInsert(set(ARRAY[jsonb '{"speed": 10, "units": "km/h"}',
   '{"speed": 20, "units": "km/h"}']), ARRAY['units'], '"mi/h"'::jsonb);
--- {"{\"speed\": 10, \"units\": \"mi/h\"}", "{\"speed\": 20, \"units\": \"mi/h\"}"}
+-- ERROR:  cannot replace existing key
 </pre>
 			</li><li class="listitem"><a name="jsonbset_strip_nulls"></a>
-				<a class="indexterm" name="id14248"></a>
+				<a class="indexterm" name="id14249"></a>
 				<p>Return a JSONB set without nulls</p>
 				<pre class="programlisting syntax">
 jsonbsetStripNulls(jsonbset,strip_in_arrays boolean=false) → jsonbset
@@ -246,9 +246,9 @@ SELECT setMinus(set(ARRAY[jsonb '{"speed": 10}', 'null',
 </pre>
 
 			</li><li class="listitem"><a name="jsonbset_path_exists"></a>
-				<a class="indexterm" name="id14259"></a>
-				<a class="indexterm" name="id14262"></a>
-				<a class="indexterm" name="id14265"></a>
+				<a class="indexterm" name="id14260"></a>
+				<a class="indexterm" name="id14263"></a>
+				<a class="indexterm" name="id14266"></a>
 				<p>Does the JSON path return any item for the specified JSONB set?</p>
 				<pre class="programlisting syntax">
 jsonbset @? jsonpath → boolean[]
@@ -267,9 +267,9 @@ SELECT jsonbsetPathExists(jsonbset '{"{\"speed\": 10}",
 -- {f,t}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_path_match"></a>
-				<a class="indexterm" name="id14274"></a>
-				<a class="indexterm" name="id14277"></a>
-				<a class="indexterm" name="id14280"></a>
+				<a class="indexterm" name="id14275"></a>
+				<a class="indexterm" name="id14278"></a>
+				<a class="indexterm" name="id14281"></a>
 				<p>Return the result of a JSON path predicate check for a JSONB set</p>
 				<pre class="programlisting syntax">
 jsonbset @@ jsonpath → boolean[]
@@ -288,8 +288,8 @@ SELECT jsonbsetPathMatch(jsonbset '{"{\"speed\": 10}",
 -- {f,t}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_path_query_array"></a>
-				<a class="indexterm" name="id14289"></a>
-				<a class="indexterm" name="id14292"></a>
+				<a class="indexterm" name="id14290"></a>
+				<a class="indexterm" name="id14293"></a>
 				<p>Return all items returned by a JSON path from a JSONB set, as a JSON array</p>
 				<pre class="programlisting syntax">
 jsonbsetPathQueryArray(jsonbset,vars jsonb='{}',silent boolean=false) → jsonbset
@@ -309,8 +309,8 @@ SELECT jsonbsetPathQueryArrayTz(set(ARRAY[jsonb
 -- {"[\"2001-01-07\"]", "[\"2001-01-06\", \"2001-01-09\"]"}
 </pre>
 			</li><li class="listitem"><a name="jsonbset_path_query_first"></a>
-				<a class="indexterm" name="id14300"></a>
-				<a class="indexterm" name="id14303"></a>
+				<a class="indexterm" name="id14301"></a>
+				<a class="indexterm" name="id14304"></a>
 				<p>Return the first item returned by a JSON path from a JSONB set</p>
 				<pre class="programlisting syntax">
 jsonbsetPathQueryFirst(jsonbset,vars jsonb='{}',silent boolean=false) → jsonbset

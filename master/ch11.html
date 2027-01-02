@@ -14,6 +14,14 @@
 
 	<p>Temporal network points are based on <a class="ulink" href="https://pgrouting.org/" target="_top">pgRouting</a>, a PostgreSQL extension for developing network routing applications and doing graph analysis. Therefore, temporal network points asume that the underlying network is defined in a table named <code class="varname">ways</code>, which has at least three columns: <code class="varname">gid</code> containing the unique route identifier, <code class="varname">length</code> containing the route length, and <code class="varname">the_geom</code> containing the route geometry.</p>
 
+	<p>The examples of this chapter are executed on the network of the file <code class="varname">meos/examples/data/ways.csv</code> of the MobilityDB sources, which contains 101 routes of SRID 5676. The network is loaded as follows:</p>
+	<pre class="programlisting">
+CREATE TABLE ways (
+  gid bigint PRIMARY KEY, the_geom geometry(LineString, 5676),
+  length float GENERATED ALWAYS AS (ST_Length(the_geom)) STORED);
+\copy ways(gid, the_geom) FROM 'meos/examples/data/ways.csv' CSV
+</pre>
+
 	<p>There are two static network types, <code class="varname">npoint</code> (short for network point) and <code class="varname">nsegment</code> (short for network segment), which represent, respectively, a point and a segment of a route. An <code class="varname">npoint</code> value is composed of a route identifier and a float number in the range [0,1] determining a relative position of the route, where 0 corresponds to the begining of the route and 1 to the end of the route. An <code class="varname">nsegment</code> value is composed of a route identifier and two float numbers in the range [0,1] determining the start and end relative positions. A <code class="varname">nsegment</code> value whose start and end positions are equal corresponds to an <code class="varname">npoint</code> value.</p>
 
 	<p>The <code class="varname">npoint</code> type serves as base type for defining the temporal network point type <code class="varname">tnpoint</code>. The <code class="varname">tnpoint</code> type has similar functionality as the temporal point type <code class="varname">tgeompoint</code> with the exception that it only considers two dimensions. Thus, all functions and operators described before for the <code class="varname">tgeompoint</code> type are also applicable for the <code class="varname">tnpoint</code> type. In addition, there are specific functions defined for the <code class="varname">tnpoint</code> type.</p>
@@ -73,8 +81,8 @@ SELECT npoint 'Npoint(99999999, 1.0)';
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="npoint_asText"></a>
-					<a class="indexterm" name="id9490"></a>
-					<a class="indexterm" name="id9493"></a>
+					<a class="indexterm" name="id9491"></a>
+					<a class="indexterm" name="id9494"></a>
 					<p>Return the Well-Known Text (WKT) or the Extended Well-Known Text (EWKT) representation</p>
 					<pre class="programlisting syntax">
 asText({npoint,npoint[]}) → {text,text[]}
@@ -97,10 +105,10 @@ SELECT asEWKT(nsegment 'Nsegment(1,0.3,0.5)');
 -- SRID=5676;NSegment(1,0.3,0.5)
 </pre>
 				</li><li class="listitem"><a name="npoint_asBinary"></a>
-					<a class="indexterm" name="id9500"></a>
-					<a class="indexterm" name="id9503"></a>
-					<a class="indexterm" name="id9506"></a>
-					<a class="indexterm" name="id9509"></a>
+					<a class="indexterm" name="id9501"></a>
+					<a class="indexterm" name="id9504"></a>
+					<a class="indexterm" name="id9507"></a>
+					<a class="indexterm" name="id9510"></a>
 					<p>Return the Well-Known Binary (WKB), the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 					<pre class="programlisting syntax">
 asBinary(npoint,endian text='') → bytea
@@ -120,10 +128,10 @@ SELECT asHexEWKB(npoint 'SRID=5676;Npoint(1,0.5)');
 -- 013000412C1600000100000000000000000000000000E03F
 </pre>
 				</li><li class="listitem"><a name="npointFromText"></a>
-					<a class="indexterm" name="id9521"></a>
-					<a class="indexterm" name="id9524"></a>
-					<a class="indexterm" name="id9527"></a>
-					<a class="indexterm" name="id9530"></a>
+					<a class="indexterm" name="id9522"></a>
+					<a class="indexterm" name="id9525"></a>
+					<a class="indexterm" name="id9528"></a>
+					<a class="indexterm" name="id9531"></a>
 					<p>Input from the Well-Known Text (WKT) or from the Extended Well-Known Text (EWKT) representation</p>
 					<pre class="programlisting syntax">
 npointFromText(text) → npoint
@@ -145,10 +153,10 @@ SELECT asEWKT(nsegmentFromEWKT(text 'SRID=5676;Nsegment(1,0.3,0.5)'));
 -- SRID=5676;NSegment(1,0.3,0.5)
 </pre>
 				</li><li class="listitem"><a name="npointFromBinary"></a>
-					<a class="indexterm" name="id9538"></a>
-					<a class="indexterm" name="id9541"></a>
-					<a class="indexterm" name="id9544"></a>
-					<a class="indexterm" name="id9547"></a>
+					<a class="indexterm" name="id9539"></a>
+					<a class="indexterm" name="id9542"></a>
+					<a class="indexterm" name="id9545"></a>
+					<a class="indexterm" name="id9548"></a>
 					<p>Input from the Well-Known Binary (WKB), from the Extended Well-Known Binary (EWKB), from the Hexadecimal Well-Known Binary (HexWKB), or from the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 					<pre class="programlisting syntax">
 npointFromBinary(bytea) → npoint
@@ -163,10 +171,10 @@ SELECT asEWKT(npointFromHexEWKB('013000412C1600000100000000000000000000000000E03
 -- SRID=5676;NPoint(1,0.5)
 </pre>
 				</li><li class="listitem"><a name="nsegment_asBinary"></a>
-					<a class="indexterm" name="id9554"></a>
-					<a class="indexterm" name="id9557"></a>
-					<a class="indexterm" name="id9560"></a>
-					<a class="indexterm" name="id9563"></a>
+					<a class="indexterm" name="id9555"></a>
+					<a class="indexterm" name="id9558"></a>
+					<a class="indexterm" name="id9561"></a>
+					<a class="indexterm" name="id9564"></a>
 					<p>Return the Well-Known Binary (WKB), the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation of a network segment</p>
 					<pre class="programlisting syntax">
 asBinary(nsegment,endian text='') → bytea
@@ -186,10 +194,10 @@ SELECT asHexEWKB(nsegment 'NSegment(1,0.5,0.7)', 'XDR');
 -- 000032410000162C00000000000000013FE00000000000003FE6666666666666
 </pre>
 				</li><li class="listitem"><a name="nsegmentFromBinary"></a>
-					<a class="indexterm" name="id9575"></a>
-					<a class="indexterm" name="id9578"></a>
-					<a class="indexterm" name="id9581"></a>
-					<a class="indexterm" name="id9584"></a>
+					<a class="indexterm" name="id9576"></a>
+					<a class="indexterm" name="id9579"></a>
+					<a class="indexterm" name="id9582"></a>
+					<a class="indexterm" name="id9585"></a>
 					<p>Input of a network segment from the Well-Known Binary (WKB), the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 					<pre class="programlisting syntax">
 nsegmentFromBinary(bytea) → nsegment
@@ -211,8 +219,8 @@ SELECT nsegmentFromHexEWKB(asHexEWKB(nsegment 'NSegment(1,0.5,0.7)'));
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="npoint"></a>
-					<a class="indexterm" name="id9595"></a>
-					<a class="indexterm" name="id9598"></a>
+					<a class="indexterm" name="id9596"></a>
+					<a class="indexterm" name="id9599"></a>
 					<p>Constructors for network points and network segments</p>
 					<pre class="programlisting syntax">
 npoint(bigint,float) → npoint
@@ -229,7 +237,7 @@ SELECT nsegment(76, 0.3, 0.5);
 			
 			<p>Values of the <code class="varname">npoint</code> and <code class="varname">nsegment</code> types can be converted to the <code class="varname">geometry</code> type using an explicit <code class="varname">CAST</code> or using the <code class="varname">::</code> notation as shown below. Similarly, <code class="varname">geometry</code> values of subtype <code class="varname">point</code> or <code class="varname">linestring</code> (restricted to two points) can be converted, respectively, to <code class="varname">npoint</code> and <code class="varname">nsegment</code> values. For this, the route on which the given points lie must be found, up to the rounding of a point computed on a segment of the route, a few units in the last place of the coordinates of that segment, so that a point taken from a network point maps back to it while a point lying off the network does not. If no such route is found, a null value is returned. A point measured near the network, such as a GPS position, is mapped with the function <code class="varname">npoint(geometry,float)</code>, whose second argument is the maximum distance between the point and the route: the result is located on the nearest route within that distance, the one with the least identifier among equally near routes, and it is null when no route is within that distance. A spatial index on the <code class="varname">the_geom</code> column of the <code class="varname">ways</code> table serves this search.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="npoint_geometry"></a>
-					<a class="indexterm" name="id9622"></a>
+					<a class="indexterm" name="id9623"></a>
 					<p>Convert between a network point or segment and a geometry</p>
 					<pre class="programlisting syntax">
 {npoint,nsegment}::{geometry,geography}
@@ -246,10 +254,9 @@ SELECT ST_AsText(nsegment(76, 0.33, 0.33)::geometry, 6);
 -- POINT(27.842471 43.855103)
 </pre>
 					<pre class="programlisting">
-SELECT round(geometry 'SRID=5676;Point(27.842471 43.855103)'::npoint, 6);
+SELECT round(npoint(76, 0.33)::geometry::npoint, 6);
 -- NPoint(76,0.33)
-SELECT round(geometry 'SRID=5676;LINESTRING(27.842471 43.855103,
-  45.316951 45.399688)'::nsegment, 6);
+SELECT round(nsegment(76, 0.33, 0.66)::geometry::nsegment, 6);
 -- NSegment(76,0.33,0.66)
 SELECT geometry 'SRID=5676;Point(28 44)'::npoint;
 -- NULL
@@ -259,7 +266,7 @@ SELECT round(npoint(geometry 'SRID=5676;Point(28 44)', 0.5), 6);
 -- NPoint(76,0.333192)
 </pre>
 				</li><li class="listitem"><a name="npoint_stbox"></a>
-					<a class="indexterm" name="id9633"></a>
+					<a class="indexterm" name="id9634"></a>
 					<p>Construct a spatiotemporal box from a network point and, optionally, a timestamp or a period</p>
 					<pre class="programlisting syntax">
 stbox(npoint) → stbox
@@ -267,13 +274,14 @@ stbox(npoint,{timestamptz,tstzspan}) → stbox
 </pre>
 					<pre class="programlisting">
 SELECT stbox(npoint 'NPoint(1,0.3)');
--- SRID=5676;STBOX X((62.786633,80.143556),(62.786633,80.143556))
+/* SRID=5676;STBOX X((62.7866330839742,80.14355619971415),
+   (62.7866330839742,80.14355619971415)) */
 SELECT stbox(npoint 'NPoint(1,0.3)', timestamptz '2001-01-01');
-/* SRID=5676;STBOX XT(((62.786633,80.143556),(62.786633,80.143556)),[2001-01-01,
-   2001-01-01]) */
+/* SRID=5676;STBOX XT(((62.7866330839742,80.14355619971415),
+   (62.7866330839742,80.14355619971415)),[2001-01-01, 2001-01-01]) */
 SELECT stbox(npoint 'NPoint(1,0.3)', tstzspan '[2001-01-01,2001-01-02]');
-/* SRID=5676;STBOX XT(((62.786633,80.143556),(62.786633,80.143556)),[2001-01-01,
-   2001-01-02]) */
+/* SRID=5676;STBOX XT(((62.7866330839742,80.14355619971415),
+   (62.7866330839742,80.14355619971415)),[2001-01-01, 2001-01-02]) */
 </pre>
 				</li></ul></div>
 		</div>
@@ -281,7 +289,7 @@ SELECT stbox(npoint 'NPoint(1,0.3)', tstzspan '[2001-01-01,2001-01-02]');
 				<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="npoint_accessor_functions"></a>11.1.4. Accessors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="npoint_route"></a>
-					<a class="indexterm" name="id9643"></a>
+					<a class="indexterm" name="id9644"></a>
 					<p>Return the route identifier</p>
 					<pre class="programlisting syntax">
 route({npoint,nsegment}) → bigint
@@ -293,7 +301,7 @@ SELECT route(nsegment 'Nsegment(76, 0.3, 0.3)');
 -- 76
 </pre>
 				</li><li class="listitem"><a name="npoint_getPosition"></a>
-					<a class="indexterm" name="id9650"></a>
+					<a class="indexterm" name="id9651"></a>
 					<p>Return the position</p>
 					<pre class="programlisting syntax">
 getPosition(npoint) → float
@@ -303,8 +311,8 @@ SELECT getPosition(npoint 'Npoint(63, 0.3)');
 -- 0.3
 </pre>
 				</li><li class="listitem"><a name="npoint_startPosition"></a>
-					<a class="indexterm" name="id9657"></a>
-					<a class="indexterm" name="id9660"></a>
+					<a class="indexterm" name="id9658"></a>
+					<a class="indexterm" name="id9661"></a>
 					<p>Return the start/end position</p>
 					<pre class="programlisting syntax">
 startPosition(nsegment) → float
@@ -322,7 +330,7 @@ SELECT endPosition(nsegment 'Nsegment(76, 0.3, 0.5)');
 				<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="npoint_transformation_functions"></a>11.1.5. Transformations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="npoint_round"></a>
-					<a class="indexterm" name="id9670"></a>
+					<a class="indexterm" name="id9671"></a>
 					<p>Round the position(s) of the network point or the network segment to the number of decimal places</p>
 					<pre class="programlisting syntax">
 round({npoint,nsegment},integer=0) → {npoint,nsegment}
@@ -339,7 +347,7 @@ SELECT round(nsegment(76, 0.123456789, 0.223456789), 6);
 				<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="npoint_spatial_operations"></a>11.1.6. Spatial Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="npoint_srid"></a>
-					<a class="indexterm" name="id9680"></a>
+					<a class="indexterm" name="id9681"></a>
 					<p>Return the spatial reference identifier</p>
 					<pre class="programlisting syntax">
 SRID({npoint,nsegment}) → integer
@@ -359,10 +367,10 @@ WITH inter(geom) AS (
   FROM ways t1, ways t2 WHERE t1.gid = 1 AND t2.gid = 2), fractions(f1, f2) AS (
   SELECT ST_LineLocatePoint(t1.the_geom, i.geom), ST_LineLocatePoint(t2.the_geom, i.geom)
   FROM ways t1, ways t2, inter i WHERE t1.gid = 1 AND t2.gid = 2)
-SELECT npoint(1, f1) = npoint(2, f2) FROM fractions;
--- false
-SELECT ST_DWithin(npoint(1, f1)::geometry, npoint(2, f2)::geometry, 1e-9) FROM fractions;
--- true
+SELECT npoint(1, f1) = npoint(2, f2),
+  ST_DWithin(npoint(1, f1)::geometry, npoint(2, f2)::geometry, 1e-9)
+FROM fractions;
+-- false | true
 </pre>
 		</div>
 
@@ -371,12 +379,12 @@ SELECT ST_DWithin(npoint(1, f1)::geometry, npoint(2, f2)::geometry, 1e-9) FROM f
 			<p>The comparison operators (=, &lt;, and so on) for static network types require that the left and right arguments be of the same type. Excepted the equality and inequality, the other comparison operators are not useful in the real world but allow B-tree indexes to be constructed on static network types.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="npoint_eq"></a>
-					<a class="indexterm" name="id9696"></a>
-					<a class="indexterm" name="id9699"></a>
-					<a class="indexterm" name="id9702"></a>
-					<a class="indexterm" name="id9705"></a>
-					<a class="indexterm" name="id9708"></a>
-					<a class="indexterm" name="id9711"></a>
+					<a class="indexterm" name="id9697"></a>
+					<a class="indexterm" name="id9700"></a>
+					<a class="indexterm" name="id9703"></a>
+					<a class="indexterm" name="id9706"></a>
+					<a class="indexterm" name="id9709"></a>
+					<a class="indexterm" name="id9712"></a>
 					<p>Traditional comparisons</p>
 					<pre class="programlisting syntax">
 npoint {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} npoint

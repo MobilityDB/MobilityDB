@@ -5,9 +5,9 @@
 		<p>Un valor <code class="varname">raquet</code> es autodescriptivo: los accesores siguientes leen la georreferenciación y la disposición que transporta, de modo que una tesela empaquetada con el constructor <a class="link" href="ch16s03.html#raquet"><code class="varname">raquet</code></a> o decodificada con <a class="link" href="ch16s03.html#raquetRead"><code class="varname">raquetRead</code></a> puede inspeccionarse sin conservar las columnas sueltas a partir de las cuales se construyó.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_startValue"></a>
-				<a class="indexterm" name="id15022"></a>
-				<a class="indexterm" name="id15025"></a>
-				<a class="indexterm" name="id15028"></a>
+				<a class="indexterm" name="id15023"></a>
+				<a class="indexterm" name="id15026"></a>
+				<a class="indexterm" name="id15029"></a>
 				<p>Devolver el primer, el último o el enésimo identificador de celda distinto de un valor temporal</p>
 				<pre class="programlisting syntax">
 startValue(tcell) → cell
@@ -36,7 +36,7 @@ SELECT valueN(ts2cell '{47c3c@2001-01-01, 47c4@2001-01-02}', 1);
 -- 47c3c
 </pre>
 			</li><li class="listitem"><a name="tcell_getValues"></a>
-				<a class="indexterm" name="id15039"></a>
+				<a class="indexterm" name="id15040"></a>
 				<p>Devolver el conjunto de identificadores de celda distintos que toma la trayectoria</p>
 				<pre class="programlisting syntax">
 getValues(tcell) → cellset
@@ -56,7 +56,7 @@ SELECT getValues(ts2cell '{47c3c@2001-01-01, 47c4@2001-01-02}');
 -- {"47c3c", "47c4"}
 </pre>
 			</li><li class="listitem"><a name="tcell_valueAtTimestamp"></a>
-				<a class="indexterm" name="id15046"></a>
+				<a class="indexterm" name="id15047"></a>
 				<p>Devolver el identificador de celda en una marca de tiempo dada, usando interpolación de pasos</p>
 				<pre class="programlisting syntax">
 valueAtTimestamp(tcell,timestamptz) → cell
@@ -73,7 +73,7 @@ SELECT valueAtTimestamp(ts2cell
 -- 47c3c
 </pre>
 			</li><li class="listitem"><a name="raster_numBands"></a>
-				<a class="indexterm" name="id15053"></a>
+				<a class="indexterm" name="id15054"></a>
 				<p>Devuelve el número de bandas de un ráster</p>
 				<pre class="programlisting syntax">
 numBands(raster) → integer
@@ -89,7 +89,7 @@ SELECT numBands((SELECT r FROM rast1)) AS num_bands_one,
 -- 1 | 2
 </pre>
 			</li><li class="listitem"><a name="raster_SRID"></a>
-				<a class="indexterm" name="id15063"></a>
+				<a class="indexterm" name="id15064"></a>
 				<p>Devuelve el identificador del sistema de referencia espacial de un ráster</p>
 				<pre class="programlisting syntax">
 SRID(raster) → integer
@@ -99,8 +99,8 @@ SELECT SRID(ST_MakeEmptyRaster(3, 2, 0.0, 2.0, 1.0, -1.0, 0.0, 0.0, 3857));
 -- 3857
 </pre>
 			</li><li class="listitem"><a name="raster_upperLeftX"></a>
-				<a class="indexterm" name="id15070"></a>
-				<a class="indexterm" name="id15073"></a>
+				<a class="indexterm" name="id15071"></a>
+				<a class="indexterm" name="id15074"></a>
 				<p>Devuelve la coordenada X o Y de la esquina superior izquierda de un ráster</p>
 				<pre class="programlisting syntax">
 upperLeftX(raster) → float
@@ -113,8 +113,8 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 -- 10 | 20
 </pre>
 			</li><li class="listitem"><a name="raster_scaleX"></a>
-				<a class="indexterm" name="id15081"></a>
-				<a class="indexterm" name="id15084"></a>
+				<a class="indexterm" name="id15082"></a>
+				<a class="indexterm" name="id15085"></a>
 				<p>Devuelve el ancho o el alto de píxel de un ráster, es decir, la componente X o Y de su escala</p>
 				<pre class="programlisting syntax">
 scaleX(raster) → float
@@ -127,8 +127,8 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 -- 1.5 | -2
 </pre>
 			</li><li class="listitem"><a name="raster_skewX"></a>
-				<a class="indexterm" name="id15092"></a>
-				<a class="indexterm" name="id15095"></a>
+				<a class="indexterm" name="id15093"></a>
+				<a class="indexterm" name="id15096"></a>
 				<p>Devuelve la componente X o Y de la inclinación de un ráster</p>
 				<pre class="programlisting syntax">
 skewX(raster) → float
@@ -141,7 +141,7 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 -- 0.5 | 0.25
 </pre>
 			</li><li class="listitem"><a name="raquet_quadbin_accessor"></a>
-				<a class="indexterm" name="id15103"></a>
+				<a class="indexterm" name="id15104"></a>
 				<p>Devuelve la celda QUADBIN de una tesela Raquet</p>
 				<pre class="programlisting syntax">
 quadbin(raquet) → quadbin
@@ -151,7 +151,7 @@ SELECT quadbin(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'ui
 -- 4817ffffffffffff
 </pre>
 			</li><li class="listitem"><a name="raquet_width"></a>
-				<a class="indexterm" name="id15110"></a>
+				<a class="indexterm" name="id15111"></a>
 				<p>Devuelve el ancho en píxeles de un ráster o de una tesela Raquet</p>
 				<pre class="programlisting syntax">
 width({raster,raquet}) → integer
@@ -163,7 +163,7 @@ SELECT width(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint
 -- 2
 </pre>
 			</li><li class="listitem"><a name="raquet_height"></a>
-				<a class="indexterm" name="id15117"></a>
+				<a class="indexterm" name="id15118"></a>
 				<p>Devuelve el alto en píxeles de un ráster o de una tesela Raquet</p>
 				<pre class="programlisting syntax">
 height({raster,raquet}) → integer
@@ -175,7 +175,7 @@ SELECT height(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uin
 -- 2
 </pre>
 			</li><li class="listitem"><a name="raster_bandPixelType"></a>
-				<a class="indexterm" name="id15124"></a>
+				<a class="indexterm" name="id15125"></a>
 				<p>Devuelve el nombre del tipo de dato de píxel de una banda de un ráster o de una tesela Raquet</p>
 				<pre class="programlisting syntax">
 bandPixelType(raster,band integer=1) → text
@@ -192,7 +192,7 @@ FROM (SELECT raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint
 -- 4817ffffffffffff | 2 | 2 | uint8
 </pre>
 			</li><li class="listitem"><a name="raster_bandHasNoDataValue"></a>
-				<a class="indexterm" name="id15148"></a>
+				<a class="indexterm" name="id15149"></a>
 				<p>Devuelve si una banda de un ráster o una tesela Raquet establece un valor nodata</p>
 				<pre class="programlisting syntax">
 bandHasNoDataValue(raster,band integer=1) → boolean
@@ -208,7 +208,7 @@ SELECT bandHasNoDataValue(raquet('\x01020304'::bytea, 2, 2, quadbin '4817fffffff
 -- false
 </pre>
 			</li><li class="listitem"><a name="raster_bandNoDataValue"></a>
-				<a class="indexterm" name="id15156"></a>
+				<a class="indexterm" name="id15157"></a>
 				<p>Devuelve el valor nodata de una banda de un ráster o de una tesela Raquet</p>
 				<pre class="programlisting syntax">
 bandNoDataValue(raster,band integer=1) → float
@@ -228,7 +228,7 @@ SELECT bandNoDataValue(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffff
 -- NULL
 </pre>
 			</li><li class="listitem"><a name="raquet_pixels"></a>
-				<a class="indexterm" name="id15165"></a>
+				<a class="indexterm" name="id15166"></a>
 				<p>Devuelve los bytes de píxeles de una banda de un ráster o de una tesela Raquet</p>
 				<pre class="programlisting syntax">
 pixels(rast raster,nband integer=1) → bytea

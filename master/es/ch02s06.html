@@ -50,7 +50,7 @@ WITH test(geoset, pipeline) AS (
     text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
 SELECT asEWKT(transformPipeline(transformPipeline(geoset, pipeline, 4326), pipeline, 4326,
   false), 6) FROM test;
--- SRID=4326;{"POINT Z (4.3525 50.846667 100)", "POINT Z (-0.1275 51.507222 100)"}
+-- SRID=4326;{"POINT Z (-0.1275 51.507222 100)", "POINT Z (4.3525 50.846667 100)"}
 </pre>
 			</li></ul></div>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s05.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s07.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">2.5. Transformaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 2.7. Operaciones de conjuntos</td></tr></table></div></body></html>

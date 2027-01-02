@@ -16,7 +16,7 @@ SELECT SRID(stbox 'STBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02
 SELECT SRID(stbox 'SRID=5676;STBOX XT(((1.0,2.0),(4.0,5.0)),[2001-01-01,2001-01-02])');
 -- 5676
 SELECT SRID(stbox 'GEODSTBOX T([2001-01-01,2001-01-02))');
--- ERROR:  The box must have space dimension
+-- ERROR:  The stbox must have X dimension
 </pre>
 
 				<pre class="programlisting">

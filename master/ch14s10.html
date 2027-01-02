@@ -6,10 +6,10 @@
 		<p>A value in linear interpolation in two dimensions is in a region exactly when <code class="varname">tIntersects</code> holds, for a body and a polygon of any shape, a point, a line, a collection of them, or a box, so a contact at a single instant and a box flat in one dimension are read. The time of a contact is read at its nearest microsecond. The upper borders a tile leaves out are read by the clip of the edges of the body, those of its holes included, against the vertices and segments of the tile, so that a contact at a single instant is read there too. An error is raised for a region with curves, and for a body that moves and turns where a contact that grazes, or several contacts at one time, cannot be proven.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_atValue"></a>
-				<a class="indexterm" name="id13386"></a>
-				<a class="indexterm" name="id13389"></a>
-				<a class="indexterm" name="id13392"></a>
-				<a class="indexterm" name="id13395"></a>
+				<a class="indexterm" name="id13387"></a>
+				<a class="indexterm" name="id13390"></a>
+				<a class="indexterm" name="id13393"></a>
+				<a class="indexterm" name="id13396"></a>
 				<p>Restrict to (the complement of) a pose or a set of poses</p>
 				<pre class="programlisting syntax">
 atValue(trgeometry,pose) → trgeometry
@@ -29,8 +29,8 @@ SELECT asText(minusValue(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
 </pre>
 				<p>The restricting value is a pose, the base value a temporal rigid geometry interpolates. The reference geometry is carried through unchanged, so the result describes the same body.</p>
 			</li><li class="listitem"><a name="trgeometry_atGeometry"></a>
-				<a class="indexterm" name="id13403"></a>
-				<a class="indexterm" name="id13406"></a>
+				<a class="indexterm" name="id13404"></a>
+				<a class="indexterm" name="id13407"></a>
 				<p>Restrict a trgeometry to (the complement of) a geometry</p>
 				<pre class="programlisting syntax">
 atGeometry(trgeometry,geometry) → trgeometry
@@ -48,8 +48,8 @@ SELECT getTime(minusGeometry( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 </pre>
 				<p>Restriction against an empty geometry returns NULL for <code class="varname">atGeometry</code> and the original input for <code class="varname">minusGeometry</code>.</p>
 			</li><li class="listitem"><a name="trgeometry_atStbox"></a>
-				<a class="indexterm" name="id13416"></a>
-				<a class="indexterm" name="id13419"></a>
+				<a class="indexterm" name="id13417"></a>
+				<a class="indexterm" name="id13420"></a>
 				<p>Restrict a trgeometry to (the complement of) a spatiotemporal box</p>
 				<pre class="programlisting syntax">
 atStbox(trgeometry,stbox[,border_inc boolean=true]) → trgeometry

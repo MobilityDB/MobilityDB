@@ -1,12 +1,12 @@
 <html><head><meta charset="UTF-8"><title>14.15. Spatiotemporal Relationships</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch14.html" title="Chapter 14. Temporal Rigid Geometries"><link rel="prev" href="ch14s14.html" title="14.14. Ever and Always Relationships"><link rel="next" href="ch14s16.html" title="14.16. Comparisons"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">14.15. Spatiotemporal Relationships</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s14.html">Prev</a> </td><th width="60%" align="center">Chapter 14. Temporal Rigid Geometries</th><td width="20%" align="right"> <a accesskey="n" href="ch14s16.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_spatiotemp_rels"></a>14.15. Spatiotemporal Relationships</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_tContains"></a>
-				<a class="indexterm" name="id13621"></a>
-				<a class="indexterm" name="id13624"></a>
-				<a class="indexterm" name="id13627"></a>
-				<a class="indexterm" name="id13630"></a>
-				<a class="indexterm" name="id13633"></a>
-				<a class="indexterm" name="id13636"></a>
+				<a class="indexterm" name="id13622"></a>
+				<a class="indexterm" name="id13625"></a>
+				<a class="indexterm" name="id13628"></a>
+				<a class="indexterm" name="id13631"></a>
+				<a class="indexterm" name="id13634"></a>
+				<a class="indexterm" name="id13637"></a>
 				<p>Spatiotemporal relationships</p>
 				<pre class="programlisting syntax">
 tContains({geometry,trgeometry},{geometry,trgeometry}) → tbool
@@ -28,9 +28,8 @@ SELECT tIntersects(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
 SELECT tCovers(trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]',
   geometry 'Point(0.5 2)');
--- {[t@2001-01-01 00:00:00, t@2001-01-01 03:00:00],
---  (f@2001-01-01 03:00:00, f@2001-01-01 21:00:00),
---  [t@2001-01-01 21:00:00, t@2001-01-02 00:00:00]}
+/* {[t@2001-01-01, t@2001-01-01 03:00:00], (f@2001-01-01 03:00:00,
+   t@2001-01-01 21:00:00, t@2001-01-02]} */
 </pre>
 				<p><code class="varname">tDwithin</code> uses the temporal distance of <a class="xref" href="ch14s11.html" title="14.11. Distance Operations">Section 14.11</a>, with the same requirements on the geometries. Its result changes at the exact times at which the distance crosses the given distance. In the example, a square turns a quarter turn next to a point. It is within 1.7 of the point from 07:26:20 to 16:33:39.</p>
 				<pre class="programlisting">

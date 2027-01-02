@@ -73,7 +73,7 @@ SELECT tgeogpoint 'Interp=Step;
 		</p>
 		<pre class="programlisting">
 SELECT tfloat 'Interp=Linear;[2.5@2001-01-01 08:00:00, 3@2001-01-01 08:10:00]';
--- [2.5@2001-01-01 08:00:00+01, 3@2001-01-01 08:10:00+01]
+-- [2.5@2001-01-01 08:00:00, 3@2001-01-01 08:10:00]
 SELECT tgeometry 'Interp=Linear;[Point(0 0)@2017-01-01 08:00:00,
   Linestring(0 0,0 1)@2017-01-02 08:05:00]';
 ERROR:  The temporal type cannot have linear interpolation
@@ -133,10 +133,12 @@ SELECT tgeompoint '[SRID=5435;Point(0 0)@2001-01-01,SRID=5435;Point(0 1)@2001-01
 		</p>
 		<pre class="programlisting">
 SELECT tgeompoint '[SRID=5435;Point(0 0)@2001-01-01,SRID=4326;Point(0 1)@2001-01-02]';
--- ERROR: Geometry SRID (4326) does not match temporal type SRID (5435)
+/* ERROR:  The SRID of the geometry (4326) does not match the SRID of the tgeompoint
+   (5435) */
 SELECT tgeography 'SRID=7844;
   [SRID=4326;Point(0 0)@2001-01-01, SRID=4326;Linestring(1 0,0 1)@2001-01-02]';
--- ERROR: Geometry SRID (4326) does not match temporal type SRID (7844)
+/* ERROR:  The SRID of the geography (4326) does not match the SRID of the tgeography
+   (7844) */
 </pre>
 		<p>
 			Si no se especifica, el SRID predeterminado para los geometrías temporales es 0 (desconocido) y para los geografías temporales es 4326 (WGS 84). Los puntos temporales con interpolación escalonada también pueden especificar el SRID, como se muestra a continuación.

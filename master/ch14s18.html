@@ -4,8 +4,8 @@
 		<p>These functions decompose a temporal rigid geometry into the bounding boxes or time spans of its segments or of a requested number of bins.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_stboxes"></a>
-				<a class="indexterm" name="id13756"></a>
-				<a class="indexterm" name="id13759"></a>
+				<a class="indexterm" name="id13757"></a>
+				<a class="indexterm" name="id13760"></a>
 				<p>Return the array of spatiotemporal boxes or time spans of the segments of a temporal rigid geometry</p>
 				<pre class="programlisting syntax">
 stboxes(trgeometry) → stbox[]
@@ -20,10 +20,10 @@ SELECT spans(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- {"[2001-01-01, 2001-01-02]"}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_split_boxes"></a>
-				<a class="indexterm" name="id13766"></a>
-				<a class="indexterm" name="id13769"></a>
-				<a class="indexterm" name="id13772"></a>
-				<a class="indexterm" name="id13775"></a>
+				<a class="indexterm" name="id13767"></a>
+				<a class="indexterm" name="id13770"></a>
+				<a class="indexterm" name="id13773"></a>
+				<a class="indexterm" name="id13776"></a>
 				<p>Return the spatiotemporal boxes or time spans of a temporal rigid geometry split into a given number of bins, or with a given number of segments per bin</p>
 				<pre class="programlisting syntax">
 splitNStboxes(trgeometry,integer) → stbox[]
@@ -40,10 +40,10 @@ SELECT splitNSpans(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- {"[2001-01-01, 2001-01-02]"}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_merge_boxes"></a>
-				<a class="indexterm" name="id13782"></a>
-				<a class="indexterm" name="id13785"></a>
-				<a class="indexterm" name="id13788"></a>
-				<a class="indexterm" name="id13791"></a>
+				<a class="indexterm" name="id13783"></a>
+				<a class="indexterm" name="id13786"></a>
+				<a class="indexterm" name="id13789"></a>
+				<a class="indexterm" name="id13792"></a>
 				<p>Return the spatiotemporal boxes or time spans of a temporal rigid geometry merged into a given number of boxes, or until a box holds on average a given number of segments, each time the consecutive pair whose union adds the least size to theirs</p>
 				<pre class="programlisting syntax">
 mergeNStboxes(trgeometry,integer) → stbox[]
@@ -60,8 +60,8 @@ SELECT mergeNSpans(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- {"[2001-01-01, 2001-01-02]"}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_merge_query_boxes"></a>
-				<a class="indexterm" name="id13798"></a>
-				<a class="indexterm" name="id13801"></a>
+				<a class="indexterm" name="id13799"></a>
+				<a class="indexterm" name="id13802"></a>
 				<p>Return the spatiotemporal boxes or time spans of a temporal rigid geometry merged into those a query of the extents of a query box is expected to read least: the widths of the query box are the extents of a query, its position is not read, and a dimension it lacks restricts no query</p>
 				<pre class="programlisting syntax">
 mergeQueryStboxes(trgeometry,stbox) → stbox[]

@@ -188,7 +188,7 @@ SELECT ST_AsText(round(convexHull(geometry 'Multipoint(0 0,10 0,10 10,0 10,5 5)'
 SELECT ST_AsText(round(convexHull(geometry 'Polygon((0 0,10 0,10 10,5 5,0 10,0 0))'), 6));
 -- POLYGON((0 0,0 10,10 10,10 0,0 0))
 SELECT ST_AsText(round(convexHull(geometry 'Circularstring(5 0,0 5,-5 0)'), 6));
--- CURVEPOLYGON(COMPOUNDCURVE((5 0,-5 0),CIRCULARSTRING(-5 0,0 5,5 0)))
+-- CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-5 0,0 5,5 0),(5 0,-5 0)))
 </pre>
 			</li><li class="listitem"><a name="geo_issimple"></a>
 				<a class="indexterm" name="id5366"></a>
@@ -219,10 +219,10 @@ SELECT ST_AsText(round(buffer(geometry 'Point(0 0)', 1), 6));
 -- CURVEPOLYGON(CIRCULARSTRING(-1 0,1 0,-1 0))
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', -1,
   'join=mitre'), 6));
--- CURVEPOLYGON(COMPOUNDCURVE((1 1,9 1),(9 1,9 9),(9 9,1 9),(1 9,1 1)))
+-- CURVEPOLYGON(COMPOUNDCURVE((1 1,9 1,9 9,1 9,1 1)))
 SELECT ST_AsText(round(buffer(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,
   0 0))', 1), 6));
--- CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-1 0,2 3,5 0),CIRCULARSTRING(5 0,2 -3,-1 0)))
+-- CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-1 0,2 -3,5 0),CIRCULARSTRING(5 0,2 3,-1 0)))
 </pre>
 			</li><li class="listitem"><a name="geo_relate"></a>
 				<a class="indexterm" name="id5398"></a>
@@ -607,20 +607,20 @@ SELECT array_length(clusterWithin(ARRAY[geometry 'Point(0 0)', geometry 'Point(1
 				<pre class="programlisting syntax">
 intersection(geometry,geometry) → geometry
 </pre>
-				<p>Las cuatro operaciones booleanas de esta sección responden sobre los (multi)polígonos que llevan los tipos temporales cuyos valores son regiones, y cada una toma el nombre de la función de PostGIS para la que responde sin el prefijo <code class="varname">ST_</code>, de modo que una consulta alcanza este motor quitando el prefijo y PostGIS conservándolo. Son planas y bidimensionales: se rechazan una geografía, una dimensión Z y una geometría que no sea un (multi)polígono. Un resultado vacío se responde como <code class="varname">NULL</code>.</p>
+				<p>Las cuatro operaciones booleanas de esta sección responden sobre los (multi)polígonos que llevan los tipos temporales cuyos valores son regiones, y cada una toma el nombre de la función de PostGIS para la que responde sin el prefijo <code class="varname">ST_</code>, de modo que una consulta alcanza este motor quitando el prefijo y PostGIS conservándolo. Son planas y bidimensionales: se rechazan una geografía, una dimensión Z y una geometría que no sea un (multi)polígono. Un resultado sin ningún punto es una geometría vacía, como en PostGIS.</p>
 				<pre class="programlisting">
 SELECT ST_AsText(intersection(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((3 3,3 7,7 7,7 3,3 3))'));
--- POLYGON((5 3,3 3,3 5,5 5,5 3))
+-- POLYGON((5 3,5 5,3 5,3 3,5 3))
 SELECT ST_AsText(intersection(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'MultiPolygon(((2 2,2 4,3 4,3 2,2 2)),((4 2,4 4,6 4,6 2,4 2)))'));
--- MULTIPOLYGON(((3 2,2 2,2 4,3 4,3 2)),((5 2,4 2,4 4,5 4,5 2)))
-SELECT intersection(geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))',
-  geometry 'Polygon((10 10,10 11,11 11,11 10,10 10))') IS NULL;
--- true
+-- MULTIPOLYGON(((5 2,5 4,4 4,4 2,5 2)),((2 2,3 2,3 4,2 4,2 2)))
+SELECT ST_AsText(intersection(geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))',
+  geometry 'Polygon((10 10,10 11,11 11,11 10,10 10))'));
+-- POLYGON EMPTY
 </pre>
 			</li><li class="listitem"><a name="geo_geounion"></a>
-				<a class="indexterm" name="id5720"></a>
+				<a class="indexterm" name="id5719"></a>
 				<p>Devuelve la región que dos geometrías, o un arreglo de geometrías o de geografías, cubren en conjunto</p>
 				<pre class="programlisting syntax">
 geoUnion(geometry,geometry) → geometry
@@ -631,7 +631,7 @@ geoUnion(geography[]) → geography
 				<pre class="programlisting">
 SELECT ST_AsText(geoUnion(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((3 3,3 7,7 7,7 3,3 3))'));
--- POLYGON((5 1,1 1,1 5,3 5,3 7,7 7,7 3,5 3,5 1))
+-- POLYGON((5 3,7 3,7 7,3 7,3 5,1 5,1 1,5 1,5 3))
 SELECT ST_AsText(geoUnion(ARRAY[geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))',
   'Polygon((1 1,3 1,3 3,1 3,1 1))', 'Polygon((5 5,6 5,6 6,5 6,5 5))']));
 -- MULTIPOLYGON(((5 5,6 5,6 6,5 6,5 5)),((0 0,2 0,2 1,3 1,3 3,1 3,1 2,0 2,0 0)))
@@ -639,7 +639,7 @@ SELECT ST_AsText(geoUnion(ARRAY[geography 'Point(1 1)', 'Point(2 2)', 'Point(1 1
 -- MULTIPOINT((1 1),(2 2))
 </pre>
 			</li><li class="listitem"><a name="geo_unaryunion"></a>
-				<a class="indexterm" name="id5733"></a>
+				<a class="indexterm" name="id5732"></a>
 				<p>Devuelve la unión de las partes de una geometría</p>
 				<pre class="programlisting syntax">
 unaryUnion(geometry) → geometry
@@ -653,7 +653,7 @@ SELECT ST_AsText(unaryUnion(geometry 'MultiLinestring((0 0,2 0),(1 0,3 0))'));
 -- LINESTRING(0 0,2 0,3 0)
 </pre>
 			</li><li class="listitem"><a name="geo_difference"></a>
-				<a class="indexterm" name="id5742"></a>
+				<a class="indexterm" name="id5741"></a>
 				<p>Devuelve la región de la primera geometría que la segunda no cubre</p>
 				<pre class="programlisting syntax">
 difference(geometry,geometry) → geometry
@@ -662,25 +662,25 @@ difference(geometry,geometry) → geometry
 				<pre class="programlisting">
 SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((3 3,3 7,7 7,7 3,3 3))'));
--- POLYGON((5 1,1 1,1 5,3 5,3 3,5 3,5 1))
+-- POLYGON((1 1,5 1,5 3,3 3,3 5,1 5,1 1))
 SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((2 2,2 4,4 4,4 2,2 2))'));
--- POLYGON((5 1,1 1,1 5,5 5,5 1),(2 4,2 2,4 2,4 4,2 4))
+-- POLYGON((1 1,5 1,5 5,1 5,1 1),(4 2,2 2,2 4,4 4,4 2))
 </pre>
 			</li><li class="listitem"><a name="geo_symdifference"></a>
-				<a class="indexterm" name="id5750"></a>
+				<a class="indexterm" name="id5749"></a>
 				<p>Devuelve la región que cubre exactamente una de dos geometrías</p>
 				<pre class="programlisting syntax">
 symDifference(geometry,geometry) → geometry
 </pre>
-				<p>Es la unión de las dos geometrías menos la región que comparten, por lo que una geometría contra sí misma se responde como <code class="varname">NULL</code>.</p>
+				<p>Es la unión de las dos geometrías menos la región que comparten, por lo que la de una geometría consigo misma es una geometría vacía.</p>
 				<pre class="programlisting">
 SELECT ST_AsText(symDifference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((3 3,3 7,7 7,7 3,3 3))'));
--- MULTIPOLYGON(((7 3,5 3,5 5,3 5,3 7,7 7,7 3)),((5 1,1 1,1 5,3 5,3 3,5 3,5 1)))
-SELECT symDifference(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
-  geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))') IS NULL;
--- true
+-- MULTIPOLYGON(((5 3,7 3,7 7,3 7,3 5,5 5,5 3)),((1 1,5 1,5 3,3 3,3 5,1 5,1 1)))
+SELECT ST_AsText(symDifference(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
+  geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))'));
+-- POLYGON EMPTY
 </pre>
 			</li></ul></div>
 	</div>

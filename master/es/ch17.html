@@ -34,7 +34,7 @@ VALUES (1, 1, 'X', 'int32_t', 0.01, 0, true, 'Easting'),
 		<p>La mezcla de esquemas se rechaza en el momento de la construcción: no se puede construir una secuencia <code class="varname">tpcpoint</code> cuyos instantes lleven valores <code class="varname">pcid</code> diferentes, y lo mismo vale para un <code class="varname">pcpointset</code> y un <code class="varname">pcpatchset</code>. El esquema es lo que da significado a las dimensiones, por lo que un valor que mezclara esquemas llevaría coordenadas que nada puede interpretar.</p>
 		<p>Tres funciones auxiliares responden lo que declara un <code class="varname">pcid</code> sin disponer de un valor de ese esquema y sin depender de la disposición de las tablas. Resuelven el esquema como se lee un valor de él, a partir de las dos tablas anteriores y, en su defecto, de <code class="varname">pointcloud_formats</code>, de modo que un <code class="varname">pcid</code> que declara pgPointCloud se responde como uno que declaran las tablas. Cada una responde <code class="varname">NULL</code> para un <code class="varname">pcid</code> que ningún esquema declara, y <code class="varname">pointCloudSchemaSRID</code> responde 0 para un esquema que no declara ningún sistema de referencia.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pointcloud_pointCloudSchemaSRID"></a>
-				<a class="indexterm" name="id17259"></a>
+				<a class="indexterm" name="id17260"></a>
 				<p>Devuelve el sistema de referencia espacial en el que se expresa todo valor de un esquema</p>
 				<pre class="programlisting syntax">
 pointCloudSchemaSRID(integer) → integer
@@ -44,7 +44,7 @@ SELECT pointCloudSchemaSRID(1);
 -- 4326
 </pre>
 			</li><li class="listitem"><a name="pointcloud_pointCloudSchemaCompression"></a>
-				<a class="indexterm" name="id17266"></a>
+				<a class="indexterm" name="id17267"></a>
 				<p>Devuelve cómo se almacena un parche de un esquema</p>
 				<pre class="programlisting syntax">
 pointCloudSchemaCompression(integer) → text
@@ -54,7 +54,7 @@ SELECT pointCloudSchemaCompression(1);
 -- none
 </pre>
 			</li><li class="listitem"><a name="pointcloud_pointCloudSchemaNDims"></a>
-				<a class="indexterm" name="id17273"></a>
+				<a class="indexterm" name="id17274"></a>
 				<p>Devuelve cuántas dimensiones de un esquema contienen valores</p>
 				<pre class="programlisting syntax">
 pointCloudSchemaNDims(integer) → integer

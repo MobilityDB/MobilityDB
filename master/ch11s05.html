@@ -3,7 +3,7 @@
 
 		<p>A temporal network point value can be converted to and from a temporal geometry point. This can be done using an explicit <code class="varname">CAST</code> or using the <code class="varname">::</code> notation. A null value is returned if any of the composing geometry point values cannot be converted into a <code class="varname">npoint</code> value.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnpoint_tgeompoint"></a>
-				<a class="indexterm" name="id9790"></a>
+				<a class="indexterm" name="id9791"></a>
 				<p>Convert between a temporal network point and a temporal geometry point</p>
 				<pre class="programlisting syntax">
 {ttype,tgeompoint}::{tgeompoint,ttype}
@@ -11,15 +11,15 @@ tnpoint::tgeogpoint
 </pre>
 				<p>The conversions follow the rule of <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
 				<pre class="programlisting">
-SELECT asText((tnpoint '[NPoint(1, 0.2)@2001-01-01,
-  NPoint(1, 0.3)@2001-01-02)')::tgeompoint);
-/* [POINT(23.057077727326 28.7666335767956)@2001-01-01,
-   POINT(48.7117553116406 20.9256801894708)@2001-01-02) */
-SELECT tgeompoint '[POINT(23.057077727326 28.7666335767956)@2001-01-01,
-  POINT(48.7117553116406 20.9256801894708)@2001-01-02)'::tnpoint;
--- [NPoint(1,0.2)@2001-01-01, NPoint(1,0.3)@2001-01-02)
-SELECT tgeompoint '[POINT(23.057077727326 28.7666335767956)@2001-01-01,
-  POINT(48.7117553116406 20.9)@2001-01-02)'::tnpoint;
+SELECT asText((tnpoint '[NPoint(2, 0.2)@2001-01-01,
+  NPoint(2, 0.3)@2001-01-02)')::tgeompoint);
+/* [POINT(18.168104993403507 90.90862135789162)@2001-01-01,
+   POINT(20.439307942391263 87.59563134165654)@2001-01-02) */
+SELECT tgeompoint 'SRID=5676;[POINT(18.168104993403507 90.90862135789162)@2001-01-01,
+  POINT(20.439307942391263 87.59563134165654)@2001-01-02)'::tnpoint;
+-- [NPoint(2,0.2)@2001-01-01, NPoint(2,0.3)@2001-01-02)
+SELECT tgeompoint 'SRID=5676;[POINT(18.168104993403507 90.90862135789162)@2001-01-01,
+  POINT(20.439307942391263 87.6)@2001-01-02)'::tnpoint;
 -- NULL
 </pre>
 			</li></ul></div>

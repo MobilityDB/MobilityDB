@@ -2,8 +2,8 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tspatial_asText"></a>
-				<a class="indexterm" name="id5892"></a>
-				<a class="indexterm" name="id5895"></a>
+				<a class="indexterm" name="id5890"></a>
+				<a class="indexterm" name="id5893"></a>
 				<p>Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -26,13 +26,13 @@ SELECT asEWKT(tgeompoint 'SRID=4326;[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-
 -- SRID=4326;[POINT Z (0 0 0)@2001-01-01, POINT Z (1 1 1)@2001-01-02)
 SELECT asEWKT(ARRAY[tgeometry 'SRID=4326;[Point(0 0)@2001-01-01, 
   Linestring(1 1,2 1)@2001-01-02]', 'Polygon((1 1,2 2,3 1,1 1))@2001-01-01']);
--- {"SRID=4326;[POINT(0 0)@2001-01-01, LINESTRING(1 1,2 1)@2001-01-02]",
-    "POLYGON((1 1,2 2,3 1,1 1))@2001-01-01"}
+/* {"SRID=4326;[POINT(0 0)@2001-01-01, LINESTRING(1 1,2 1)@2001-01-02]",
+   "POLYGON((1 1,2 2,3 1,1 1))@2001-01-01"} */
 SELECT asEWKT(ARRAY[geometry 'SRID=5676;Point(0 0)', 'SRID=5676;Point(1 1)']);
 -- {"SRID=5676;POINT(0 0)","SRID=5676;POINT(1 1)"}
 </pre>
 			</li><li class="listitem"><a name="tspatial_asMFJSON"></a>
-				<a class="indexterm" name="id5917"></a>
+				<a class="indexterm" name="id5915"></a>
 				<p>Devuelve la representación JSON de características móviles (MF-JSON) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -60,9 +60,9 @@ SELECT asMFJSON(tgeompoint 'SRID=4326;Point(50.813810 4.384260)@2001-01-01', 3, 
    "interpolation":"None"} */
 </pre>
 			</li><li class="listitem"><a name="tspatial_asBinary"></a>
-				<a class="indexterm" name="id5961"></a>
-				<a class="indexterm" name="id5964"></a>
-				<a class="indexterm" name="id5967"></a>
+				<a class="indexterm" name="id5959"></a>
+				<a class="indexterm" name="id5962"></a>
+				<a class="indexterm" name="id5965"></a>
 				<p>Devuelve la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -81,8 +81,8 @@ SELECT asHexEWKB(tgeompoint 'SRID=3812;Point(1 2)@2001-01-01');
 -- 012E0041E40E00000101000000000000000000F03F00000000000000400040EBA9C21C0000
 </pre>
 			</li><li class="listitem"><a name="tspatialFromText"></a>
-				<a class="indexterm" name="id5989"></a>
-				<a class="indexterm" name="id5992"></a>
+				<a class="indexterm" name="id5987"></a>
+				<a class="indexterm" name="id5990"></a>
 				<p>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -107,7 +107,7 @@ SELECT asEWKT(tgeographyFromEWKT(text 'SRID=7844;
 -- SRID=7844;[POINT(1 2)@2001-01-01, LINESTRING(1 2,3 4)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tspatialFromMFJSON"></a>
-				<a class="indexterm" name="id6019"></a>
+				<a class="indexterm" name="id6017"></a>
 				<p>Entrada desde la representación JSON de características móviles (MF-JSON) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -131,10 +131,10 @@ SELECT asEWKT(tgeographyFromMFJSON(text '{"type":"MovingGeometry",
 -- SRID=7844;LINESTRING(1 1,1 2)@2019-01-01 17:00:00.15
 </pre>
 			</li><li class="listitem"><a name="tspatialFromBinary"></a>
-				<a class="indexterm" name="id6045"></a>
-				<a class="indexterm" name="id6048"></a>
-				<a class="indexterm" name="id6051"></a>
-				<a class="indexterm" name="id6054"></a>
+				<a class="indexterm" name="id6043"></a>
+				<a class="indexterm" name="id6046"></a>
+				<a class="indexterm" name="id6049"></a>
+				<a class="indexterm" name="id6052"></a>
 				<p>Entrada desde la representación binaria conocida (WKB), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>

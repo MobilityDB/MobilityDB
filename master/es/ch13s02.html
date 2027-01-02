@@ -35,8 +35,8 @@ SELECT pose 'Pose(Point Z(1 1 1), 1.0)';
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_inout"></a>13.2.1. Entrada y salida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_asText"></a>
-					<a class="indexterm" name="id10829"></a>
-					<a class="indexterm" name="id10832"></a>
+					<a class="indexterm" name="id10830"></a>
+					<a class="indexterm" name="id10833"></a>
 					<p>Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT)</p>
 					<pre class="programlisting syntax">
 asText({pose,posechain,pose[],posechain[]}) → {text,text[]}
@@ -53,10 +53,10 @@ SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1
 -- {"SRID=5676;Pose(POINT(0 0),1)","SRID=5676;Pose(POINT(1 1),2)"}
 </pre>
 				</li><li class="listitem"><a name="pose_asBinary"></a>
-					<a class="indexterm" name="id10839"></a>
-					<a class="indexterm" name="id10842"></a>
-					<a class="indexterm" name="id10845"></a>
-					<a class="indexterm" name="id10848"></a>
+					<a class="indexterm" name="id10840"></a>
+					<a class="indexterm" name="id10843"></a>
+					<a class="indexterm" name="id10846"></a>
+					<a class="indexterm" name="id10849"></a>
 					<p>Devuelve la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), la representación hexadecimal binaria conocida (HexWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
 					<pre class="programlisting syntax">
 asBinary(base,endian text='') → bytea
@@ -77,8 +77,8 @@ SELECT asHexEWKB(pose 'SRID=3812;Pose(Point(1 2),1)');
 -- 01360041E40E0000000000000000F03F0000000000000040000000000000F03F
 </pre>
 				</li><li class="listitem"><a name="poseFromText"></a>
-					<a class="indexterm" name="id10857"></a>
-					<a class="indexterm" name="id10860"></a>
+					<a class="indexterm" name="id10858"></a>
+					<a class="indexterm" name="id10861"></a>
 					<p>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT)</p>
 					<pre class="programlisting syntax">
 poseFromText(text) → pose
@@ -98,10 +98,10 @@ SELECT asEWKT(posechainFromEWKT('SRID=3812;PoseChain(Pose(Point(0 0),0))'));
 -- SRID=3812;PoseChain(Pose(POINT(0 0),0))
 </pre>
 				</li><li class="listitem"><a name="poseFromBinary"></a>
-					<a class="indexterm" name="id10872"></a>
-					<a class="indexterm" name="id10875"></a>
-					<a class="indexterm" name="id10878"></a>
-					<a class="indexterm" name="id10881"></a>
+					<a class="indexterm" name="id10873"></a>
+					<a class="indexterm" name="id10876"></a>
+					<a class="indexterm" name="id10879"></a>
+					<a class="indexterm" name="id10882"></a>
 					<p>Entrada desde la representación binaria conocida (WKB), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
 					<pre class="programlisting syntax">
 poseFromBinary(bytea) → pose
@@ -125,9 +125,9 @@ SELECT asEWKT(poseFromHexEWKB(
 SELECT posechainFromBinary(asBinary(posechain 'PoseChain(Pose(Point(1 2),0.5))')) =
   posechain 'PoseChain(Pose(Point(1 2),0.5))';
 -- t
-SELECT posechainFromHexEWKB(asHexEWKB( posechain 'SRID=3812;
-  PoseChain(Pose(Point(1 2),0.5))')) = posechain 'SRID=3812;PoseChain(Pose(Point(1 2),
-  0.5))';
+SELECT posechainFromHexEWKB(asHexEWKB( posechain
+  'SRID=3812;PoseChain(Pose(Point(1 2),0.5))')) =
+  posechain 'SRID=3812;PoseChain(Pose(Point(1 2),0.5))';
 -- t
 </pre>
 				</li></ul></div>
@@ -136,7 +136,7 @@ SELECT posechainFromHexEWKB(asHexEWKB( posechain 'SRID=3812;
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_constructors"></a>13.2.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="geodpose"></a>
-					<a class="indexterm" name="id10891"></a>
+					<a class="indexterm" name="id10892"></a>
 					<p>Constructor de poses geodésicos a partir de un punto geográfico</p>
 					<pre class="programlisting syntax">
 geodpose(geogpoint2D,float) → pose
@@ -151,7 +151,7 @@ SELECT asText(geodpose(geography 'Point(1 2 3)', 1, 0, 0, 0));
 -- GeodPose(POINT Z (1 2 3),1,0,0,0)
 </pre>
 				</li><li class="listitem"><a name="pose"></a>
-					<a class="indexterm" name="id10901"></a>
+					<a class="indexterm" name="id10902"></a>
 					<p>Constructor para poses</p>
 					<pre class="programlisting syntax">
 pose(geompoint2D,float) → pose
@@ -176,8 +176,8 @@ SELECT asText(pose(ST_PointZ(1,1,1), radians(90), 0, 0), 6);
 			
 			<p>Los valores del tipo <code class="varname">pose</code> se pueden convertir al tipo de punto <code class="varname">geometry</code> utilizando un <code class="varname">CAST</code> explícito o utilizando la notación <code class="varname">::</code> como se muestra a continuación.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_stbox"></a>
-					<a class="indexterm" name="id10919"></a>
-					<a class="indexterm" name="id10922"></a>
+					<a class="indexterm" name="id10920"></a>
+					<a class="indexterm" name="id10923"></a>
 					<p>Convierte una pose y, opcionalmente, una marca de tiempo o un período, en una caja espaciotemporal</p>
 					<pre class="programlisting syntax">
 base::stbox
@@ -194,7 +194,7 @@ SELECT stbox(pose 'Pose(Point(1 1),0.3)', tstzspan '[2001-01-01,2001-01-02]');
 -- STBOX XT(((1,1),(1,1)),[2001-01-01, 2001-01-02])
 </pre>
 				</li><li class="listitem"><a name="pose_geography"></a>
-					<a class="indexterm" name="id10930"></a>
+					<a class="indexterm" name="id10931"></a>
 					<p>Convierte una pose, planar o geodésica, en un punto geográfico</p>
 					<p>Las conversiones siguen la regla de <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
 					<pre class="programlisting syntax">
@@ -206,10 +206,10 @@ SELECT ST_AsEWKT(pose 'GeodPose(Point(1 2), 0.5)'::geography);
 SELECT ST_AsEWKT(pose 'Pose(Point(1 2), 0.5)'::geography);
 -- SRID=4326;POINT(1 2)
 SELECT pose 'SRID=3857;Pose(Point(1 2), 0.5)'::geography;
--- ERROR:  Only lon/lat coordinate systems are supported in geography.
+-- ERROR:  Only lon/lat coordinate systems are supported
 </pre>
 				</li><li class="listitem"><a name="pose_geometry"></a>
-					<a class="indexterm" name="id10940"></a>
+					<a class="indexterm" name="id10941"></a>
 					<p>Convierte una pose, planar o geodésica, en un punto geométrico</p>
 					<pre class="programlisting syntax">
 base::geompoint
@@ -226,7 +226,7 @@ SELECT ST_AsEWKT(pose(ST_PointZ(1, 1, 1, 5676), 1, 0, 0, 0)::geometry);
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_accessors"></a>13.2.4. Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_point"></a>
-					<a class="indexterm" name="id10950"></a>
+					<a class="indexterm" name="id10951"></a>
 					<p>Devuelve el punto, que para una cadena de poses es el punto de su marco más interior</p>
 					<pre class="programlisting syntax">
 point(base) → geometry
@@ -236,7 +236,7 @@ SELECT ST_AsText(point(pose 'Pose(Point(1 1), 0.3)'));
 -- POINT(1 1)
 </pre>
 				</li><li class="listitem"><a name="pose_quaternion"></a>
-					<a class="indexterm" name="id10957"></a>
+					<a class="indexterm" name="id10958"></a>
 					<p>Devuelve el cuaternión de orientación de una pose</p>
 					<pre class="programlisting syntax">
 quaternion(pose) → quaternion
@@ -254,7 +254,7 @@ SELECT quaternion(pose 'Pose(Point(1 1), 0)');
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_transformations"></a>13.2.5. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_round"></a>
-					<a class="indexterm" name="id10978"></a>
+					<a class="indexterm" name="id10979"></a>
 					<p>Redondea el punto y la orientación de la pose al número de posiciones decimales</p>
 					<p>La rotación de una pose 3D se normaliza a longitud unitaria después de redondear sus componentes, por lo que estos pueden tener más posiciones decimales que las pedidas.</p>
 					<pre class="programlisting syntax">
@@ -274,8 +274,8 @@ SELECT asText(round(ARRAY[pose(ST_Point(1.123456789,1.123456789), 0.123456789),
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_SRID"></a>
-					<a class="indexterm" name="id10989"></a>
-					<a class="indexterm" name="id10992"></a>
+					<a class="indexterm" name="id10990"></a>
+					<a class="indexterm" name="id10993"></a>
 					<p>Devuelve o establece el identificador de referencia espacial, que para una cadena de poses es el identificador de su marco exterior</p>
 					<pre class="programlisting syntax">
 SRID(base) → integer
@@ -289,8 +289,8 @@ SELECT asEWKT(setSRID(pose 'Pose(Point(0 0),1)', 4326));
 -- SRID=4326;Pose(POINT(0 0),1)
 </pre>
 				</li><li class="listitem"><a name="pose_transform"></a>
-					<a class="indexterm" name="id11002"></a>
-					<a class="indexterm" name="id11005"></a>
+					<a class="indexterm" name="id11003"></a>
+					<a class="indexterm" name="id11006"></a>
 					<p>Transforma a un identificador de referencia espacial</p>
 					<pre class="programlisting syntax">
 transform(base,integer) → base
@@ -334,7 +334,7 @@ SELECT asEWKT(transformPipeline(transformPipeline(pose, pipeline, 32631), pipeli
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_distance_op"></a>
-					<a class="indexterm" name="id11026"></a>
+					<a class="indexterm" name="id11027"></a>
 					<p>Devuelve la distancia</p>
 					<pre class="programlisting syntax">
 distance({geo,pose},pose) → float
@@ -363,7 +363,7 @@ SELECT round(distance(posechain 'PoseChain(Pose(Point(1 0),0), Pose(Point(1 0),0
 -- 3
 </pre>
 				</li><li class="listitem"><a name="pose_nearestApproachDistance"></a>
-					<a class="indexterm" name="id11037"></a>
+					<a class="indexterm" name="id11038"></a>
 					<p>Devuelve la distancia de aproximación más cercana</p>
 					<pre class="programlisting syntax">
 nearestApproachDistance({stbox,pose},{pose,stbox}) → float
@@ -387,12 +387,12 @@ SELECT round(pose 'Pose(Point(4 0),0)' |=| stbox 'STBOX X((1,-1),(3,1))', 6);
 			<p>Los operadores de comparación (=, &lt; y así sucesivamente) están disponibles para poses. Excepto la igualdad y la desigualdad, los otros operadores de comparación no son útiles en el mundo real pero permiten que los índices de árbol B se construyan en poses.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_comp"></a>
-					<a class="indexterm" name="id11050"></a>
-					<a class="indexterm" name="id11053"></a>
-					<a class="indexterm" name="id11056"></a>
-					<a class="indexterm" name="id11059"></a>
-					<a class="indexterm" name="id11062"></a>
-					<a class="indexterm" name="id11065"></a>
+					<a class="indexterm" name="id11051"></a>
+					<a class="indexterm" name="id11054"></a>
+					<a class="indexterm" name="id11057"></a>
+					<a class="indexterm" name="id11060"></a>
+					<a class="indexterm" name="id11063"></a>
+					<a class="indexterm" name="id11066"></a>
 					<p>Comparaciones tradicionales</p>
 					<pre class="programlisting syntax">
 base {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} base → boolean

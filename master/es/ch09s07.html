@@ -45,7 +45,7 @@ SELECT getBin(date '2026-02-28', '1 month', '2026-01-31');
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_bins"></a>
-					<a class="indexterm" name="id8121"></a>
+					<a class="indexterm" name="id8119"></a>
 					<p>Devuelve una matriz de intervalos que cubre el rango de valores o de tiempo con intervalos de la misma amplitud o duración</p>
 					<pre class="programlisting syntax">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
@@ -75,7 +75,7 @@ FROM unnest(bins(tstzspanset '{[2001-01-15, 2001-01-17],[2001-01-22, 2001-01-25]
 -- 4 | [2001-01-24, 2001-01-25]
 </pre>
 				</li><li class="listitem"><a name="setspan_getBin"></a>
-					<a class="indexterm" name="id8131"></a>
+					<a class="indexterm" name="id8129"></a>
 					<p>Devuelve el rango que contiene un número o una marca de tiempo</p>
 					<pre class="programlisting syntax">
 getBin(number,vsize number,vorigin number=0) → span
@@ -101,9 +101,9 @@ SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_valueTimeTiles"></a>
-					<a class="indexterm" name="id8143"></a>
-					<a class="indexterm" name="id8146"></a>
-					<a class="indexterm" name="id8149"></a>
+					<a class="indexterm" name="id8141"></a>
+					<a class="indexterm" name="id8144"></a>
+					<a class="indexterm" name="id8147"></a>
 					<p>Devuelve el conjunto de mosaicos que cubre un cuadro delimitador temporal con mosaicos del mismo tamaño y/o duración <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
 					<pre class="programlisting syntax">
@@ -133,7 +133,7 @@ SELECT (gr).index,
   2.0, '2 days') AS gr) t;
 -- 1 | TBOXFLOAT XT([14, 16),[2001-01-15, 2001-01-17))
 -- 2 | TBOXFLOAT XT([16, 18),[2001-01-15, 2001-01-17))
--- 3 | TBOX XT([18,20),[2001-01-15,2001-01-17))
+-- 3 | TBOXFLOAT XT([18, 20),[2001-01-15, 2001-01-17))
 -- ...
 SELECT valueTiles(tbox 'TBOXINT XT([15, 25],[2001-01-15, 2001-01-25])', 2, 15);
 -- (1,"TBOXINT X([15, 17))")
@@ -141,15 +141,15 @@ SELECT valueTiles(tbox 'TBOXINT XT([15, 25],[2001-01-15, 2001-01-25])', 2, 15);
 -- (3,"TBOXINT X([19, 21))")
 -- ...
 SELECT valueTimeTiles(tfloat '[15@2001-01-15,25@2001-01-25]'::tbox, 2.0, '2 days', 11.5);
--- (1,"TBOX XT([13.5,15.5),[2001-01-15,2001-01-17))")
--- (2,"TBOX XT([15.5,17.5),[2001-01-15,2001-01-17))")
--- (3,"TBOX XT([17.5,19.5),[2001-01-15,2001-01-17))")
+-- (1,"TBOXFLOAT XT([13.5, 15.5),[2001-01-15, 2001-01-17))")
+-- (2,"TBOXFLOAT XT([15.5, 17.5),[2001-01-15, 2001-01-17))")
+-- (3,"TBOXFLOAT XT([17.5, 19.5),[2001-01-15, 2001-01-17))")
 -- ...
 </pre>
 				</li><li class="listitem"><a name="stbox_spaceTimeTiles"></a>
-					<a class="indexterm" name="id8167"></a>
-					<a class="indexterm" name="id8170"></a>
-					<a class="indexterm" name="id8173"></a>
+					<a class="indexterm" name="id8165"></a>
+					<a class="indexterm" name="id8168"></a>
+					<a class="indexterm" name="id8171"></a>
 					<p>Devuelve el conjunto de mosaicos que cubre un cuadro delimitador espaciotemporal con mosaicos del mismo tamaño y/o duración <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
@@ -195,15 +195,15 @@ SELECT spaceTimeTiles(tgeompoint '[Point(3 3)@2001-01-15, Point(15 15)@2001-01-2
 SELECT spaceTimeTiles(tgeompoint '[Point(3 3 3)@2001-01-15,
   Point(15 15 15)@2001-01-25]'::stbox, 2.0, interval '2 days', 'Point(3 3 3)',
   '2001-01-15');
--- (1,"STBOX ZT(((3,3,3),(5,5,5)),[2001-01-15,2001-01-17))")
--- (2,"STBOX ZT(((5,3,3),(7,5,5))),[2001-01-15,2001-01-17)")
--- (3,"STBOX ZT(((7,3,3),(9,5,5))),[2001-01-15,2001-01-17)")
+-- (1,"STBOX ZT(((3,3,3),(5,5,5)),[2001-01-15, 2001-01-17))")
+-- (2,"STBOX ZT(((5,3,3),(7,5,5)),[2001-01-15, 2001-01-17))")
+-- (3,"STBOX ZT(((7,3,3),(9,5,5)),[2001-01-15, 2001-01-17))")
 -- ...
 </pre>
 				</li><li class="listitem"><a name="tbox_getValueTimeTile"></a>
-					<a class="indexterm" name="id8203"></a>
-					<a class="indexterm" name="id8206"></a>
-					<a class="indexterm" name="id8209"></a>
+					<a class="indexterm" name="id8201"></a>
+					<a class="indexterm" name="id8204"></a>
+					<a class="indexterm" name="id8207"></a>
 					<p>Devuelve el mosaico temporal que cubre un valor y/o una marca de tiempo</p>
 					<pre class="programlisting syntax">
 getValueTile(v float,vsize float,vorigin float=0.0) → tbox
@@ -224,9 +224,9 @@ SELECT getValueTimeTile(15, '2001-01-15', 2, interval '2 days', 1, '2001-01-02')
 -- TBOXFLOAT XT([15, 17),[2001-01-14, 2001-01-16))
 </pre>
 				</li><li class="listitem"><a name="stbox_getSpaceTimeTile"></a>
-					<a class="indexterm" name="id8218"></a>
-					<a class="indexterm" name="id8221"></a>
-					<a class="indexterm" name="id8224"></a>
+					<a class="indexterm" name="id8216"></a>
+					<a class="indexterm" name="id8219"></a>
+					<a class="indexterm" name="id8222"></a>
 					<p>Devuelve el mosaico espaciotemporal que cubre un punto y/o una marca de tiempo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 					<pre class="programlisting syntax">
@@ -257,8 +257,8 @@ SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2001-01-01', 2.0, interval '2 da
 			
 			<p>Estas operaciones fragmentan el cuadro delimitador de un valor temporal con respecto a un mosaico multidimensional. Ofrecen una alternativa a las operaciones de la <a class="xref" href="ch09s06.html" title="9.6. Operaciones de división">Sección 9.6</a> para dividir los cuadros delimitadores especificando el tamaño máximo de los cuadros en las distintas dimensiones.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueTimeBins"></a>
-					<a class="indexterm" name="id8251"></a>
-					<a class="indexterm" name="id8254"></a>
+					<a class="indexterm" name="id8249"></a>
+					<a class="indexterm" name="id8252"></a>
 					<p>Devuelve una matriz de rangos de valores o de tiempo obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores o de tiempo</p>
 					<pre class="programlisting syntax">
 valueBins(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → numspan[]
@@ -283,9 +283,9 @@ SELECT timeBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
 -- {"[2001-01-01, 2001-01-04)","[2001-01-04, 2001-01-07)"}
 </pre>
 				</li><li class="listitem"><a name="tnumber_valueTimeBoxes"></a>
-					<a class="indexterm" name="id8265"></a>
-					<a class="indexterm" name="id8268"></a>
-					<a class="indexterm" name="id8271"></a>
+					<a class="indexterm" name="id8263"></a>
+					<a class="indexterm" name="id8266"></a>
+					<a class="indexterm" name="id8269"></a>
 					<p>Devuelve una matriz de cuadros temporales obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores y/o tiempo</p>
 					<pre class="programlisting syntax">
 valueBoxes(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → tbox[]
@@ -314,9 +314,9 @@ SELECT valueTimeBoxes(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-
    2001-01-05])","TBOXFLOAT XT([4, 4],[2001-01-04, 2001-01-04])"} */
 </pre>
 				</li><li class="listitem"><a name="tspatial_spaceTimeBoxes"></a>
-					<a class="indexterm" name="id8281"></a>
-					<a class="indexterm" name="id8284"></a>
-					<a class="indexterm" name="id8287"></a>
+					<a class="indexterm" name="id8279"></a>
+					<a class="indexterm" name="id8282"></a>
+					<a class="indexterm" name="id8285"></a>
 					<p>Devuelve una matriz de cuadros espaciotemporales obtenidos a partir de los instantes o segmentos de un punto temporal con respecto a un mosaico espacial y/o temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 					<pre class="programlisting syntax">
@@ -366,9 +366,9 @@ SELECT spaceBoxes(tpose '[Pose(Point(1 1),0.1)@2001-01-01,
 			
 			<p>Estas funciones fragmentan un valor temporal con respecto a una secuencia de intervalos (ver la <a class="xref" href="ch09s07.html#bin_functions" title="9.7.2. Operaciones de intervalos">Sección 9.7.2</a>) o un mosaico multidimensional (ver la <a class="xref" href="ch09s07.html#tile_functions" title="9.7.3. Operaciones de mosaicos">Sección 9.7.3</a>).</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueSplit"></a>
-					<a class="indexterm" name="id8316"></a>
-					<a class="indexterm" name="id8319"></a>
-					<a class="indexterm" name="id8322"></a>
+					<a class="indexterm" name="id8314"></a>
+					<a class="indexterm" name="id8317"></a>
+					<a class="indexterm" name="id8320"></a>
 					<p>Fragmenta un número temporal con respecto a intervalos de valores y/o de tiempo <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
 					<pre class="programlisting syntax">
@@ -417,8 +417,8 @@ SELECT (ts).time,
 SELECT (ts).time::time AS hour,
   merge((ts).temp) AS temp FROM (SELECT timeSplit(tfloat '[1@2001-01-01, 10@2001-01-03]',
   '1 hour') AS ts) t GROUP BY hour ORDER BY hour;
-/* 00:00:00 | {[1@2001-01-01, 1.1875@2001-01-01 01:00:00),
-   [5.5@2001-01-02, 5.6875@2001-01-02 01:00:00)} */
+/* 00:00:00 | {[1@2001-01-01, 1.1875@2001-01-01 01:00:00), [5.5@2001-01-02,
+   5.6875@2001-01-02 01:00:00), [10@2001-01-03]} */
 /* 01:00:00 | {[1.1875@2001-01-01 01:00:00, 1.375@2001-01-01 02:00:00),
    [5.6875@2001-01-02 01:00:00, 5.875@2001-01-02 02:00:00)} */
 /* 02:00:00 | {[1.375@2001-01-01 02:00:00, 1.5625@2001-01-01 03:00:00),
@@ -430,12 +430,8 @@ SELECT EXTRACT(DOW FROM (ts).time) AS dow_no, TO_CHAR((ts).time, 'Dy') AS dow,
   asText(round(merge((ts).temp),
   2)) AS temp FROM (SELECT timeSplit(tgeompoint '[Point(1 1)@2001-01-01,
   Point(10 10)@2001-01-14)', '1 hour') AS ts) t GROUP BY dow, dow_no ORDER BY dow_no;
-/* 0 | Sun | {[POINT(1 1)@2001-01-01, POINT(1.69 1.69)@2001-01-02),
-   [POINT(5.85 5.85)@2001-01-08, POINT(6.54 6.54)@2001-01-09)} */
-/* 1 | Mon | {[POINT(1.69 1.69)@2001-01-02, POINT(2.38 2.38)@2001-01-03),
-   [POINT(6.54 6.54)@2001-01-09, POINT(7.23 7.23)@2001-01-10)} */
-/* 2 | Tue | {[POINT(2.38 2.38)@2001-01-03, POINT(3.08 3.08)@2001-01-04),
-   [POINT(7.23 7.23)@2001-01-10, POINT(7.92 7.92)@2001-01-11)} */
+/* 0 | Sun | {[POINT(5.15 5.15)@2001-01-07, POINT(5.18 5.18)@2001-01-07 01:00:00,
+   POINT(5.82 5.82)@2001-01-07 23:00:00, POINT(5.85 5.85)@2001-01-08)} */
 -- ...
 </pre>
 
@@ -454,9 +450,9 @@ SELECT (sp).number, (sp).time,
 -- 6 | 2001-02-06 | {[6@2001-02-06, 10@2001-02-10)}
 </pre>
 				</li><li class="listitem"><a name="tspatial_spaceSplit"></a>
-					<a class="indexterm" name="id8343"></a>
-					<a class="indexterm" name="id8346"></a>
-					<a class="indexterm" name="id8349"></a>
+					<a class="indexterm" name="id8341"></a>
+					<a class="indexterm" name="id8344"></a>
+					<a class="indexterm" name="id8347"></a>
 					<p>Fragmenta un punto temporal con respecto a una malla espacial o espacio-temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 
  <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
@@ -520,16 +516,19 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1)@2001-02-01, Point(10 10)@2001-02-10]',
   2.0, interval '2 days') AS sp) t;
 -- POINT(0 0) | 2001-01-31 | {[POINT(1 1)@2001-02-01, POINT(2 2)@2001-02-02)}
--- POINT(2 2) | 2001-01-31 | {[POINT(2 2)@2001-02-02]}
 -- POINT(2 2) | 2001-02-02 | {[POINT(2 2)@2001-02-02, POINT(4 4)@2001-02-04)}
+-- POINT(4 4) | 2001-02-04 | {[POINT(4 4)@2001-02-04, POINT(6 6)@2001-02-06)}
 -- ...
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1 1)@2001-02-01,
   Point(10 10 10)@2001-02-10]', 2.0, interval '2 days', 'Point(1 1 1)',
   '2001-03-01') AS sp) t;
--- POINT Z(1 1 1) | 2001-02-01 | {[POINT Z(1 1 1)@2001-02-01, POINT Z(3 3 3)@2001-02-03)}
--- POINT Z(3 3 3) | 2001-02-01 | {[POINT Z(3 3 3)@2001-02-03]}
--- POINT Z(3 3 3) | 2001-02-03 | {[POINT Z(3 3 3)@2001-02-03, POINT Z (5 5 5)@2001-02-05)}
+/* POINT Z (1 1 1) | 2001-02-01 | {[POINT Z (1 1 1)@2001-02-01,
+   POINT Z (3 3 3)@2001-02-03)} */
+/* POINT Z (3 3 3) | 2001-02-03 | {[POINT Z (3 3 3)@2001-02-03,
+   POINT Z (5 5 5)@2001-02-05)} */
+/* POINT Z (5 5 5) | 2001-02-05 | {[POINT Z (5 5 5)@2001-02-05,
+   POINT Z (7 7 7)@2001-02-07)} */
 -- ...
 </pre>
 				</li></ul></div>

@@ -15,7 +15,7 @@
 
 		<p>In the examples that follow, we suppose the tables <code class="varname">Department</code> and <code class="varname">Trip</code> contain the two tuples introduced in <a class="xref" href="ch04s02.html" title="4.2. Examples of Temporal Types">Section 4.2</a>.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_tCount"></a>
-				<a class="indexterm" name="id9029"></a>
+				<a class="indexterm" name="id9027"></a>
 				<p>Temporal count</p>
 				<pre class="programlisting syntax">
 tCount(ttype) → {tintSeq,tintSeqSet}
@@ -25,20 +25,20 @@ SELECT tCount(NoEmps) FROM Department;
 -- {[1@2001-01-01, 2@2001-02-01, 1@2001-08-01, 1@2001-10-01)}
 </pre>
 			</li><li class="listitem"><a name="ttype_extent"></a>
-				<a class="indexterm" name="id9036"></a>
+				<a class="indexterm" name="id9034"></a>
 				<p>Bounding box extent</p>
 				<pre class="programlisting syntax">
 extent(ttype) → {tstzspan,tbox,stbox}
 </pre>
 				<pre class="programlisting">
 SELECT extent(noEmps) FROM Department;
--- TBOX XT((4,12),[2001-01-01,2001-10-01])
+-- TBOXINT XT([4, 13),[2001-01-01, 2001-10-01))
 SELECT extent(Trip) FROM Trips;
 -- STBOX XT(((0,0),(3,3)),[2001-01-01 08:00:00, 2001-01-01 08:20:00))
 </pre>
 			</li><li class="listitem"><a name="tbool_tAnd"></a>
-				<a class="indexterm" name="id9043"></a>
-				<a class="indexterm" name="id9046"></a>
+				<a class="indexterm" name="id9041"></a>
+				<a class="indexterm" name="id9044"></a>
 				<p>Temporal and, temporal or</p>
 				<pre class="programlisting syntax">
 tOr(tbool) → tbool
@@ -46,15 +46,15 @@ tAnd(tbool) → tbool
 </pre>
 				<pre class="programlisting">
 SELECT tAnd(NoEmps #&gt; 6) FROM Department;
--- {[t@2001-01-01, f@2001-04-01, f@2001-10-01)}
+-- {[t@2001-01-01, f@2001-02-01, f@2001-10-01)}
 SELECT tOr(NoEmps #&gt; 6) FROM Department;
 -- {[t@2001-01-01, f@2001-08-01, f@2001-10-01)}
 </pre>
 			</li><li class="listitem"><a name="ttype_tMin"></a>
-				<a class="indexterm" name="id9053"></a>
-				<a class="indexterm" name="id9056"></a>
-				<a class="indexterm" name="id9059"></a>
-				<a class="indexterm" name="id9062"></a>
+				<a class="indexterm" name="id9051"></a>
+				<a class="indexterm" name="id9054"></a>
+				<a class="indexterm" name="id9057"></a>
+				<a class="indexterm" name="id9060"></a>
 				<p>Temporal minimum, maximum, sum, and average</p>
 				<pre class="programlisting syntax">
 tMin(ttype) → ttype
@@ -71,12 +71,11 @@ SELECT tSum(NoEmps) FROM Department;
 /* {[10@2001-01-01, 14@2001-02-01, 16@2001-04-01, 18@2001-06-01, 6@2001-08-01,
    6@2001-10-01)} */
 SELECT tAvg(NoEmps) FROM Department;
-/* {[10@2001-01-01, 10@2001-02-01), [7@2001-02-01, 7@2001-04-01),
-   [8@2001-04-01, 8@2001-06-01), [9@2001-06-01, 9@2001-08-01),
-   [6@2001-08-01, 6@2001-10-01) */
+/* Interp=Step;{[10@2001-01-01, 7@2001-02-01, 8@2001-04-01, 9@2001-06-01, 6@2001-08-01,
+   6@2001-10-01)} */
 </pre>
 			</li><li class="listitem"><a name="ttype_wCount"></a>
-				<a class="indexterm" name="id9069"></a>
+				<a class="indexterm" name="id9067"></a>
 				<p>Window count</p>
 				<pre class="programlisting syntax">
 wCount(tnumber,interval) → {tintSeq,tintSeqSet}
@@ -87,10 +86,10 @@ SELECT wCount(NoEmps, interval '2 days') FROM Department;
    1@2001-08-03, 1@2001-10-03)} */
 </pre>
 			</li><li class="listitem"><a name="tnumber_wMin"></a>
-				<a class="indexterm" name="id9076"></a>
-				<a class="indexterm" name="id9079"></a>
-				<a class="indexterm" name="id9082"></a>
-				<a class="indexterm" name="id9085"></a>
+				<a class="indexterm" name="id9074"></a>
+				<a class="indexterm" name="id9077"></a>
+				<a class="indexterm" name="id9080"></a>
+				<a class="indexterm" name="id9083"></a>
 				<p>Window minimum, maximum, sum, and average</p>
 				<pre class="programlisting syntax">
 wMin(tnumber,interval) → {tnumberSeq,tnumberSeqSet}
@@ -100,7 +99,7 @@ wAvg(tint,interval) → {tfloatSeq,tfloatSeqSet}
 </pre>
 				<pre class="programlisting">
 SELECT wMin(NoEmps, interval '2 days') FROM Department;
--- {[10@2001-01-01, 4@2001-04-01, 6@2001-06-03, 6@2001-10-03)}
+-- {[10@2001-01-01, 4@2001-02-01, 6@2001-06-03, 6@2001-10-03)}
 SELECT wMax(NoEmps, interval '2 days') FROM Department;
 -- {[10@2001-01-01, 12@2001-04-01, 6@2001-08-03, 6@2001-10-03)}
 SELECT wSum(NoEmps, interval '2 days') FROM Department;
@@ -111,13 +110,13 @@ SELECT round(wAvg(NoEmps, interval '2 days'), 3) FROM Department;
    7.333@2001-06-01, 9@2001-06-03, 6@2001-08-03, 6@2001-10-03)} */
 </pre>
 			</li><li class="listitem"><a name="tpoint_tCentroid"></a>
-				<a class="indexterm" name="id9092"></a>
+				<a class="indexterm" name="id9090"></a>
 				<p>Temporal centroid</p>
 				<pre class="programlisting syntax">
 tCentroid(tgeompoint) → tgeompoint
 </pre>
 				<pre class="programlisting">
-SELECT tCentroid(Trip) FROM Trips;
+SELECT asText(tCentroid(Trip)) FROM Trips;
 /* {[POINT(0 0)@2001-01-01 08:00:00, POINT(1 0)@2001-01-01 08:05:00),
    [POINT(0.5 0)@2001-01-01 08:05:00, POINT(1.5 0.5)@2001-01-01 08:10:00,
    POINT(2 1.5)@2001-01-01 08:15:00),
