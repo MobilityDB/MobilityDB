@@ -4744,6 +4744,9 @@ arr_node_right_x(const Arr *a, uint32_t v, const Edge *e, bool *same)
   return c;
 }
 
+static int arr_node_circle_side(const ArrNode *nd, const Edge *circle,
+  bool alongx, int sr);
+
 /* Where node v of the circle of centred arc j stands against the point of
  * that circle furthest along x, (cx + r, cy), walked in the sense of the arc
  * from its start, the point furthest along -x: -1 before it, 1 after it, 0
@@ -4790,6 +4793,14 @@ arr_node_right_order(const Arr *a, uint32_t j, uint32_t v, bool start,
       return 0;
     if (nd->bx.hi < cx.lo)
       return (pos.hi < 2.0) ? -1 : ((pos.lo > 2.0) ? 1 : 2);
+    /* On a circle as small as the rounding of its centre, as the offset of an
+     * arc whose radius is next to the distance, the intervals hold both sides
+     * of the centre, and the side is decided exactly */
+    int sx = arr_node_circle_side(nd, e, true, 0);
+    if (sx == 1)
+      return 0;
+    if (sx == -1)
+      return start ? -1 : 1;
     return 2;
   }
   return a->ccw[j] ? (s < 0 ? -1 : 1) : (s > 0 ? -1 : 1);
