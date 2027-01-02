@@ -8,7 +8,7 @@
 
 # The MEOS functions every binding binds
 
-[Back to the index](00-INDEX.md) · [Implementation plan](IMPLEMENTATION-PLAN.md) · [The SQL functions MEOS answers](../portable_naming/WRAPPERS-PLAN.md)
+[Back to the index](00-INDEX.md) · [Implementation plan](IMPLEMENTATION-PLAN.md) · [The SQL functions MEOS answers](https://github.com/MobilityDB/MobilityDB/blob/37d2f782a67f9d918e8e97d66eec898ab3b02266/doc/contributing/portable_naming/WRAPPERS-PLAN.md)
 
 The MEOS-API catalog `meos-idl.json` is the one place a MEOS header is parsed, and every binding is
 a projection of it down to its lowest layer. This document states the one rule by which every

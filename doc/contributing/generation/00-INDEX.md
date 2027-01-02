@@ -17,8 +17,9 @@ as such: the lifecycle of the library, the runtime that calls a generated functi
 executors and the index modules of an engine. These notes measure each binding against that end state, state the
 rule by which a binding chooses what it binds, and hold the pull requests that close the rest.
 
-The names a binding registers are the subject of the portable naming notes of MobilityDB #2861
-(`doc/contributing/portable_naming/`); the input and output of every type in every engine is the
+The names a binding registers are specified in `doc/specs/meos-naming.md` and presented in the
+chapter "Portable Queries and Bindings" of the manual; the plan that decides them, MobilityDB #2861,
+is closed, and a new decision on a name, an engine or a binding is a row of these notes; the input and output of every type in every engine is the
 plan of MobilityDB #3788 (`doc/contributing/io/`).
 
 ## The notes
