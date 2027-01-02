@@ -23,5 +23,6 @@ var searchData=
   ['buffersideask_20',['BufferSideAsk',['../structBufferSideAsk.html',1,'']]],
   ['buffersplitpoint_21',['BufferSplitPoint',['../structBufferSplitPoint.html',1,'']]],
   ['buffersweepedge_22',['BufferSweepEdge',['../structBufferSweepEdge.html',1,'']]],
-  ['bufferwalkelem_23',['BufferWalkElem',['../structBufferWalkElem.html',1,'']]]
+  ['bufferwalkelem_23',['BufferWalkElem',['../structBufferWalkElem.html',1,'']]],
+  ['bufferwalkend_24',['BufferWalkEnd',['../structBufferWalkEnd.html',1,'']]]
 ];
