@@ -111,6 +111,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a275d5a2fa26ab5712ed1b725694ad07e.html#a275d5a2fa26ab5712ed1b725694ad07e">arr_class_root</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_aa9cee5aa21c3004916a337525bc0abef.html#aa9cee5aa21c3004916a337525bc0abef">arr_component_extreme</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ab1e8455a013735075286ba395e62ef78.html#ab1e8455a013735075286ba395e62ef78">arr_component_ray_point</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a0b1df3d6648c34d4ab96a4ea13658c40.html#a0b1df3d6648c34d4ab96a4ea13658c40">arr_component_winds</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_acea5822307bf98be47d3a99dec6b1343.html#acea5822307bf98be47d3a99dec6b1343">arr_cross_ival</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a2f5b1c126dfe26ad4bce93c1313934e5.html#a2f5b1c126dfe26ad4bce93c1313934e5">arr_cross_ivals</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a556ff899a81f64e93c545aa8ade34098.html#a556ff899a81f64e93c545aa8ade34098">arr_cross_new</a></td></tr>
@@ -291,6 +292,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_adf9623b82c2e1443cb864c8404d00875.html#adf9623b82c2e1443cb864c8404d00875">arr_tangent_same</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_abf4219e575faf1cee40915c455005146.html#abf4219e575faf1cee40915c455005146">arr_tangent_same_key</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a3f425e1c63af54651f195a901b260bd9.html#a3f425e1c63af54651f195a901b260bd9">arr_tangent_signs</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a27a11ace736a6941f0badf105bb6923d.html#a27a11ace736a6941f0badf105bb6923d">arr_tie_encloses</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_afaf558c004bf8bdfd0980a5a2a41a43a.html#afaf558c004bf8bdfd0980a5a2a41a43a">arr_tower_node</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a486c128633f3b61edada5baa27a1f858.html#a486c128633f3b61edada5baa27a1f858">arr_tower_node_at</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a095a31726d3180b5102140432b84bb31.html#a095a31726d3180b5102140432b84bb31">arr_tower_position</a></td></tr>
@@ -401,7 +403,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Label every piece with the winding numbers on each side, component by component, each from its rightmost point. </p>
-<p >A component enclosing another lies further right than it: the ray from the inner one's rightmost point along the positive x axis crosses the outer one, whose rightmost point lies beyond that crossing. The components are therefore labelled from the one whose rightmost point lies furthest right, which lies within none of the others, so that the winding number outside each is read off components already labelled, every one enclosing it among them (<a class="el" href="geo__arrange_8c_ae4ad62b77e5a05d8a0afaa3c52a2252d.html#ae4ad62b77e5a05d8a0afaa3c52a2252d" title="Return the winding number of the region around a point, counted by the labelled pieces a ray from it ...">arr_winding_at</a>). Two components whose rightmost points the intervals do not order, and whose boxes do not show that neither lies within the other, leave the labels unanswered </p>
+<p >A component enclosing another lies further right than it: the ray from the inner one's rightmost point along the positive x axis crosses the outer one, whose rightmost point lies beyond that crossing. The components are therefore labelled from the one whose rightmost point lies furthest right, which lies within none of the others, and of two at one x the one enclosing the other first (<a class="el" href="geo__arrange_8c_a27a11ace736a6941f0badf105bb6923d.html#a27a11ace736a6941f0badf105bb6923d">arr_tie_encloses</a>), so that the winding number outside each is read off components already labelled, every one enclosing it among them (<a class="el" href="geo__arrange_8c_ae4ad62b77e5a05d8a0afaa3c52a2252d.html#ae4ad62b77e5a05d8a0afaa3c52a2252d" title="Return the winding number of the region around a point, counted by the labelled pieces a ray from it ...">arr_winding_at</a>). Two components whose rightmost points the intervals do not order are labelled the enclosing one first too, and leave the labels unanswered where neither is told to enclose the other or not </p>
 
 </div>
 </div>
