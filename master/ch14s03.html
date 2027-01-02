@@ -4,7 +4,7 @@
 		<p>The <code class="varname">trgeometry</code> can be projected to its component types or to a pure-point trajectory.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_to_tpose"></a>
-				<a class="indexterm" name="id12969"></a>
+				<a class="indexterm" name="id12970"></a>
 				<p>Return the underlying temporal pose</p>
 				<pre class="programlisting syntax">
 tpose(trgeometry) → tpose
@@ -15,7 +15,7 @@ SELECT asText(tpose(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- [Pose(POINT(0 0),0)@2001-01-01, Pose(POINT(10 0),0.5)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_to_tgeompoint"></a>
-				<a class="indexterm" name="id12976"></a>
+				<a class="indexterm" name="id12977"></a>
 				<p>Return the trajectory of the position of the pose as a temporal point</p>
 				<pre class="programlisting syntax">
 tgeompoint(trgeometry) → tgeompoint
@@ -28,8 +28,8 @@ SELECT asText(tgeompoint(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- [POINT(0 0)@2001-01-01, POINT(10 0)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_to_tgeometry"></a>
-				<a class="indexterm" name="id12986"></a>
-				<a class="indexterm" name="id12989"></a>
+				<a class="indexterm" name="id12987"></a>
+				<a class="indexterm" name="id12990"></a>
 				<p>Return the body where it is at each instant, as a temporal geometry or geography</p>
 				<pre class="programlisting syntax">
 tgeometry(trgeometry) → tgeometry

@@ -2,7 +2,7 @@
 		
 		<p>The operations below have no H3 or QUADBIN analogue. They are stated on a static <code class="varname">s2cell</code>, since a cell identifier answers them without reference to time; the shared operations the sections above state apply to a <code class="varname">ts2cell</code> through the <code class="varname">tcell</code> notation.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_s2_get_face"></a>
-				<a class="indexterm" name="id16946"></a>
+				<a class="indexterm" name="id16947"></a>
 				<p>Return the cube face in 0 to 5 an S2 cell sits on</p>
 				<pre class="programlisting syntax">
 s2GetFace(s2cell) → integer
@@ -15,9 +15,9 @@ SELECT s2GetFace(geoToS2Cell(geography 'SRID=4326;Point(-122.4 37.8)', 10));
 -- 4
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_token"></a>
-				<a class="indexterm" name="id16954"></a>
-				<a class="indexterm" name="id16957"></a>
-				<a class="indexterm" name="id16960"></a>
+				<a class="indexterm" name="id16955"></a>
+				<a class="indexterm" name="id16958"></a>
+				<a class="indexterm" name="id16961"></a>
 				<p>Convert between an S2 cell and its token, the form the S2 libraries publish</p>
 				<pre class="programlisting syntax">
 s2CellToToken(s2cell) → text
@@ -34,8 +34,8 @@ SELECT asText(ts2CellToToken(ts2cell '47c3c3@2001-01-01'));
 -- "47c3c3"@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_grid_distance"></a>
-				<a class="indexterm" name="id16968"></a>
-				<a class="indexterm" name="id16971"></a>
+				<a class="indexterm" name="id16969"></a>
+				<a class="indexterm" name="id16972"></a>
 				<p>Return the temporal grid distance between two temporal S2 cells</p>
 				<pre class="programlisting syntax">
 tGridDistance(ts2cell,ts2cell) → tbigint
@@ -54,7 +54,7 @@ SELECT ts2cell(geoToS2Cell(geography 'Point(0 0)', 30),
 -- 2147483649@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_common_ancestor"></a>
-				<a class="indexterm" name="id16981"></a>
+				<a class="indexterm" name="id16982"></a>
 				<p>Return the level of the deepest cell containing two S2 cells</p>
 				<pre class="programlisting syntax">
 s2CommonAncestorLevel(s2cell,s2cell) → integer
@@ -67,7 +67,7 @@ SELECT s2CommonAncestorLevel(s2cell '47c3c3', s2cell '808581');
 -- -1
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_contains"></a>
-				<a class="indexterm" name="id16989"></a>
+				<a class="indexterm" name="id16990"></a>
 				<p>Return true if the first S2 cell contains the second one</p>
 				<pre class="programlisting syntax">
 s2CellContains(s2cell,s2cell) → boolean
@@ -77,8 +77,8 @@ SELECT s2CellContains(s2cell '47c4', s2cell '47c3c3');
 -- t
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_range"></a>
-				<a class="indexterm" name="id16996"></a>
-				<a class="indexterm" name="id16999"></a>
+				<a class="indexterm" name="id16997"></a>
+				<a class="indexterm" name="id17000"></a>
 				<p>Return the first and the last leaf cell an S2 cell contains</p>
 				<pre class="programlisting syntax">
 s2RangeMin(s2cell) → s2cell
@@ -92,7 +92,7 @@ SELECT s2RangeMax(s2cell '47c3c3');
 -- 47c3c3ffffffffff
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_to_child"></a>
-				<a class="indexterm" name="id17010"></a>
+				<a class="indexterm" name="id17011"></a>
 				<p>Return the descendant of an S2 cell at the given position along the Hilbert curve</p>
 				<pre class="programlisting syntax">
 s2CellToChild(s2cell,level integer,position integer) → s2cell
@@ -103,7 +103,7 @@ SELECT s2CellToChild(s2cell '47c3c3', 11, 0);
 -- 47c3c24
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_edge_length"></a>
-				<a class="indexterm" name="id17019"></a>
+				<a class="indexterm" name="id17020"></a>
 				<p>Return the length in metres of an edge of an S2 cell</p>
 				<pre class="programlisting syntax">
 s2EdgeLength(s2cell,edge integer) → float
@@ -114,7 +114,7 @@ SELECT round(s2EdgeLength(s2cell '47c3c3', 0)::numeric, 3);
 -- 9270.048
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_neighbors"></a>
-				<a class="indexterm" name="id17027"></a>
+				<a class="indexterm" name="id17028"></a>
 				<p>Return the four cells sharing an edge with an S2 cell</p>
 				<pre class="programlisting syntax">
 s2EdgeNeighbors(s2cell) → s2cellset

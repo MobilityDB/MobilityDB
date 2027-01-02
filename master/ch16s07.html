@@ -1,8 +1,8 @@
 <html><head><meta charset="UTF-8"><title>16.7. Modifications</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s06.html" title="16.6. Transformations"><link rel="next" href="ch16s08.html" title="16.8. Restrictions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.7. Modifications</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s06.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s08.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_modifications"></a>16.7. Modifications</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_insert_update"></a>
-				<a class="indexterm" name="id15796"></a>
-				<a class="indexterm" name="id15799"></a>
+				<a class="indexterm" name="id15797"></a>
+				<a class="indexterm" name="id15800"></a>
 				<p>Insert a temporal cell into another one, or update one with another</p>
 				<pre class="programlisting syntax">
 insert(tcell,tcell,connect boolean=true) → tcell
@@ -24,7 +24,7 @@ SELECT insert(ts2cell '[47c3c@2001-01-01,
 -- [47c3c@2001-01-01, 47c4@2001-01-03, 47c4@2001-01-04]
 </pre>
 			</li><li class="listitem"><a name="tcell_delete"></a>
-				<a class="indexterm" name="id15806"></a>
+				<a class="indexterm" name="id15807"></a>
 				<p>Delete a time value from a temporal cell</p>
 				<pre class="programlisting syntax">
 deleteTime(tcell,times,connect boolean=true) → tcell
@@ -41,7 +41,7 @@ SELECT deleteTime(ts2cell '[47c3c@2001-01-01,
 -- [47c3c@2001-01-01, 47c3c@2001-01-04]
 </pre>
 			</li><li class="listitem"><a name="raster_setValues"></a>
-				<a class="indexterm" name="id15813"></a>
+				<a class="indexterm" name="id15814"></a>
 				<p>Set the values of a block of pixels of a raster band</p>
 				<pre class="programlisting syntax">
 setValues(rast raster,nband integer,x integer,y integer,newvalueset float[],
