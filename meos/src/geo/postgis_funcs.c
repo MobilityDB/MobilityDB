@@ -9885,28 +9885,30 @@ gs_vertex_box(const GSERIALIZED *gs, GBOX *box)
 }
 
 /**
- * @ingroup meos_geo_base_comp
- * @brief Return true if the geometries/geographies are equal, false otherwise
- * @param[in] gs1,gs2 Geometries/geographies
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if two geometries are the same set of points
+ * @param[in] gs1,gs2 Geometries
  * @details The answer is read from the native DE-9IM intersection matrix, so a
  * circular arc is met on its own circle rather than on the chords a
- * linearization would put in its place
+ * linearization would put in its place. The points are read in 2D, an M
+ * coordinate being a measure of a point and no part of its place. The matrix
+ * has no 3D form and is not defined on the ellipsoid, so a geometry with Z and
+ * a geography are refused, as #geom_covers refuses them
  * @note PostGIS function: @p ST_Equals(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_equals()
- * @errval -1
+ * @csqlfn #Geo_equals()
+ * @errval false
  */
-int
+bool
 geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs1, -1); VALIDATE_NOT_NULL(gs2, -1);
-  if (! ensure_same_srid(gserialized_get_srid(gs1),
-        gserialized_get_srid(gs2)))
-    return -1;
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_not_geodetic_geo(gs1) ||
+      ! ensure_has_not_Z_geo(gs1) || ! ensure_has_not_Z_geo(gs2))
+    return false;
 
   /* Empty == Empty */
   if ( gserialized_is_empty(gs1) && gserialized_is_empty(gs2) )
-    return 1;
+    return true;
 
   /*
    * Short-circuit: If gs1 and gs2 do not have the same bounding box
@@ -9926,10 +9928,8 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (! arc1 && ! arc2 &&
       gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
   {
-    // ORIGINAL DEFINITION: TODO verify that the generalization to 3D is OK
-    // if ( gbox_same_2d_float(&box1, &box2) == LW_FALSE )
-    if ( gbox_same(&box1, &box2) == LW_FALSE )
-      return 0;
+    if ( gbox_same_2d(&box1, &box2) == LW_FALSE )
+      return false;
   }
 
   /*
@@ -9937,7 +9937,7 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
    * TRUE.  This is much faster than computing the intersection matrix.
    */
   if (VARSIZE(gs1) == VARSIZE(gs2) && ! memcmp(gs1, gs2, VARSIZE(gs1)))
-      return 1;
+      return true;
 
   /* Where either value may carry an arc, two geometries are one point set
    * only where the box of the vertices of each (#gs_vertex_box), which lies
@@ -9953,14 +9953,14 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
         ! gbox_contains_2d(&box2, &in1)) ||
        (! arc1 && gserialized_get_gbox_p(gs1, &box1) &&
         ! gbox_contains_2d(&box1, &in2))))
-    return 0;
+    return false;
 
   /* Two geometries are equal where their interiors meet, neither interior
    * reaches the exterior of the other and neither boundary does, which is the
    * pattern the standard gives ST_Equals */
   LWGEOM *geom1, *geom2;
   if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
-    return -1;
+    return false;
   if (refute &&
       ((arc2 && lwgeom_calculate_gbox(geom2, &box2) == LW_SUCCESS &&
         ! gbox_contains_2d(&box2, &in1)) ||
@@ -9968,7 +9968,7 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
         ! gbox_contains_2d(&box1, &in2))))
   {
     lwgeom_free(geom1); lwgeom_free(geom2);
-    return 0;
+    return false;
   }
   char matrix[10];
   bool covered = meos_relate(geom1, geom2, matrix);
@@ -9977,9 +9977,9 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (! covered)
   {
     geo_error_unsupported_type("equality", badtype);
-    return -1;
+    return false;
   }
-  return de9im_match(matrix, "T*F**FFF*") ? 1 : 0;
+  return de9im_match(matrix, "T*F**FFF*");
 }
 
 /*****************************************************************************
@@ -13949,35 +13949,6 @@ geo_as_svg(const GSERIALIZED *gs, bool relative, int maxdd, size_t *size_out)
     lwgeom_to_svg(geom, maxdd, relative ? 1 : 0), size_out);
   lwgeom_free(geom);
   return result;
-}
-
-/**
- * @ingroup meos_geo_base_comp
- * @brief Return true if the geometries/geographies are equal vertex by vertex
- * @details PostGIS's `ST_OrderingEquals` answers this: the same type, the
- * same vertices and in the same order. PostGIS's `~=` on two geometries
- * answers another question, the equality of their bounding boxes. Two values
- * in different spatial reference systems are not equal whatever their
- * coordinates, as for the circular buffers and the poses
- * @param[in] gs1,gs2 Geometries/geographies
- * @csqlfn #Geo_same()
- */
-bool
-geo_same(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
-{
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs1, false); VALIDATE_NOT_NULL(gs2, false);
-
-  /* The vertex comparison below reads the coordinates alone */
-  if (gserialized_get_srid(gs1) != gserialized_get_srid(gs2))
-    return false;
-
-  LWGEOM *geom1, *geom2;
-  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
-    return false;
-  char result = lwgeom_same(geom1, geom2);
-  lwgeom_free(geom1); lwgeom_free(geom2);
-  return (result == LW_TRUE);
 }
 
 /*****************************************************************************

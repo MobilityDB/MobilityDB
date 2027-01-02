@@ -68,7 +68,7 @@ check(GSERIALIZED *gs, const char *expected, bool geodetic)
   printf("%s %s\n", FLAGS_GET_GEODETIC(gs->gflags) ? "geography" : "geometry",
     str);
   assert((FLAGS_GET_GEODETIC(gs->gflags) != 0) == geodetic);
-  assert(geo_same(gs, exp));
+  assert(geo_eq(gs, exp));
   meos_free(str); meos_free(exp); meos_free(gs);
   return;
 }

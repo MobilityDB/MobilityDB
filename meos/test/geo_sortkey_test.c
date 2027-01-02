@@ -47,6 +47,9 @@
  *   that swapping the operands swaps the sign, and over every triple, that it
  *   is transitive; the pairs whose comparison answers otherwise than their
  *   equality are printed;
+ * - over the same pairs, that the comparison functions of the geometries
+ *   answer as those of the sets, that two equal geometries share their hashes
+ *   and that a missing geometry is refused;
  * - over every pair of sets of one and of two geometries, and of temporal
  *   geometries of one and of two instants, that the byte order of the keys is
  *   the order of #set_cmp and #temporal_cmp.
@@ -60,6 +63,7 @@
  * @endcode
  */
 
+#include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -154,10 +158,23 @@ stated_check(void)
     meos_errno_reset();
     int c = (a && b) ? order_sign(set_cmp(a, b)) : 9;
     bool eq = a && b && set_eq(a, b);
-    if (c != STATED[i].order || eq != (STATED[i].order == 0))
+    /* The functions of the two values answer as the rule states as well, and
+     * two equal values share their hashes */
+    GSERIALIZED *ga = STATED[i].geodetic ? geog_in(STATED[i].a, -1) :
+      geom_in(STATED[i].a, -1);
+    GSERIALIZED *gb = STATED[i].geodetic ? geog_in(STATED[i].b, -1) :
+      geom_in(STATED[i].b, -1);
+    bool base = ga && gb && order_sign(geo_cmp(ga, gb)) == STATED[i].order &&
+      geo_eq(ga, gb) == (STATED[i].order == 0) &&
+      geo_lt(ga, gb) == (STATED[i].order < 0) &&
+      (STATED[i].order != 0 || (geo_hash(ga) == geo_hash(gb) &&
+        geo_hash_extended(ga, 7) == geo_hash_extended(gb, 7)));
+    meos_free(ga); meos_free(gb);
+    if (c != STATED[i].order || eq != (STATED[i].order == 0) || ! base)
     {
-      printf("  %s against %s: %d, stated %d\n", STATED[i].a, STATED[i].b,
-        c, STATED[i].order);
+      printf("  %s against %s: %d, stated %d, the two values %s\n",
+        STATED[i].a, STATED[i].b, c, STATED[i].order,
+        base ? "as stated" : "otherwise");
       bad++;
     }
     meos_free(a); meos_free(b);
@@ -214,6 +231,54 @@ base_check(Set **v, const char **wkt, int n)
     "ordered triples, %ld not transitive\n", pairs, inconsistent, asymmetric,
     triples, intransitive);
   failures += inconsistent + asymmetric + intransitive;
+}
+
+/* Check that the comparison functions of two geometries answer as the
+ * comparison of their sets of one value, and that equal ones hash alike */
+static void
+geo_check(Set **v, const char **wkt, int n)
+{
+  GSERIALIZED *gs[MAXV];
+  long pairs = 0, bad = 0, hashed_apart = 0;
+  for (int i = 0; i < n; i++)
+    gs[i] = geom_in(wkt[i], -1);
+  meos_errno_reset();
+  for (int i = 0; i < n; i++)
+    for (int j = 0; j < n; j++)
+    {
+      int c = order_sign(set_cmp(v[i], v[j]));
+      if (order_sign(geo_cmp(gs[i], gs[j])) != c ||
+          geo_eq(gs[i], gs[j]) != (c == 0) ||
+          geo_ne(gs[i], gs[j]) != (c != 0) ||
+          geo_lt(gs[i], gs[j]) != (c < 0) ||
+          geo_le(gs[i], gs[j]) != (c <= 0) ||
+          geo_gt(gs[i], gs[j]) != (c > 0) ||
+          geo_ge(gs[i], gs[j]) != (c >= 0))
+        bad++;
+      if (c == 0 && (geo_hash(gs[i]) != geo_hash(gs[j]) ||
+          geo_hash_extended(gs[i], 7) != geo_hash_extended(gs[j], 7)))
+        hashed_apart++;
+      pairs++;
+    }
+  if (meos_errno() != 0)
+    bad++;
+  /* A missing geometry is refused */
+  long accepted = 0;
+  meos_errno_reset();
+  accepted += geo_eq(gs[0], NULL) || meos_errno() == 0;
+  meos_errno_reset();
+  accepted += geo_cmp(NULL, gs[0]) != INT_MAX || meos_errno() == 0;
+  meos_errno_reset();
+  accepted += geo_hash(NULL) != UINT32_MAX || meos_errno() == 0;
+  meos_errno_reset();
+  accepted += geo_hash_extended(NULL, 7) != UINT64_MAX || meos_errno() == 0;
+  meos_errno_reset();
+  for (int i = 0; i < n; i++)
+    meos_free(gs[i]);
+  printf("geometry: %ld pairs, %ld compared otherwise than their sets, %ld "
+    "equal pairs hashed apart, %ld missing operands accepted\n", pairs, bad,
+    hashed_apart, accepted);
+  failures += bad + hashed_apart + accepted;
 }
 
 /*****************************************************************************
@@ -325,6 +390,7 @@ main(void)
     meos_errno_reset();
   }
   base_check(values, wkt, nvalues);
+  geo_check(values, wkt, nvalues);
 
   /* Sets of one and of two geometries */
   Set *sets[MAXV];

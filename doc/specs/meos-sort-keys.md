@@ -236,7 +236,14 @@ The point-set equality, under which a line and the same line drawn in the
 other direction are equal, is `geo_equals`, not `geo_eq`. The equality PostGIS
 answers with `=` on raw geometries, which compares their serialized bytes,
 holds `LINESTRING(0 0,1 1)` and `LINESTRING(-0 0,1 1)` different; a MEOS set or
-temporal value holds them as one.
+temporal value holds them as one. `ST_OrderingEquals` tells them apart as well,
+where SQL `geoOrderingEquals`, which calls `geo_eq`, answers true.
+
+`geo_eq`, `geo_ne`, `geo_lt`, `geo_le`, `geo_gt`, `geo_ge`, `geo_cmp`,
+`geo_hash` and `geo_hash_extended` are public functions of `meos_geo.h`, as the
+comparisons of every other base type are of their headers, so that the
+equality, the order and the hash a binding gives a geometry are those of MEOS.
+In MobilityDB the operators on raw geometries stay those of PostGIS.
 
 ### 7.3 The hash and the key
 

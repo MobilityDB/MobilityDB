@@ -2296,22 +2296,57 @@ int main(void)
   GSERIALIZED *arc2 = geom_in("Circularstring(5 0,3 4,0 5)", -1);
   assert(arc1 != NULL); assert(arc2 != NULL);
   meos_errno_reset();
-  int arc_eq = geo_equals(arc1, arc2);
+  bool arc_eq = geo_equals(arc1, arc2);
   printf("geo_equals(Circularstring(5 0,4 3,0 5), "
     "Circularstring(5 0,3 4,0 5)): %d, errno %d\n", arc_eq, meos_errno());
-  assert(arc_eq == 1);
+  assert(arc_eq);
   assert(meos_errno() == 0);
   /* The same arc read backwards is the same point set */
   GSERIALIZED *arc3 = geom_in("Circularstring(0 5,3 4,5 0)", -1);
   assert(arc3 != NULL);
-  assert(geo_equals(arc1, arc3) == 1);
+  assert(geo_equals(arc1, arc3));
   /* A part of that arc is not the whole of it, and a polyline on the three
    * points is not the arc through them */
   GSERIALIZED *part = geom_in("Circularstring(5 0,4 3,3 4)", -1);
   GSERIALIZED *chords = geom_in("Linestring(5 0,4 3,0 5)", -1);
   assert(part != NULL); assert(chords != NULL);
-  assert(geo_equals(arc1, part) == 0);
-  assert(geo_equals(arc1, chords) == 0);
+  assert(! geo_equals(arc1, part));
+  assert(! geo_equals(arc1, chords));
+  /* A geometry and a geography are refused, as by the other relationships */
+  GSERIALIZED *eqgeog = geog_in("Linestring(0 0,1 1)", -1);
+  GSERIALIZED *eqgeom = geom_in("SRID=4326;Linestring(0 0,1 1)", -1);
+  assert(eqgeog != NULL); assert(eqgeom != NULL);
+  assert(! geo_equals(eqgeom, eqgeog)); assert(meos_errno() != 0);
+  /* So are two geographies and two geometries with Z, for which the matrix is
+   * not defined */
+  meos_errno_reset();
+  assert(! geo_equals(eqgeog, eqgeog)); assert(meos_errno() != 0);
+  GSERIALIZED *eqz1 = geom_in("Linestring Z(0 0 0,1 1 1)", -1);
+  GSERIALIZED *eqz2 = geom_in("Linestring Z(0 0 1,1 1 0)", -1);
+  assert(eqz1 != NULL); assert(eqz2 != NULL);
+  meos_errno_reset();
+  assert(! geo_equals(eqz1, eqz2)); assert(meos_errno() != 0);
+  meos_free(eqz1); meos_free(eqz2);
+  /* An M coordinate is no part of the place of a point: it is not read,
+   * whether the box or the matrix decides. The boxes of the last two, one of
+   * which is stored and the other computed, are the same */
+  const char *eqm[][2] = {
+    {"Point M(1 1 1)", "Point M(1 1 2)"},
+    {"Linestring M(0 0 1,1 1 2)", "Linestring(0 0,1 1)"},
+    {"Linestring M(0 0 1,1 1 2)", "Linestring M(1 1 3,0 0 4)"},
+    {"Linestring(0 0,0.1 0.1)", "Linestring(0 0,0.05 0.05,0.1 0.1)"}};
+  for (int i = 0; i < 4; i++)
+  {
+    GSERIALIZED *eqm1 = geom_in(eqm[i][0], -1);
+    GSERIALIZED *eqm2 = geom_in(eqm[i][1], -1);
+    assert(eqm1 != NULL); assert(eqm2 != NULL);
+    meos_errno_reset();
+    assert(geo_equals(eqm1, eqm2)); assert(meos_errno() == 0);
+    assert(! geo_eq(eqm1, eqm2));
+    meos_free(eqm1); meos_free(eqm2);
+  }
+  printf("geo_equals compares the sets of points in 2D: OK\n");
+  meos_free(eqgeog); meos_free(eqgeom);
   meos_free(arc1); meos_free(arc2); meos_free(arc3); meos_free(part); meos_free(chords);
   meos_errno_reset();
 
@@ -4152,10 +4187,10 @@ int main(void)
   GSERIALIZED *sr2 = geom_in("SRID=5676;Point(1 1)", -1);
   assert(sr1 != NULL); assert(sr2 != NULL);
   meos_errno_reset();
-  assert(geo_same(sr1, sr1));
-  assert(! geo_same(sr1, sr2));
+  assert(geo_eq(sr1, sr1));
+  assert(! geo_eq(sr1, sr2));
   assert(meos_errno() == 0);
-  printf("geo_same on one point stated in two reference systems: false\n");
+  printf("geo_eq on one point stated in two reference systems: false\n");
   meos_free(sr1); meos_free(sr2);
 
   STBox *sb1 = stbox_in("SRID=4326;STBOX X((0,0),(2,2))");

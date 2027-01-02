@@ -986,6 +986,8 @@ FROM pairs;
 -- Equality reads the points, so two lines with different vertices are equal
 SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,1 0,2 0)');
 SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,3 0)');
+/* Errors */
+SELECT geoEquals(geometry 'Linestring Z(0 0 0,1 1 1)', geometry 'Linestring Z(0 0 1,1 1 0)');
 
 -- A relationship over two geometries with Z is tested in 3D, as the PostGIS
 -- functions with the prefix ST_3D; over a geometry with Z and one without, in 2D
@@ -1610,8 +1612,8 @@ WITH g(id, geom) AS (VALUES
   (5, geometry 'SRID=3812;Linestring(0 0,1 1)'), (6, geometry 'Linestring(0 0,1 1)')),
 pairs AS (SELECT a.geom AS a, b.geom AS b FROM g a, g b WHERE ST_SRID(a.geom) = ST_SRID(b.geom))
 SELECT count(*) AS pairs,
-  count(*) FILTER (WHERE orderingEquals(a, b) IS DISTINCT FROM ST_OrderingEquals(a, b)) AS orderingequals,
-  count(*) FILTER (WHERE orderingEquals(a, b)) AS holds
+  count(*) FILTER (WHERE geoOrderingEquals(a, b) IS DISTINCT FROM ST_OrderingEquals(a, b)) AS orderingequals,
+  count(*) FILTER (WHERE geoOrderingEquals(a, b)) AS holds
 FROM pairs;
 
 WITH a(arr) AS (VALUES
@@ -1831,7 +1833,8 @@ FROM (VALUES
   (geometry 'CurvePolygon(CompoundCurve(CircularString(-0.5 -1.2000000000000002,0 -1.3,-0.125 -1.2750000000000001),(-0.125 -1.2750000000000001,-0.5 -1.2000000000000002)))',
     geometry 'CurvePolygon(CircularString(0 1.3,0 -1.3,0 1.3))')
 ) AS t(a, b);
-SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
+SELECT geoOrderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
+SELECT geoOrderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(-0 0,1 1)');
 
 -- A geography answers its SRID, size and emptiness, and the union of an array
 -- of geographies is a geography

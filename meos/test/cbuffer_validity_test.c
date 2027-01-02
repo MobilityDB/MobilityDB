@@ -268,7 +268,7 @@ int main(void)
   GSERIALIZED *cb1geo = cbuffer_to_geom(cb1);
   printf("cbufferarr_to_geom(cbarr, 1): %s, errno %d\n",
     cbgeo ? "a geometry" : "NULL", meos_errno());
-  assert(cbgeo && geo_same(cbgeo, cb1geo)); assert(meos_errno() == 0);
+  assert(cbgeo && geo_eq(cbgeo, cb1geo)); assert(meos_errno() == 0);
   meos_free(cbgeo); meos_free(cb1geo);
   cbgeo = cbufferarr_to_geom(cbarr, 2);
   printf("cbufferarr_to_geom(cbarr, 2): %d geometries, errno %d\n",

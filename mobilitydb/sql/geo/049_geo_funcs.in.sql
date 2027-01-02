@@ -88,11 +88,11 @@ CREATE FUNCTION dwithin(geometry, geometry, float)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION geoEquals(geometry, geometry)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geom_equals'
+  AS 'MODULE_PATHNAME', 'Geo_equals'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION orderingEquals(geometry, geometry)
+CREATE FUNCTION geoOrderingEquals(geometry, geometry)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geo_same'
+  AS 'MODULE_PATHNAME', 'Geo_eq'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION contains(geography, geography)

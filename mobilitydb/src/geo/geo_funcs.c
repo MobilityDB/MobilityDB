@@ -222,8 +222,8 @@ Geo_touches(PG_FUNCTION_ARGS)
   PG_RETURN_BOOL(result);
 }
 
-PGDLLEXPORT Datum Geom_equals(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_equals);
+PGDLLEXPORT Datum Geo_equals(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_equals);
 /**
  * @ingroup mobilitydb_geo_base_rel
  * @brief Return true if two geometries are the same set of points
@@ -233,33 +233,33 @@ PG_FUNCTION_INFO_V1(Geom_equals);
  * @sqlfn geoEquals()
  */
 Datum
-Geom_equals(PG_FUNCTION_ARGS)
+Geo_equals(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geo_equals(gs1, gs2) == 1;
+  bool result = geo_equals(gs1, gs2);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   PG_RETURN_BOOL(result);
 }
 
-PGDLLEXPORT Datum Geo_same(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geo_same);
+PGDLLEXPORT Datum Geo_eq(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_eq);
 /**
  * @ingroup mobilitydb_geo_base_rel
  * @brief Return true if two geometries have the same vertices in the same
  * order
  * @details Two geometries of different SRIDs are not equal; where
- * #Geom_equals compares the sets of points, this compares the vertices as
- * PostGIS function @p ST_OrderingEquals does
- * @sqlfn orderingEquals()
+ * #Geo_equals compares the sets of points, this compares the vertices as
+ * PostGIS function @p ST_OrderingEquals does, -0 and 0 being one number
+ * @sqlfn geoOrderingEquals()
  */
 Datum
-Geo_same(PG_FUNCTION_ARGS)
+Geo_eq(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geo_same(gs1, gs2);
+  bool result = geo_eq(gs1, gs2);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   PG_RETURN_BOOL(result);

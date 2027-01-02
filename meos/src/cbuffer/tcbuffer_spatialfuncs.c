@@ -223,48 +223,24 @@ trapezoid_make(const Cbuffer *c1, const Cbuffer *c2)
 /*****************************************************************************/
 
 /**
- * @brief Comparator function for components of the traversed area of a
- * temporal circular buffer, which can be points, circles, or trapezoids
- * @note Function inspired from PostGIS function gserialized_cmp
+ * @brief Return the collection of the distinct components of a traversed area
+ * @param[in] geoms Components, which are released with their array
+ * @param[in] count Number of components
  */
-static int
-geoarr_sort_cmp(const GSERIALIZED **l, const GSERIALIZED **r)
+static GSERIALIZED *
+geoarr_collect_distinct(GSERIALIZED **geoms, int count)
 {
-  return gserialized_cmp((*l), (*r));
-}
-
-/**
- * @brief Sort function for trapezoids
- */
-static void
-geoarr_sort(GSERIALIZED **geoms, int count)
-{
-  qsort(geoms, (size_t) count, sizeof(GSERIALIZED *),
-    (qsort_comparator) &geoarr_sort_cmp);
-  return;
-}
-
-/**
- * @brief Remove duplicates from an array of components of the traversed area
- * or a temporal circular buffer
- * @pre The array has been sorted before
- * @note The duplicates are released
- * @note Since PostGIS does not provide function `lwgeom_eq`, we use the
- * function `lwgeom_same`
- */
-static int
-geoarr_remove_duplicates(GSERIALIZED **geoms, int count)
-{
-  assert(count > 0);
-  int newcount = 0;
-  for (int i = 1; i < count; i++)
-  {
-    if (geo_same(geoms[newcount], geoms[i]))
-      pfree(geoms[i]);
-    else
-      geoms[++ newcount] = geoms[i];
-  }
-  return newcount + 1;
+  assert(count > 1);
+  datumarr_sort((Datum *) geoms, count, T_GEOMETRY);
+  /* The array of distinct components points to those of the input array */
+  GSERIALIZED **distinct = palloc(sizeof(GSERIALIZED *) * count);
+  memcpy(distinct, geoms, sizeof(GSERIALIZED *) * count);
+  int newcount = datumarr_remove_duplicates((Datum *) distinct, count,
+    T_GEOMETRY);
+  GSERIALIZED *result = geoarr_collect(distinct, newcount);
+  pfree(distinct);
+  pfree_array((void **) geoms, count);
+  return result;
 }
 
 /*****************************************************************************/
@@ -541,19 +517,13 @@ tcbufferseq_traversed_area(const TSequence *seq, bool unary_union)
     tcbufferseq_discstep_traversed_area(seq, geoms);
 
   /* Construct the result */
-  GSERIALIZED *result;
   if (count == 1)
   {
-    result = geoms[0];
+    GSERIALIZED *result = geoms[0];
     pfree(geoms);
     return result;
   }
-  /* Remove duplicate geometries constructed from the segments */
-  geoarr_sort(geoms, count);
-  int newcount = geoarr_remove_duplicates(geoms, count);
-  result = geoarr_collect(geoms, newcount);
-  pfree_array((void **) geoms, newcount);
-  return result;
+  return geoarr_collect_distinct(geoms, count);
 }
 
 /**
@@ -635,19 +605,13 @@ tcbufferseqset_traversed_area(const TSequenceSet *ss, bool unary_union)
     tcbufferseqset_step_traversed_area(ss, geoms);
 
   /* Construct the result */
-  GSERIALIZED *result;
   if (count == 1)
   {
-    result = geoms[0];
+    GSERIALIZED *result = geoms[0];
     pfree(geoms);
     return result;
   }
-  /* Remove duplicate geometries constructed from the segments */
-  geoarr_sort(geoms, count);
-  int newcount = geoarr_remove_duplicates(geoms, count);
-  result = geoarr_collect(geoms, newcount);
-  pfree_array((void **) geoms, newcount);
-  return result;
+  return geoarr_collect_distinct(geoms, count);
 }
 
 /**
