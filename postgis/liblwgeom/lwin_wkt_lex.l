@@ -71,7 +71,8 @@ static void wkt_lexer_unknown(YYLTYPE *llocp)
 
 -?(([0-9]+\.?)|([0-9]*\.?[0-9]+)([eE][-+]?[0-9]+)?)[ \,\)\t\n\r] {
 	LWDEBUG(5,"DOUBLE");
-	yylval->doublevalue = atof(yytext);
+	/* MEOS: -0 is read as 0, so that a ring closed by it is closed */
+	yylval->doublevalue = atof(yytext) + 0.0;
 	yyless(yyleng-1);
 	return DOUBLE_TOK;
 	}

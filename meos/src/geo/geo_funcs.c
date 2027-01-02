@@ -14396,6 +14396,8 @@ arc_edge_input_circle(Edge *e)
   e->ext->centred = e->ext->offset = true;
   e->ext->side = 1;
   e->ext->radius = 0.0;
+  /* The centre may be set after, with no bound */
+  e->ext->err = INFINITY;
   return;
 }
 
@@ -21786,6 +21788,7 @@ edges_add_offset_arc(MeosArray *edges, bool ccw, const TangentPoint *from,
   e->ext->diameter = arc->half;
   e->ext->cx = arc->cx;
   e->ext->cy = arc->cy;
+  e->ext->err = (arc->err < 0.0) ? INFINITY : arc->err;
   /* The arc carries no circle where no bound holds the one in doubles, as of
    * an arc nearly straight: the middle of a piece is still read off it, its
    * ends and its box never (#tangent_point_round) */
@@ -27493,6 +27496,57 @@ gs_coords_non_finite(uint32_t type UNUSED, const double *coords,
     if (! isfinite(coords[i]))
       return 1;
   return 0;
+}
+
+/**
+ * @brief Write as 0.0 every coordinate -0.0 of the points a walk reads in a
+ * serialized geometry the caller owns, and return 0 (#GsWalkFn)
+ */
+static int
+gs_coords_zero_canon(uint32_t type UNUSED, const double *coords,
+  uint32_t npoints, uint32_t ndims, void *arg UNUSED)
+{
+  /* The walk reads a geometry #geo_zero_canon is given to write */
+  double *own = (double *) coords;
+  size_t n = (size_t) npoints * ndims;
+  for (size_t i = 0; i < n; i++)
+    own[i] = double_zero_canon(own[i]);
+  return 0;
+}
+
+/**
+ * @brief Write in place every coordinate -0.0 of a geometry/geography, and
+ * every bound -0.0 of the box it stores, as 0.0 (#double_zero_canon)
+ * @param[in,out] gs Geometry/geography, which the caller owns
+ */
+void
+geo_zero_canon(GSERIALIZED *gs)
+{
+  if (G2FLAGS_GET_BBOX(gs->gflags))
+  {
+    /* The box is the floats after the extended flags, if any, as
+     * #gserialized2_from_gbox writes them */
+    float *box = (float *) (gs->data +
+      (G2FLAGS_GET_EXTENDED(gs->gflags) ? sizeof(uint64_t) : 0));
+    int n = 2 * (G2FLAGS_GET_GEODETIC(gs->gflags) ? 3 :
+      (int) G2FLAGS_NDIMS(gs->gflags));
+    for (int i = 0; i < n; i++)
+      box[i] += 0.0f;
+  }
+  uint32_t ndims = (uint32_t) G2FLAGS_NDIMS(gs->gflags);
+  /* A point, the value of every temporal point instant, is written in place,
+   * as #ensure_finite_geo reads it */
+  const uint32_t *words = (const uint32_t *) (GS_POINT_PTR(gs) - 8);
+  if (words[0] == POINTTYPE)
+  {
+    (void) gs_coords_zero_canon(POINTTYPE, &GSERIALIZED_POINT2D_P(gs)->x,
+      words[1], ndims, NULL);
+    return;
+  }
+  size_t size;
+  (void) gs_walk_coords(gs_geometry_ptr(gs), ndims, &gs_coords_zero_canon,
+    NULL, &size);
+  return;
 }
 
 /**

@@ -93,6 +93,7 @@ extern void pc_wkb_int32_flip(uint8_t *ptr);
 extern uint8_t *pcpoint_to_wkb_bytes(const Pcpoint *pt, uint8_t variant,
   size_t *size_out);
 extern size_t pcpoint_meaningful_size(const Pcpoint *pt);
+extern void pcpoint_zero_canon(Pcpoint *pt);
 
 /* The offset of the bytes stored after the pcid, a point and a patch both
  * starting with the varlena header and the pcid */

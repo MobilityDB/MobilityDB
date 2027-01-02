@@ -614,7 +614,7 @@ set_make_exp(const Datum *values, int count, int maxcount, MeosType basetype,
   if (typbyval)
   {
     for (int i = 0; i < newcount; i++)
-      (SET_OFFSETS_PTR(result))[i] = newvalues[i];
+      (SET_OFFSETS_PTR(result))[i] = datum_zero_canon(newvalues[i], basetype);
   }
   else
   {
@@ -627,8 +627,9 @@ set_make_exp(const Datum *values, int count, int maxcount, MeosType basetype,
       /* VARSIZE_ANY is used for oblivious data alignment, see postgres.h */
       size_t size_elem = (typlen == -1) ?
         VARSIZE_ANY(DatumGetPointer(newvalues[i])) : (uint32) typlen;
-      memcpy(((char *) result) + pdata + pos, DatumGetPointer(newvalues[i]),
-        size_elem);
+      void *elem = ((char *) result) + pdata + pos;
+      memcpy(elem, DatumGetPointer(newvalues[i]), size_elem);
+      datum_ptr_zero_canon(elem, basetype);
       (SET_OFFSETS_PTR(result))[i] = pos;
       pos += DOUBLE_PAD(size_elem);
     }

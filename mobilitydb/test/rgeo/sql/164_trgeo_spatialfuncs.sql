@@ -119,3 +119,16 @@ SELECT ST_AsText(round(traversedArea(
 SELECT ST_Covers(traversedArea(
   trgeometry 'Polygon((-2 -0.1,2 -0.1,2 0.1,-2 0.1,-2 -0.1));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(0 0),0.04)@2026-01-02], [Pose(Point(9 0),0)@2026-01-03, Pose(Point(9 0),0.04)@2026-01-04]}', TRUE),
   geometry 'Point(5 0)');
+-- Two sequences that meet at a timestamp with different poses each cover their
+-- own ground, whichever of the two holds the timestamp
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02), [Pose(Point(20 0),0)@2026-01-02, Pose(Point(24 0),0)@2026-01-03]}', TRUE), 6));
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02], (Pose(Point(20 0),0)@2026-01-02, Pose(Point(24 0),0)@2026-01-03]}', TRUE), 6));
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02), [Pose(Point(20 0),0)@2026-01-02, Pose(Point(24 0),0)@2026-01-03]}'), 6));
+-- Two sequences that leave out the instant at which they meet, with one pose
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02), (Pose(Point(4 0),0)@2026-01-02, Pose(Point(4 8),0)@2026-01-03], [Pose(Point(50 0),0)@2026-01-04, Pose(Point(60 0),0)@2026-01-05]}', TRUE), 6));
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02), (Pose(Point(4 0),0)@2026-01-02, Pose(Point(4 8),0)@2026-01-03]}'), 6));

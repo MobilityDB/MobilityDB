@@ -1733,6 +1733,9 @@ polynomial_sign_filter(const ExactSum *sums, const PolyTerm *terms,
   double val = 0.0, err = 0.0;
   for (int i = 0; i < nterms; i++)
   {
+    /* terms holds nterms values: a caller passing the address of one passes
+     * 1 */
+    /* cppcheck-suppress objectIndex */
     double v = terms[i].coef, e = 0.0;
     for (int k = 0; k < terms[i].deg; k++)
     {

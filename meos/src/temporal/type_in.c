@@ -2152,7 +2152,7 @@ double_from_wkb_state(meos_wkb_parse_state *s)
    * refuses a short buffer: the error is raised and the state is marked */
   if (! ensure_finite(d))
     s->error = true;
-  return d;
+  return double_zero_canon(d);
 }
 
 /**

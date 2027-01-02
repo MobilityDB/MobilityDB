@@ -322,6 +322,10 @@ typedef struct
   int side;                      /**< For an offset, 1 where its radius is
                                       that of the input arc plus the
                                       distance, -1 where minus it */
+  double err;                    /**< For an offset, a bound on how far each
+                                      of (cx,cy) lies from the centre of the
+                                      input arc, an infinity where there is
+                                      none (#edges_add_offset_arc) */
   const TangentPoint *from, *to; /**< For a segment whose ends are points
                                       where tangents touch circles, which no
                                       double holds, those points, (x1,y1) and
@@ -2044,6 +2048,7 @@ pg_nodiscard extern bool ensure_line_type(const GSERIALIZED *gs);
 pg_nodiscard extern bool ensure_mline_type(const GSERIALIZED *gs);
 pg_nodiscard extern bool ensure_not_empty(const GSERIALIZED *gs);
 pg_nodiscard extern bool ensure_finite_geo(const GSERIALIZED *gs);
+extern void geo_zero_canon(GSERIALIZED *gs);
 /** @brief Magnitude of a coordinate from which a difference of two can
  * leave the safe range of the distance kernels (#geom_distance2d) */
 #define GEO_FAR_MAGNITUDE 0x1p1019

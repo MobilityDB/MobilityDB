@@ -649,7 +649,7 @@ raquet_make(Quadbin quadbin, int32 width, int32 height, MeosPixType pixtype,
   result->width = width;
   result->height = height;
   result->quadbin = quadbin;
-  result->nodata = nodata;
+  result->nodata = double_zero_canon(nodata);
   result->pixtype = (uint8) pixtype;
   result->has_nodata = has_nodata;
   memcpy(result->pixels, pixels, npixels);
