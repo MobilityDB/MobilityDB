@@ -8456,7 +8456,9 @@ tpointseq_decouple_iter(const TSequence *seq, int64 *times)
   }
   interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
   LWGEOM *result = lwpointarr_make_trajectory(points, seq->count, interp);
-  if (interp == LINEAR)
+  /* A multipoint holds the array and its points, a line copies them and a
+   * single point is a clone */
+  if (interp == LINEAR || seq->count == 1)
   {
     for (int i = 0; i < seq->count; i++)
       lwpoint_free((LWPOINT *) points[i]);

@@ -1556,12 +1556,16 @@ npointarr_geom(Npoint **points, int count)
   }
   int newcount;
   LWGEOM **newgeoms = lwpointarr_remove_duplicates(geoms, count, &newcount);
-  // for (int j = newcount; j < count; j++)
-    // lwgeom_free(newgeoms[j]);
+  pfree(geoms);
   LWGEOM *geom = lwpointarr_make_trajectory(newgeoms, newcount, STEP);
   GSERIALIZED *result = geo_serialize(geom);
   lwgeom_free(geom);
-  /* Cannot pfree(geoms); pfree(newgeoms);  */
+  /* A multipoint holds the array and its points, a single point is a clone */
+  if (newcount == 1)
+  {
+    lwgeom_free(newgeoms[0]);
+    pfree(newgeoms);
+  }
   return result;
 }
 
