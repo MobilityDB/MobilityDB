@@ -454,3 +454,10 @@ SELECT eIntersects(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0
   eDwithin(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00, Pose(Point(15000000 0),0.3)@2001-01-01 00:00:01]', geometry 'MultiPoint(7300000.3 0.5,7300000.3 9000)', 0),
   nearestApproachDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00, Pose(Point(15000000 0),0.3)@2001-01-01 00:00:01]', geometry 'MultiPoint(7300000.3 0.5,7300000.3 9000)');
 SELECT round(tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00, Pose(Point(15 0),0.3)@2001-01-01 00:00:01]', geometry 'MultiPoint(7.3 1.02,7.3 9)'), 6);
+
+-------------------------------------------------------------------------------
+-- A body that turns while it travels 10 km passes a segment at 1.264 mm
+
+SELECT round(nearestApproachDistance(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));[Pose(Point(-7135.12833759378 1.00126449112575),0)@2001-01-01 00:00:00, Pose(Point(2864.87166240622 1.00126449112575),9.04213209130288e-12)@2001-01-02 00:00:00]', geometry 'LineString(0 0,0 -3)'), 9);
+SELECT eDwithin(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));[Pose(Point(-7135.12833759378 1.00126449112575),0)@2001-01-01 00:00:00, Pose(Point(2864.87166240622 1.00126449112575),9.04213209130288e-12)@2001-01-02 00:00:00]', geometry 'LineString(0 0,0 -3)', 0.001263),
+  eDwithin(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));[Pose(Point(-7135.12833759378 1.00126449112575),0)@2001-01-01 00:00:00, Pose(Point(2864.87166240622 1.00126449112575),9.04213209130288e-12)@2001-01-02 00:00:00]', geometry 'LineString(0 0,0 -3)', 0.001265);
