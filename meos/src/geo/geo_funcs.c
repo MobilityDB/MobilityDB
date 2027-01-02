@@ -13861,7 +13861,11 @@ typedef struct
  * w = |D|, the sign of D carried through N, and r2 = |w a - N|^2, the radius
  * to S. The half circle has w 2, the centre S + E and r2 |S - E|^2, and its
  * turn is 0. Three points on one line have w 0, which no circle has. The
- * square of the radius is not formed where @p r2 is NULL
+ * square of the radius is not formed where @p r2 is NULL. Where S and E are
+ * the nearest two of the three points, as of an arc whose ends nearly meet,
+ * the points are read from S, in the order E, S, M of the same turn: a and b
+ * are then the shortest side and another, so the doubles bound a D that two
+ * long sides along each other would leave within their rounding
  */
 static int
 tower_arc_circle(DyadicCtx *ctx, const double *s, const double *m,
@@ -13878,6 +13882,13 @@ tower_arc_circle(DyadicCtx *ctx, const double *s, const double *m,
     DyadicX dx = dx_diff(ctx, s[0], e[0]), dy = dx_diff(ctx, s[1], e[1]);
     *r2 = dx_add(ctx, dx_mul(ctx, dx, dx), dx_mul(ctx, dy, dy));
     return 0;
+  }
+  double chord = Max(fabs(e[0] - s[0]), fabs(e[1] - s[1]));
+  if (chord < Max(fabs(m[0] - s[0]), fabs(m[1] - s[1])) &&
+      chord < Max(fabs(m[0] - e[0]), fabs(m[1] - e[1])))
+  {
+    const double *end = e;
+    e = m; m = s; s = end;
   }
   DyadicX ax = dx_diff(ctx, s[0], m[0]), ay = dx_diff(ctx, s[1], m[1]);
   DyadicX bx = dx_diff(ctx, e[0], m[0]), by = dx_diff(ctx, e[1], m[1]);
@@ -14489,6 +14500,29 @@ arc_edge_input_circle(Edge *e)
   /* The centre may be set after, with no bound */
   e->ext->err = INFINITY;
   return;
+}
+
+static bool tower_circle_rho(DyadicCtx *ctx, const Edge *e,
+  const TowerCircle *c, TowerPoint *rp);
+
+/* The point of the circle of a centred arc or of an offset arc furthest along
+ * -x, its centre less its radius, in the tower of the circle
+ * (#tower_circle_of, #tower_circle_rho); false where the sign of the radius of
+ * an offset is not told */
+static bool
+tower_point_origin(DyadicCtx *ctx, const Edge *e, double ox, double oy,
+  TowerPoint *out)
+{
+  TowerCircle c;
+  tower_circle_of(ctx, e, ox, oy, &c);
+  /* The radius times w as the x, 0 as the y */
+  if (! tower_circle_rho(ctx, e, &c, out))
+    return false;
+  tower_scale_k(ctx, out->x.c, -1.0, c.t.depth, out->x.c);
+  out->x.c[0] = dx_add(ctx, out->x.c[0], c.x);
+  out->y.c[0] = c.y;
+  out->w.c[0] = c.w;
+  return true;
 }
 
 /* The centre and the squared radius of a circle as two points of its tower,
@@ -15321,6 +15355,8 @@ meet_tower_build(DyadicCtx *ctx, const MeetPoint *m, double ox, double oy,
         out->t.depth--;
       return (sh == 2) ? 2 : ((sh < 0) ? 0 : 1);
     }
+    case MEET_ORIGIN:
+      return tower_point_origin(ctx, m->p, ox, oy, out) ? 1 : 2;
     default:
       return 0;
   }
@@ -19843,7 +19879,7 @@ towerseg_meet_circle(DyadicCtx *ctx, const Edge *p, const Edge *q,
     {
       out[n].m.kind = MEET_LINECIRCLE;
       out[n].m.p = p; out[n].m.q = q;
-      out[n].m.sigma = r ? 1 : -1;
+      out[n].m.sigma = (disc == 0) ? 0 : (r ? 1 : -1);
       /* The segment leaves the disc at its farther root: its direction
        * crossed with the tangent of a counterclockwise circle has the sign
        * of the root; a touching, the one root of the line, crosses nothing,
@@ -22960,13 +22996,23 @@ edge_extent(const Edge *e, double box[4])
 static int meets_order_ctx(ArcsegArena *arena, const Edge *e, bool ccw,
   const MeetPoint *a, const MeetPoint *b);
 
+/* Whether one of the two edges that meet at a point is the offset of an input
+ * arc (#edges_add_offset_arc) */
+static inline bool
+meet_of_offset(const MeetPoint *m)
+{
+  return (m->p && m->p->ext->offset) || (m->q && m->q->ext->offset);
+}
+
 int
 meets_order_exact(const Edge *e, bool ccw, const MeetPoint *a,
   const MeetPoint *b)
 {
-  /* Meetings no double holds, and the segments between them, are ordered
-   * in their towers of square roots (#meets_order_tower) */
-  if (e->ext->from || a->kind >= MEET_TANGENT || b->kind >= MEET_TANGENT)
+  /* Meetings no double holds, the segments between them and the offset of an
+   * input arc, whose circle no double holds, are ordered in their towers of
+   * square roots (#meets_order_tower) */
+  if (e->ext->from || e->ext->offset || meet_of_offset(a) ||
+      meet_of_offset(b) || a->kind >= MEET_TANGENT || b->kind >= MEET_TANGENT)
     return meets_order_tower(e, ccw, a, b);
   /* The terms are products of many differences of coordinates, exact while
    * none leaves the range of doubles: the edges are read scaled by the power

@@ -682,14 +682,7 @@ transformation_families:
     - occurrenceOrigins
   - ops:
     - occurrences
+  - ops:
     - tprecision
-  - lit: '-- CREATE FUNCTION tsample(trgeometry, duration interval,
-
-      --   torigin timestamptz DEFAULT ''-infinity'', zone text DEFAULT ''UTC'')
-
-      --   RETURNS trgeometry
-
-      --   AS ''MODULE_PATHNAME'', ''Temporal_tsample''
-
-      --   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;'
-    glue: true
+  - ops:
+    - tsample

@@ -3143,10 +3143,10 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
    * relationships read it (#tgeo_different_dimensions): in two dimensions by
    * a value without Z, which keeps its own dimensions as
    * #trgeometry_restrict_geom keeps them, and in three dimensions by a
-   * point with Z held at each instant, which the exact 3D intersects tells to
-   * meet the geometry or not (#tpointinst_restrict_geom_iter); the path of a
-   * point with Z in linear interpolation crosses the faces of the geometry at
-   * instants no kernel dates, and a geography is not read in three
+   * point with Z: an instant meets the geometry where the exact 3D intersects
+   * holds (#tpointinst_restrict_geom_iter), and the path of a point in linear
+   * interpolation during the periods the crossings of its faces bound
+   * (#tpoint_linear_restrict_geom3d). A geography is not read in three
    * dimensions. No value has an M, so that of the geometry is not read */
   bool readz = FLAGS_GET_Z(gs->gflags) && MEOS_FLAGS_GET_Z(temp->flags);
   if (readz != (bool) FLAGS_GET_Z(gs->gflags) || FLAGS_GET_M(gs->gflags))
@@ -3169,12 +3169,7 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
 
   if (FLAGS_GET_Z(gs->gflags) && temp->subtype != TINSTANT &&
       MEOS_FLAGS_LINEAR_INTERP(temp->flags))
-  {
-    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-      "Restriction of a %s with Z in linear interpolation to a geometry "
-      "with Z is not implemented", meostype_name(temp->temptype));
-    return NULL;
-  }
+    return tpoint_linear_restrict_geom3d(temp, gs, atfunc);
 
   /* A geodetic point travels the great circle between two positions and a
    * geography is bounded by great-circle edges, neither of which a clip of

@@ -539,6 +539,34 @@ whose smallest enclosing circle is no larger than `r` lies within the
 distance of its own ring and is covered whole, the radius of that circle
 compared with `r` exactly from the points that define it.
 
+**A surface whose shell winds around no point is buffered as the line its
+shell draws.** Such a shell runs out and back along itself, or is one point
+repeated, so the points of the surface are those of its linework, and its buffer
+is that of the closed line of the shell, or the disc about the point. The
+question is exact: the shell winds around no point where, at every vertex and for
+every line through it, as many segments of the line leave the vertex as reach it.
+An area of 0 does not answer it, the two lobes of a figure of eight cancelling
+in the area. The shell of a curve polygon is read the same way, an arc cancelling
+with the arc of the same three points run back; a shell whose way back writes
+one circle with other points is not told, and its buffer is then not the one of
+its linework. Such a surface is one member of a multi
+geometry or a collection.
+
+**Curves that touch are cut where one of them ends.** Two curves that touch
+within both leave the winding number on either side of each as it is, so the
+touching is no node of the arrangement. Where one of them ends at the touching,
+as the offset of an arc does on a line along its tangent, the curve going on from
+there may pass to the other side, and the other curve is cut at that end. The
+curves leaving one point are ordered around it by their directions and, along
+one tangent, by how they bend, the radius of the offset of an arc compared in
+the root that holds it.
+
+**The circle of an arc whose ends nearly meet is measured from one of them.**
+Its centre divides by the turn of the three points, which two long sides along
+each other leave within their rounding and the short side between the ends does
+not. An offset going nearly all the way around is a side of the region though
+its two ends are written at one point.
+
 **A flat or a square cap is read off strips.** A flat cap leaves out the half
 disc about an end, part of which the disc about the vertex before it may
 cover; a curve turning back across the end would take that part from the
@@ -590,8 +618,9 @@ raise the same error, and a polygon that encloses no area answers an empty one.
 
 **Where the arrangement leaves a question open**, the buffer of a polygon is
 built on the older path, whose answers read the tolerances of section 3 and
-are outside this document's guarantee; the buffer of a line is declined, since
-no other path answers it exactly; the erosion of a polygon holding a ring that
+are outside this document's guarantee; the buffer of a line, of a curve, of a
+curve polygon and of any geometry holding one is declined, since no other path
+answers it exactly; the erosion of a polygon holding a ring that
 encloses no area is built on the older path. So is the buffer of a lone point,
 whose disc that path writes as its whole circle, of a curve under
 a flat or a square cap ending in an arc whose radius is not told apart from

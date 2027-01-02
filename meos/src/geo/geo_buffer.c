@@ -12278,6 +12278,190 @@ buffer_join_line_offsets(const POINTARRAY *pa, double radius, JoinStyle join,
   return ok;
 }
 
+/* A point a walk leaves or reaches along a segment, or an arc of it: the
+ * point, the other end, the middle of an arc or NULL, and 1 where the walk
+ * runs from the point and -1 where it runs to it */
+typedef struct
+{
+  const double *v;
+  const double *q;
+  const double *m;
+  int sign;
+} BufferWalkEnd;
+
+/* Order two points given by their coordinates as #buffer_point2d_cmp does */
+static inline int
+buffer_coords_cmp(const double *a, const double *b)
+{
+  const POINT2D p = {a[0], a[1]}, q = {b[0], b[1]};
+  return buffer_point2d_cmp(&p, &q);
+}
+
+/*
+ * Order two ends by their points, the segments before the arcs, the segments
+ * of a point by the line they lie on and the arcs by their other points: 0 for
+ * two segments of one line, whichever side of the point each lies on, and for
+ * one arc. The directions of the lines are taken in the half plane past the
+ * point in the order of the points, where the sign of a cross product orders
+ * them (#cross_product_sign, exact)
+ */
+static int
+buffer_walk_end_cmp(const void *a, const void *b)
+{
+  const BufferWalkEnd *e = (const BufferWalkEnd *) a;
+  const BufferWalkEnd *f = (const BufferWalkEnd *) b;
+  int c = buffer_coords_cmp(e->v, f->v);
+  if (c != 0)
+    return c;
+  if (! e->m != ! f->m)
+    return e->m ? 1 : -1;
+  if (e->m)
+  {
+    c = buffer_coords_cmp(e->q, f->q);
+    return (c != 0) ? c : buffer_coords_cmp(e->m, f->m);
+  }
+  return - cross_product_sign(e->v[0], e->v[1], e->q[0], e->q[1],
+      e->v[0], e->v[1], f->q[0], f->q[1]) *
+    buffer_coords_cmp(e->v, e->q) * buffer_coords_cmp(f->v, f->q);
+}
+
+/**
+ * @brief Return true where a closed walk winds around no point, decided
+ * exactly
+ * @details A walk winds around no point where it runs along every stretch of
+ * it as often one way as the other. Along a line, the number of times it runs
+ * one way less the other changes at a point by the segments of the line leaving
+ * it less those reaching it, and is 0 far away, so it is 0 everywhere where the
+ * two are as many at every point and for every line through it. An area of 0 is
+ * not enough: the two lobes of a figure of eight cancel in the area and
+ * not here. An arc cancels with the arc of the same three points run back; a
+ * walk holding one circle written with other points, or a whole circle, is not
+ * told to wind around nothing
+ * @param[in] w,n The elements of the walk (#buffer_curve_elems)
+ */
+static bool
+buffer_walk_winds_around_nothing(const BufferWalkElem *w, uint32_t n)
+{
+  BufferWalkEnd *ends = palloc(sizeof(BufferWalkEnd) * 2 * Max(n, 1u));
+  uint32_t k = 0;
+  bool result = true;
+  for (uint32_t i = 0; i < n && result; i++)
+  {
+    const double *a = w[i].p[0], *b = w[i].p[2];
+    if (w[i].half)
+      result = false;
+    else if (w[i].arc)
+      ends[k++] = (buffer_coords_cmp(a, b) < 0) ?
+        (BufferWalkEnd) {a, b, w[i].p[1], 1} :
+        (BufferWalkEnd) {b, a, w[i].p[1], -1};
+    else
+    {
+      ends[k++] = (BufferWalkEnd) {a, b, NULL, 1};
+      ends[k++] = (BufferWalkEnd) {b, a, NULL, -1};
+    }
+  }
+  if (result && k > 0)
+    qsort(ends, k, sizeof(BufferWalkEnd), buffer_walk_end_cmp);
+  for (uint32_t i = 0; i < k && result; )
+  {
+    int sum = 0;
+    uint32_t j = i;
+    while (j < k && buffer_walk_end_cmp(&ends[i], &ends[j]) == 0)
+      sum += ends[j++].sign;
+    result = sum == 0;
+    i = j;
+  }
+  pfree(ends);
+  return result;
+}
+
+/**
+ * @brief Add to an edge array the offset curves of a surface whose shell winds
+ * around no point, or to an array of points its one point
+ * @details Such a shell runs out and back along itself, or repeats one point,
+ * and bounds no region (#buffer_walk_winds_around_nothing): the points of the
+ * surface are those of its linework, so its buffer is that of the closed curve
+ * of the shell (#buffer_curve_member_offsets with round joins,
+ * #buffer_join_line_offsets with the others), which its holes add nothing to
+ * @param[in] geom Geometry, not empty
+ * @param[in] radius Distance, positive
+ * @param[in] join Join style
+ * @param[in] limit The mitre limit, positive
+ * @param[in,out] keep The blocks kept for the arrangement
+ * @param[in,out] pts The points gathered, of POINT2D
+ * @param[in,out] edges Edges, appended to
+ * @param[out] ok False where the curves of such a shell are not told
+ * @return False for a geometry that is no polygon or curve polygon or whose
+ * shell is not told to be one, nothing then appended
+ */
+static bool
+buffer_flat_shell_offsets(const LWGEOM *geom, double radius, JoinStyle join,
+  double limit, BufferKeep *keep, MeosArray *pts, MeosArray *edges, bool *ok)
+{
+  /* The line borrows the points of the shell, which the polygon owns */
+  LWLINE line = {.type = LINETYPE, .srid = SRID_UNKNOWN};
+  const LWGEOM *shell;
+  if (geom->type == POLYGONTYPE)
+  {
+    line.points = ((const LWPOLY *) geom)->rings[0];
+    line.flags = line.points->flags;
+    shell = (const LWGEOM *) &line;
+  }
+  else if (geom->type == CURVEPOLYTYPE)
+    shell = ((const LWCURVEPOLY *) geom)->rings[0];
+  else
+    return false;
+  /* The area of a shell that winds around nothing is 0, and so is that of the
+   * ring through the points writing its arcs, a question of one pass asked
+   * before the walk is ordered */
+  if (lwgeom_is_empty(shell) ||
+      (shell->type == LINETYPE &&
+        ! ring_encloses_no_area(((const LWLINE *) shell)->points)) ||
+      (shell->type == CIRCSTRINGTYPE &&
+        ! ring_encloses_no_area(((const LWCIRCSTRING *) shell)->points)))
+    return false;
+  BufferWalkElem *w = palloc(sizeof(BufferWalkElem) * 2 *
+    Max(buffer_curve_npoints(shell), 1u));
+  uint32_t n = 0;
+  bool flat = buffer_curve_elems(shell, w, &n), arcs = false;
+  /* The points of the walk, the middles of its arcs among them */
+  POINTARRAY *pa = ptarray_construct_empty(0, 0, 2 * n + 1);
+  for (uint32_t i = 0; i < n && flat; i++)
+    for (int k = 0; k < (w[i].arc ? 2 : 1); k++)
+    {
+      const POINT4D p = {w[i].p[k][0], w[i].p[k][1], 0.0, 0.0};
+      ptarray_append_point(pa, &p, LW_TRUE);
+      arcs |= w[i].arc;
+    }
+  if (flat && n > 0)
+  {
+    const POINT4D p = {w[n - 1].p[2][0], w[n - 1].p[2][1], 0.0, 0.0};
+    ptarray_append_point(pa, &p, LW_TRUE);
+  }
+  flat = flat && ring_encloses_no_area(pa) &&
+    buffer_walk_winds_around_nothing(w, n);
+  if (flat && n == 0)
+  {
+    POINT4D p;
+    *ok = lwgeom_startpoint(shell, &p) == LW_SUCCESS;
+    if (*ok)
+    {
+      const POINT2D q = {p.x, p.y};
+      meos_array_add(pts, (void *) &q);
+    }
+  }
+  else if (flat && join == JOIN_ROUND)
+    *ok = buffer_curve_member_offsets(shell, radius, ENDCAP_ROUND, keep,
+      edges);
+  /* Bevel and mitre joins are offset on segments */
+  else if (flat)
+    *ok = ! arcs && buffer_join_line_offsets(pa, radius, join, limit,
+      ENDCAP_ROUND, keep, pts, edges);
+  ptarray_free(pa);
+  pfree(w);
+  return flat;
+}
+
 /**
  * @brief Add to an edge array the offset curves of a geometry and gather its
  * points, every member of a collection in turn, nested collections included
@@ -12293,7 +12477,8 @@ buffer_join_line_offsets(const POINTARRAY *pa, double radius, JoinStyle join,
  * the rounding certificate of its rings (#buffer_round_line_rings) and never
  * reaches here. Bevel and mitre joins are offset on points, lines and
  * polygons, a curve polygon or a curve answered by no edge array here with
- * them
+ * them, but where the surface is flat and of segments. A surface whose shell
+ * winds around no point is offset as its linework (#buffer_flat_shell_offsets)
  * @param[in] geom Geometry
  * @param[in] radius Distance, positive
  * @param[in] join Join style
@@ -12311,6 +12496,10 @@ buffer_member_offsets(const LWGEOM *geom, double radius, JoinStyle join,
 {
   if (lwgeom_is_empty(geom))
     return true;
+  bool ok;
+  if (buffer_flat_shell_offsets(geom, radius, join, limit, keep, pts, edges,
+        &ok))
+    return ok;
   switch (geom->type)
   {
     case POINTTYPE:
@@ -13293,19 +13482,21 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
   }
 }
 
-/* Whether a geometry is a line or holds one among its members, nested
- * collections included, as #buffer_member_offsets reaches them */
+/* Whether a geometry is a line, a curve or a curve polygon or holds one among
+ * its members, nested collections included, as #buffer_member_offsets reaches
+ * them */
 static bool
-buffer_has_line(const LWGEOM *geom)
+buffer_has_curve(const LWGEOM *geom)
 {
-  if (geom->type == LINETYPE)
+  if (geom->type == LINETYPE || geom->type == CIRCSTRINGTYPE ||
+      geom->type == COMPOUNDTYPE || geom->type == CURVEPOLYTYPE)
     return true;
   if (geom->type != MULTILINETYPE && geom->type != MULTICURVETYPE &&
-      geom->type != COLLECTIONTYPE)
+      geom->type != MULTISURFACETYPE && geom->type != COLLECTIONTYPE)
     return false;
   const LWCOLLECTION *c = (const LWCOLLECTION *) geom;
   for (uint32_t i = 0; i < c->ngeoms; i++)
-    if (buffer_has_line(c->geoms[i]))
+    if (buffer_has_curve(c->geoms[i]))
       return true;
   return false;
 }
@@ -13396,8 +13587,8 @@ buffer_lwgeom_serialize(const GSERIALIZED *gs, LWGEOM *lwg, double size,
       arrange_rings_free(rings, nrings);
       pfree(owner);
     }
-    if (join_style != JOIN_ROUND && (offset || lwg->type == LINETYPE ||
-        lwg->type == MULTILINETYPE) && buffer_has_line(lwg))
+    if ((offset || lwg->type == LINETYPE || lwg->type == MULTILINETYPE) &&
+        buffer_has_curve(lwg))
     {
       lwgeom_free(lwg);
       return NULL;
