@@ -186,7 +186,7 @@ tpose(trgeometry) → tpose
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tpose(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.5)@2001-01-02]'));
--- [Pose(POINT(0 0),0)@..., Pose(POINT(10 0),0.5)@...]
+-- [Pose(POINT(0 0),0)@2001-01-01, Pose(POINT(10 0),0.5)@2001-01-02]
 </programlisting>
 			</listitem>
 
@@ -201,7 +201,7 @@ tgeogpoint(trgeometry) → tgeogpoint
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tgeompoint(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]'));
--- [POINT(0 0)@..., POINT(10 0)@...]
+-- [POINT(0 0)@2001-01-01, POINT(10 0)@2001-01-02]
 </programlisting>
 			</listitem>
 
@@ -1115,9 +1115,8 @@ SELECT tIntersects(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
 SELECT tCovers(trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]',
   geometry 'Point(0.5 2)');
--- {[t@2001-01-01 00:00:00, t@2001-01-01 03:00:00],
---  (f@2001-01-01 03:00:00, f@2001-01-01 21:00:00),
---  [t@2001-01-01 21:00:00, t@2001-01-02 00:00:00]}
+/* {[t@2001-01-01, t@2001-01-01 03:00:00], (f@2001-01-01 03:00:00,
+   t@2001-01-01 21:00:00, t@2001-01-02]} */
 </programlisting>
 				<para><varname>tDwithin</varname> utiliza la distancia temporal de <xref linkend="trgeometry_distance"/>, con los mismos requisitos sobre las geometrías. Su resultado cambia en los instantes exactos en los que la distancia cruza la distancia dada. En el ejemplo, un cuadrado gira un cuarto de vuelta junto a un punto. Está a menos de 1.7 del punto desde las 07:26:20 hasta las 16:33:39.</para>
 				<programlisting language="sql" xml:space="preserve">
