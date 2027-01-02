@@ -56,13 +56,14 @@ var searchData=
   ['double2_53',['double2',['../structdouble2.html',1,'']]],
   ['double3_54',['double3',['../structdouble3.html',1,'']]],
   ['double4_55',['double4',['../structdouble4.html',1,'']]],
-  ['dwithingrid_56',['DWithinGrid',['../structDWithinGrid.html',1,'']]],
-  ['dwithinwalker_57',['DWithinWalker',['../structDWithinWalker.html',1,'']]],
-  ['dyadicctx_58',['DyadicCtx',['../structDyadicCtx.html',1,'']]],
-  ['dyadicctxmark_59',['DyadicCtxMark',['../structDyadicCtxMark.html',1,'']]],
-  ['dyadicprepared_60',['DyadicPrepared',['../structDyadicPrepared.html',1,'']]],
-  ['dyadicwide_61',['DyadicWide',['../structDyadicWide.html',1,'']]],
-  ['dyadicwidearena_62',['DyadicWideArena',['../structDyadicWideArena.html',1,'']]],
-  ['dyadicwidemark_63',['DyadicWideMark',['../structDyadicWideMark.html',1,'']]],
-  ['dyadicx_64',['DyadicX',['../unionDyadicX.html',1,'']]]
+  ['doublevec_56',['DoubleVec',['../structDoubleVec.html',1,'']]],
+  ['dwithingrid_57',['DWithinGrid',['../structDWithinGrid.html',1,'']]],
+  ['dwithinwalker_58',['DWithinWalker',['../structDWithinWalker.html',1,'']]],
+  ['dyadicctx_59',['DyadicCtx',['../structDyadicCtx.html',1,'']]],
+  ['dyadicctxmark_60',['DyadicCtxMark',['../structDyadicCtxMark.html',1,'']]],
+  ['dyadicprepared_61',['DyadicPrepared',['../structDyadicPrepared.html',1,'']]],
+  ['dyadicwide_62',['DyadicWide',['../structDyadicWide.html',1,'']]],
+  ['dyadicwidearena_63',['DyadicWideArena',['../structDyadicWideArena.html',1,'']]],
+  ['dyadicwidemark_64',['DyadicWideMark',['../structDyadicWideMark.html',1,'']]],
+  ['dyadicx_65',['DyadicX',['../unionDyadicX.html',1,'']]]
 ];
