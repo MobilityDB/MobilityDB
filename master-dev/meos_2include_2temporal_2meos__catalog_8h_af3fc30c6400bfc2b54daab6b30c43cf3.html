@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: meosoper_from_string</title>
+<title>MobilityDB: meosoper_find</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -109,7 +109,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2meos__catalog_8h_a8afd8b1dd9c9bb2cd77016a80bc36492.html#a8afd8b1dd9c9bb2cd77016a80bc36492">geoset_type</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2meos__catalog_8h_a3378dbff47d5de2b7aa2b013e29815b6.html#a3378dbff47d5de2b7aa2b013e29815b6">meos_basetype</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__setspan__inout_ga2cd769d6f19248feb989dbb588c21fd8.html#ga2cd769d6f19248feb989dbb588c21fd8">meos_typeof_hexwkb</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2include_2temporal_2meos__catalog_8h_abf0a82347f8b22a39718c8b4d714f4c7.html#abf0a82347f8b22a39718c8b4d714f4c7">meosoper_from_string</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2include_2temporal_2meos__catalog_8h_af3fc30c6400bfc2b54daab6b30c43cf3.html#af3fc30c6400bfc2b54daab6b30c43cf3">meosoper_find</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2meos__catalog_8h_a7c840081eeaf8d0db64f3095beaa565c.html#a7c840081eeaf8d0db64f3095beaa565c">meosoper_from_string</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2meos__catalog_8h_a8b78d4d0f4b56ec512fc03a1b321f4d3.html#a8b78d4d0f4b56ec512fc03a1b321f4d3">meosoper_name</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2meos__catalog_8h_a05df1d1fd2c829ee784b125ed34e8401.html#a05df1d1fd2c829ee784b125ed34e8401">MeosType</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2meos__catalog_8h_a477e01535e7e07873f569b3202199787.html#a477e01535e7e07873f569b3202199787">meostype_camel_name</a></td></tr>
@@ -166,14 +167,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="abf0a82347f8b22a39718c8b4d714f4c7" name="abf0a82347f8b22a39718c8b4d714f4c7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abf0a82347f8b22a39718c8b4d714f4c7">&#9670;&#160;</a></span>meosoper_from_string()</h2>
+<a id="af3fc30c6400bfc2b54daab6b30c43cf3" name="af3fc30c6400bfc2b54daab6b30c43cf3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af3fc30c6400bfc2b54daab6b30c43cf3">&#9670;&#160;</a></span>meosoper_find()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870db">MeosOper</a> meosoper_from_string </td>
+          <td class="memname"><a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870db">MeosOper</a> meosoper_find </td>
           <td>(</td>
           <td class="paramtype">const char *&#160;</td>
           <td class="paramname"><em>str</em></td><td>)</td>
@@ -182,11 +183,14 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Fetch the operator number from its name. </p>
-<ul>
-<li>[in] str Name of the type <dl class="section note"><dt>Note</dt><dd>An operator of a family the build leaves out has no name, so its entry of <a class="el" href="meos_2src_2temporal_2meos__catalog_8c_af9c9a1ee5c7ecc2a5c18272fd2862a1a.html#af9c9a1ee5c7ecc2a5c18272fd2862a1a" title="Global constant array containing the operator names corresponding to the enumeration MeosOper defined...">MEOS_OPER_NAMES</a> is skipped </dd></dl>
-</li>
-</ul>
+<p>Return the operator whose name is a string, <code>UNKNOWN_OP</code> where MEOS has none of that name. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">str</td><td>Name of the operator </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section note"><dt>Note</dt><dd>An operator of a family the build leaves out has no name, so its entry of <a class="el" href="meos_2src_2temporal_2meos__catalog_8c_af9c9a1ee5c7ecc2a5c18272fd2862a1a.html#af9c9a1ee5c7ecc2a5c18272fd2862a1a" title="Global constant array containing the operator names corresponding to the enumeration MeosOper defined...">MEOS_OPER_NAMES</a> is skipped </dd></dl>
 
 </div>
 </div>
