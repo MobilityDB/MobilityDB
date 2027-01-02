@@ -25,6 +25,8 @@ each commit it rewrites, and the lines it is approved for.
 - `fix/trgeometry-distance-near-miss` rewrites `02eaa09cfa` (2): 2 lines of a comment of `trgeo_distance.c`, which state where the distance at an extremum comes from.
 - `feat/restrict-3d-linear-geometry` rewrites `c088ca94dd` (3): 3 lines of test 700, a restriction to a geometry with Z refused in linear interpolation, which answers.
 - `fix/trgeometry-box-restriction-turning` rewrites `6e22d6c736` (1): 1 line of `trgeo_spatialfuncs.c`, the comment of a parameter of a function that goes.
+- `feat/trgeometry-3d-linear-translation` rewrites `47d51bf743` (16), rewrites `5297c3b9f5` (9), rewrites `02eaa09cfa` (2): 27 lines rewritten, 16 of `tcellindex.c` whose cross product becomes the shared one and 11 of `trgeo_distance.c` which the distance in three dimensions joins.
+- `fix/trgeometry-3d-step-exact-places` rewrites `5c5c726682` (1): 1 line of `trgeo_spatialfuncs.c`, which reads the placed body at its exact place.
 
 ## The merged tasks
 
