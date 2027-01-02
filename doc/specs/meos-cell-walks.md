@@ -78,7 +78,9 @@ with edges of its own kind:
   latitude, between the vertices of the cell. Every decision is the sign of a
   2x2 determinant on the input coordinates.
 - **`tgeogpoint`:** the edges are great-circle arcs. Every decision is the
-  sign of a 3x3 determinant on the geodetic positions of the vertices.
+  sign of a 3x3 determinant on the geodetic positions of the vertices. The
+  great circle is the path of a temporal geography point between two
+  instants, as [Geodetic Operations](meos-geodetic-ops.md) states it.
 
 A **geodetic position** is the vector whose components are the doubles
 nearest cos(lat)·cos(lon), cos(lat)·sin(lon) and sin(lat) of the input

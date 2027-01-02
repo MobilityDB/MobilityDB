@@ -767,7 +767,8 @@ A function that takes a tolerance as an argument, such as
 
 - **Geodetic distances.** A distance on the spheroid is not a rational of the
   coordinates; MEOS computes it by iteration, accurate to the iteration and
-  not the nearest double.
+  not the nearest double. How a geodetic value moves, is measured and is
+  decided is stated in [Geodetic Operations](meos-geodetic-ops.md).
 - **Sums of distances.** The length of a trajectory adds one distance per
   segment, each rounded, so the length is not the nearest double of the exact
   length.
