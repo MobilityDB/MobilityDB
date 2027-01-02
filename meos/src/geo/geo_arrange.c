@@ -1065,6 +1065,24 @@ arr_cross_ivals(const Edge *p, const Edge *q, Ival *tp, Ival *tq, Ival *bx,
   return;
 }
 
+/* Narrow the box of a node where the lines of two segments cross to the part
+ * it shares with the two doubles on either side of each coordinate. Each
+ * coordinate is the double nearest the exact one (#linesegm_crossing_exact),
+ * which lies between these two, so the box holds the crossing, also where the
+ * segments are nearly parallel and the quotients of #arr_cross_ivals have no
+ * bound. A box sharing no point with them stays as it is, never inverted */
+static inline void
+arr_node_cross_box(ArrNode *nd)
+{
+  Ival bx = arr_ival_both(nd->bx, ival_out(nd->x, nd->x));
+  Ival by = arr_ival_both(nd->by, ival_out(nd->y, nd->y));
+  if (bx.lo <= bx.hi)
+    nd->bx = bx;
+  if (by.lo <= by.hi)
+    nd->by = by;
+  return;
+}
+
 /**
  * @brief Node two segments where they meet
  */
@@ -1116,6 +1134,7 @@ arr_meet_segments(Arr *a, uint32_t i, uint32_t j)
   a->nodes[node].cross = arr_cross_new(a, node, i, j, sign);
   Ival tp, tq;
   arr_cross_ivals(p, q, &tp, &tq, &a->nodes[node].bx, &a->nodes[node].by);
+  arr_node_cross_box(&a->nodes[node]);
   ArrMeet m = {MEET_SEGSEG, arr_edge_ref(a, i), arr_edge_ref(a, j), 0,
     0.0, 0.0, NULL};
   arr_cut(a, i, node, tp, m);
@@ -1613,6 +1632,7 @@ arr_meet_stretches(Arr *a, uint32_t i, uint32_t j)
       a->nodes[node].cross = arr_cross_new(a, node, i, j, sign);
       a->nodes[node].bx = bx;
       a->nodes[node].by = by;
+      arr_node_cross_box(&a->nodes[node]);
     }
     arr_cut(a, i, node, ti, m);
     arr_cut(a, j, node, tj, m);
@@ -9362,6 +9382,7 @@ arr_end_node_meet(Arr *a, const ArrMeet *end, const Ival *box)
       q->x2, q->y2);
     Ival tp, tq;
     arr_cross_ivals(p, q, &tp, &tq, &nd->bx, &nd->by);
+    arr_node_cross_box(nd);
   }
   else
   {

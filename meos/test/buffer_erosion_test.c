@@ -222,6 +222,29 @@ main(void)
     "join=mitre mitre_limit=2.2", 2836642.9754167635);
   erosion_area_is("Polygon(" AROUND "," TRI1 "," TRI2 ")", -10.0,
     "join=mitre mitre_limit=2.2", 3772189.4302955634);
+  /* A square with a hole out and back along a segment of length 4, or of one
+   * point repeated, which takes the buffer of that segment or the disc about
+   * the point out of the eroded square */
+  #define SEG4 "(3 5,7 5,5 5,3 5)"
+  erosion_area_is("Polygon(" BOX10 "," SEG4 ")", -1.0, "", 56.0 - pi);
+  erosion_area_is("Polygon(" BOX10 "," SEG4 ")", -1.0, "join=bevel", 56.0);
+  erosion_area_is("Polygon(" BOX10 "," SEG4 ")", -1.0, "join=mitre", 56.0);
+  erosion_area_is("Polygon(" BOX10 ",(5 5,5 5,5 5,5 5))", -1.0, "",
+    64.0 - pi);
+  /* One point repeated on the right side of another hole, of a square the
+   * distance leaves nothing of, being more than half its side */
+  #define DOT "Polygon((0 0,2 0,2 2,0 2,0 0)," \
+    "(0.8 0.7,1.8 0.7,1.8 1.2,0.8 0.7),(1.8 0.9,1.8 0.9,1.8 0.9,1.8 0.9))"
+  erosion_area_is(DOT, -1.1, "", 0.0);
+  erosion_area_is(DOT, -1.1, "join=bevel", 0.0);
+  erosion_area_is(DOT, -1.1, "join=mitre", 0.0);
+  /* A distance of half the side leaves nothing of a square, nor does one
+   * holding the whole square, and a smaller one leaves the rest of each */
+  erosion_area_is("MultiPolygon((" BOX10 ",(5 5,5 5,5 5,5 5)),"
+    "((20 0,22 0,22 2,20 2,20 0)))", -5.0, "", 0.0);
+  erosion_area_is("Polygon(" BOX10 "," SEG4 ")", -7.5, "", 0.0);
+  erosion_area_is("MultiPolygon((" BOX10 "," SEG4 "),"
+    "((20 0,22 0,22 2,20 2,20 0)))", -0.5, "", 82.0 - 4.0 - pi / 4.0);
   /* A distance far beyond the polygon leaves nothing of it */
   erosion_area_is(HOLED, -1e15, "join=mitre", 0.0);
   erosion_area_is(HOLED, -1e300, "join=bevel", 0.0);

@@ -124,12 +124,9 @@ trgeoseq_tposeseq(const TSequence *seq)
  */
 bool
 trgeoseq_make_valid(const GSERIALIZED *geom, TInstant **instants,
-  int count, bool lower_inc, bool upper_inc, bool linear)
+  int count, bool lower_inc, bool upper_inc, interpType interp)
 {
-  if (! tsequence_make_valid(instants, count, lower_inc, upper_inc, linear))
-    return false;
-  if (! ensure_valid_tinstarr(instants, count, MERGE_NO,
-      linear ? LINEAR : STEP))
+  if (! tsequence_make_valid(instants, count, lower_inc, upper_inc, interp))
     return false;
   for (int i = 0; i < count; ++i)
     if (MEOS_FLAGS_GET_GEOM(instants[i]->flags))

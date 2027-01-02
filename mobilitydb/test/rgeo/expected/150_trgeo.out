@@ -204,6 +204,22 @@ SELECT trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));SRID=3812;Pose(Point(1 1
 ERROR:  The SRID of the pose (3812) does not match the SRID of the trgeometry (5676)
 LINE 2: SELECT trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));SRID...
                           ^
+-- A step value holds its last pose up to an exclusive end, in every input
+SELECT trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(2 2), 0)@2001-01-02)';
+ERROR:  Invalid end value for temporal sequence with step interpolation
+LINE 1: SELECT trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));[P...
+                          ^
+SELECT trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02)}';
+ERROR:  Invalid end value for temporal sequence with step interpolation
+LINE 1: SELECT trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));{[...
+                          ^
+SELECT trgeometrySeq(ARRAY[trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0)@2001-01-01', 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(2 2), 0)@2001-01-02'], 'step', true, false);
+ERROR:  Invalid end value for temporal sequence with step interpolation
+SELECT trgeometryFromMFJSON(replace(asMFJSON(trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(2 2), 0)@2001-01-02]'), '"upper_inc":true', '"upper_inc":false'));
+ERROR:  Invalid end value for temporal sequence with step interpolation
+-- The byte of the bounds of the sequence
+SELECT trgeometryFromBinary(set_byte(asBinary(trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(2 2), 0)@2001-01-02]', 'NDR'), 85, 1));
+ERROR:  Invalid end value for temporal sequence with step interpolation
 -------------------------------------------------------------------------------
 SELECT asMFJSON(trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.123456789)@2001-01-01', 6);
                                                                                                                                           asmfjson                                                                                                                                           
