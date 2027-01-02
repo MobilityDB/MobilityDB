@@ -76,6 +76,8 @@ ForgetMEOSPROJSRSCache(void *arg UNUSED)
   for (uint32_t i = 0; cache && i < cache->PROJSRSCacheCount; i++)
   {
     LWPROJ *pj = cache->MEOSPROJSRSCache[i].projection;
+    pj_region_destroy(cache->MEOSPROJSRSCache[i].region);
+    cache->MEOSPROJSRSCache[i].region = NULL;
     if (pj && pj->pj)
     {
       proj_destroy(pj->pj);

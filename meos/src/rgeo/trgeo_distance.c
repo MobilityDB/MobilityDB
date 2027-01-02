@@ -1070,9 +1070,10 @@ dist_lift_walk(DistLift *lift, const DistMotion *ma, Datum start1,
  * distance.  The instants are the events of each pair while it is the
  * closest and the corners, in time order, each at its nearest microsecond
  * (#dist_event_time).  The value at a corner is the one of the pair that was
- * closest before it, equal to the one that is closest after it.  At an end of
- * the segment, the value is the distance between the operands placed there
- * (#dist_values) where the walk is exact, as in #dist_lift_walk().
+ * closest before it, equal to the one that is closest after it, or #DBL_MAX
+ * where #dist2d_seq_exact_values() sets it.  At an end of the segment, the
+ * value is the distance between the operands placed there (#dist_values)
+ * where the walk is exact, as in #dist_lift_walk().
  */
 static bool
 dist_lift_parts(DistLift *lift, const DistMotion *ma, Datum start1,
@@ -1132,8 +1133,12 @@ dist_lift_parts(DistLift *lift, const DistMotion *ma, Datum start1,
       while (a < nactive - 1 && active[a].t1 < tmin)
         a++;
       int from = 0;
-      dist = distpiece_dist(dist_piece_at(&ev[active[a].part], &from, tmin),
-        tmin);
+      const DistPiece *p = dist_piece_at(&ev[active[a].part], &from, tmin);
+      dist = distpiece_dist(p, tmin);
+      /* The least of two distances has no minimum where they cross, so the
+       * corner takes the distance at its microsecond */
+      if (! lift->exact && ! p->zero)
+        dist = DBL_MAX;
     }
     else if (kmin >= 0)
       dist = ev[kmin].ev[next[kmin]++].dist;
@@ -1353,14 +1358,17 @@ dist_lift_seq(const DistOps *ops, const TSequence *seq1,
 }
 
 /**
- * @brief Set the value of each instant of @p dist to the exact distance
- * between the rigid geometry @p seq and the static geometry of @p ops
- * @details The least of the distances to the parts has its corners at the
- * nearest microsecond of the instants where two parts are at the same
- * distance, and the value of the walk at its other events, see
+ * @brief Set the value of each instant of @p dist to the distance between the
+ * rigid geometry @p seq and the static geometry of @p ops
+ * @details The instants are those of the walks of the parts, see
  * #dist_lift_parts().  The function computes the distance at each instant,
- * see #dist_pose_geo().  Then the result is exact at each instant, as for one
- * part, see #dist_lift_segm().
+ * see #dist_pose_geo().
+ *
+ * An event inside a segment is at a time that is not a microsecond, and the
+ * walk gives the distance at that time.  Where it is less than the distance at
+ * the microsecond, the instant takes it, as for one part: a body that meets
+ * the geometry between two microseconds is at the distance 0.  An instant of
+ * @p seq is at its own time and keeps its own distance.
  *
  * An instant whose value is exactly the distance level of @p ops keeps it.
  * Such a value comes from the crossing of the level by the part that is
@@ -1378,11 +1386,15 @@ dist2d_seq_exact_values(const DistOps *ops, TSequence *dist,
 {
   double level = ops->level;
   TInstant **instants = palloc(sizeof(TInstant *) * dist->count);
+  int k = 0;
   for (int i = 0; i < dist->count; i++)
   {
     const TInstant *inst = TSEQUENCE_INST_N(dist, i);
-    bool atlevel = (level >= 0.0 &&
-      DatumGetFloat8(tinstant_value_p(inst)) == level);
+    double value = DatumGetFloat8(tinstant_value_p(inst));
+    bool atlevel = (level >= 0.0 && value == level);
+    while (k < seq->count && TSEQUENCE_INST_N(seq, k)->t < inst->t)
+      k++;
+    bool event = (k == seq->count || TSEQUENCE_INST_N(seq, k)->t != inst->t);
     if (atlevel && ops->npolys == 0)
     {
       instants[i] = tinstant_copy(inst);
@@ -1401,8 +1413,12 @@ dist2d_seq_exact_values(const DistOps *ops, TSequence *dist,
     if (atlevel && ! dist_inside(ops, p))
       instants[i] = tinstant_copy(inst);
     else
-      instants[i] = tinstant_make(Float8GetDatum(dist_pose_geo(ops, p)),
-        T_TFLOAT, inst->t);
+    {
+      double d = dist_pose_geo(ops, p);
+      if (event && value < d)
+        d = value;
+      instants[i] = tinstant_make(Float8GetDatum(d), T_TFLOAT, inst->t);
+    }
     pfree(DatumGetPointer(pose));
   }
   TSequence *result = tsequence_make_free(instants, dist->count,

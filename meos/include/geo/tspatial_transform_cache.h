@@ -45,6 +45,8 @@
 #include <postgres.h>
 /* PostGIS */
 #include <liblwgeom.h>
+/* MEOS */
+#include "geo/pj_region.h"
 
 #define MAX_PROJ_LEN  512
 
@@ -57,6 +59,9 @@ typedef struct struct_PROJSRSCacheItem
   LWPROJ *projection;
   char *authtext; /* auth_name:auth_srid of srid_from, NULL if it has none */
   char *urn;      /* urn:ogc:def:crs:auth_name::auth_srid of srid_from */
+  char *from_def; /* definition of srid_from the projection is made from */
+  char *to_def;   /* definition of srid_to the projection is made from */
+  PJRegion *region; /* what the projection is made of, NULL until asked */
 } PROJSRSCacheItem;
 
 /* PROJ 4 lookup transaction cache methods */

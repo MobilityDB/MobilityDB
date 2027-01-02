@@ -776,6 +776,10 @@ These results are approximate between the values they state:
 | `bodyPointTrajectory` and `centroid` of a body that turns | the point moves on an arc or on a trochoid | the instants of the value | at most `r a^2 / 8`, for a turn by `a` radians of a point at distance `r` from the point the pose places | the distance and the relationships of the temporal rigid geometry |
 | `transform` of a temporal point | the image of a segment in another reference system | the instants of the value | depends on the two systems | the question asked in the system of the input |
 
+The `transform` of a box is a box that holds the transformed region and not the
+smallest one, as [Transforming a box](meos-srid.md#42-transforming-a-box)
+states.
+
 A function that takes a tolerance as an argument, such as
 `douglasPeuckerSimplify`, approximates as much as its caller asks.
 
