@@ -402,6 +402,9 @@ tinstant_merge_array_iter(TInstant **instants, int count, int *newcount)
   /* Ensure the validity of the arguments and compute the bounding box */
   if (! ensure_valid_tinstarr(instants1, count1, MERGE, DISCRETE))
   {
+    /* The instants of a temporal geo are copies */
+    if (tgeo_type(instants[0]->temptype))
+      pfree_array((void **) instants1, count1);
     *newcount = 0;
     return NULL;
   }
