@@ -495,6 +495,7 @@ arcs as arcs (a `CURVEPOLYGON`, or a `MULTISURFACE` of them).
 | polygon, multipolygon | positive | round joins | the region the offset curves wind around at least once |
 | line, multiline | positive | round joins, any cap | the same, each line walked out to its end and back under a round cap; under a flat or a square cap, the strips of its end segments and the buffer with round caps of the line between them |
 | polygon, multipolygon, curve polygon, multisurface | negative | round joins | the region the offset curves of the complement wind around clockwise |
+| polygon, multipolygon | negative | bevel, mitre joins | for each polygon alone, the region the same curves wind around clockwise, each corner a chord or the corner the limit cuts |
 | multipoint | positive | none | the region the circles about its points wind around at least once, a point repeating another dropped |
 | circular string, compound curve, multicurve | positive | round joins, any cap | the region the offset curves wind around at least once, each curve walked out to its end and back, or, under a flat or a square cap, the strips of its end elements and the curve between them |
 | curve polygon, multisurface | positive | round joins | the region the offset curves of its rings wind around at least once |
@@ -602,6 +603,19 @@ exterior: inside it, around it, or crossing it. A polygon whose smallest
 enclosing circle is no larger than `r` holds no point of its erosion. The rings
 of a curve polygon are offset the same way, their arcs as arcs.
 
+**With bevel or mitre joins the corner pieces are taken out as the strips
+are.** As a sum of loops, the curves of a polygon are the polygon walked
+clockwise, the rectangle each edge sweeps into it by `r`, and, at each vertex
+turning into it, the triangle under the chord of a bevel join or the corner of
+a mitre join, cut where the limit does. They wind around a point clockwise
+exactly where the polygon holds it and no such piece does, which is the
+erosion. The cover by a circle is not asked, since a bevel join reaches less
+than `r` from its vertex. A piece swept across a part of the polygon narrower
+than `r` may leave it and reach another polygon of the same multipolygon, which
+it does not erode, so each polygon is arranged alone. No other path places
+these corners, so where the arrangement does not tell the region the distance
+raises the error below.
+
 **A negative distance with no exact answer raises an error.** A curve polygon
 or a multisurface with mitre or bevel joins, a triangle, a TIN, a polyhedral
 surface and a collection holding a surface raise
@@ -620,7 +634,7 @@ raise the same error, and a polygon that encloses no area answers an empty one.
 built on the older path, whose answers read the tolerances of section 3 and
 are outside this document's guarantee; the buffer of a line, of a curve, of a
 curve polygon and of any geometry holding one is declined, since no other path
-answers it exactly; the erosion of a polygon holding a ring that
+answers it exactly; the erosion with round joins of a polygon with a ring that
 encloses no area is built on the older path. So is the buffer of a lone point,
 whose disc that path writes as its whole circle, of a curve under
 a flat or a square cap ending in an arc whose radius is not told apart from
@@ -696,6 +710,9 @@ rests on a rounding.
 | lines with round joins and round, flat or square caps | 1712 lines at two distances, a grid about each and points along and across each end at 0.999 and 1.001 of the distance | 1021872 of 1021872, with no decline |
 | multipoints | 300 multipoints of two to eight points at two distances, a grid about each and points about every crossing of two circles at 0.999 and 1.001 of the distance | 44728 of 44728, with no decline |
 | erosions | 62800 points about 400 eroded squares and squares with holes; 12366 points about 192 natural areas | 62800 of 62800 and 12366 of 12366, with no decline |
+| erosions of polygons and multipolygons with bevel joins and with mitre joins at the limits 5, 1.5 and 1 | points at `1e-6` of the distance on both sides of the strips and the corners, and points at random, of generated polygons at coordinates up to `6.4e6`, pairs of polygons a small gap apart, natural areas, and shapes with tips from `1e-1` to `1e-11` wide | 725564 of 725596, with no decline; the other 32 lie within `5e-16` of an edge of the answer |
+| erosions of polygons with a slit from 0 to `1e-9` wide, and growths of squares with such a polygon as their hole | the same points about 180 of each, with bevel joins and with mitre joins at the limits 20, 5 and 1.5 | 406800 of 406800, with no decline |
+| erosions of squares with two triangles sharing a vertex as their holes, an edge of one running straight on into or beside an edge of the other, and growths of the two as a multipolygon | the same points about 240 of each, with bevel joins and with mitre joins at the limits 20, 5, 2.2, 1.5 and 0.7 | 843840 of 843840, with no decline |
 | erosions of curve polygons and multisurfaces | points inside 240 shapes of segments and arcs turning both ways, half of the surfaces with a hole, at coordinates near 0, 1e3 and 5e5, each at 0.5, 0.95, 0.999, 1.001, 1.05 and 2 of its distance to the boundary | 14529 of 14529, with 9 declined |
 | circular strings, compound curves and curve polygons | 200 geometries of one to three arcs, whole circles among them, at three distances, a grid about each and points at 0.999 and 1.001 of the distance from every arc and every end | 41268 of 41268, with no decline |
 | curve polygons bounded by whole circles, with and without a circular hole | 60 discs at distances below and above the radius of the hole, points at 0.999 and 1.001 of the distance from either circle | 11087 of 11087, with no decline |

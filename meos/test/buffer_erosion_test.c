@@ -40,6 +40,8 @@
  * exact answer is refused as a feature the buffer does not support: a curve
  * polygon with mitre or bevel joins, one enclosing no area, a triangle, and a
  * collection holding a surface.
+ * With bevel or mitre joins each vertex turning into a polygon takes its
+ * corner piece out of it, so a hole grows as the polygon it bounds does.
  *
  * To compile and run:
  * @code
@@ -153,6 +155,77 @@ main(void)
    * grown outline touches each of them along a segment */
   erosion_area_is("Polygon(" BOX10 ",(9 9,7 9,7 5,9 5,9 9))", -0.5, "",
     81.0 - 14.0 - pi / 4.0);
+  /* An L of area 12 and perimeter 16 by 0.3 with each join: the strips of its
+   * edges overlap in the square of side 0.3 at five vertices, and its vertex
+   * turning inward takes that square whole with a mitre join, half of it with
+   * a bevel join, and the square less the triangle beyond the cut at 0.3, of
+   * height 0.3 (sqrt(2) - 1) and base twice that, at the limit 1 */
+  #define ELL "Polygon((0 0,4 0,4 2,2 2,2 4,0 4,0 0))"
+  const double h1 = sqrt(2.0) - 1.0;
+  erosion_area_is(ELL, -0.3, "join=mitre", 7.56);
+  erosion_area_is(ELL, -0.3, "join=bevel", 7.605);
+  erosion_area_is(ELL, -0.3, "join=mitre mitre_limit=1",
+    7.56 + 0.09 * h1 * h1);
+  /* A square of side 10 by 1 with a hole of side 2, which grows by its strips
+   * of area 8 and its corners; by 2 the bevelled hole touches the contracted
+   * square, whose four corners it leaves, and by 3 nothing is left */
+  #define HOLED "Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,6 4,6 6,4 6,4 4))"
+  erosion_area_is(HOLED, -1.0, "join=mitre", 48.0);
+  erosion_area_is(HOLED, -1.0, "join=bevel", 50.0);
+  erosion_area_is(HOLED, -1.0, "join=mitre mitre_limit=1",
+    48.0 + 4.0 * h1 * h1);
+  erosion_area_is(HOLED, -2.0, "join=bevel", 8.0);
+  erosion_area_is(HOLED, -3.0, "join=mitre", 0.0);
+  /* Two squares of side 3 joined by a corridor of width 1, which 0.6 closes:
+   * the square of side 1.8 of each, and under bevel joins the triangle of
+   * area 1/4 between the corners of each mouth */
+  #define CORRIDOR "(0 0,3 0,3 1,5 1,5 0,8 0,8 3,5 3,5 2,3 2,3 3,0 3,0 0)"
+  erosion_area_is("Polygon(" CORRIDOR ")", -0.6, "join=mitre", 6.48);
+  erosion_area_is("Polygon(" CORRIDOR ")", -0.6, "join=bevel", 6.98);
+  /* A square beside a sliver thinner than the distance, whose strips reach
+   * across the gap and erode the sliver alone */
+  erosion_area_is("MultiPolygon((" SQUARE "),"
+    "((2.01 0,2.03 0,2.03 2,2.01 2,2.01 0)))", -0.3, "join=mitre", 1.96);
+  erosion_area_is("MultiPolygon((" SQUARE "),((3 0,5 0,5 2,3 2,3 0)))", -0.5,
+    "join=bevel", 2.0);
+  /* The corridor closes into two surfaces beside a third one */
+  erosion_area_is("MultiPolygon((" CORRIDOR "),"
+    "((20 0,22 0,22 2,20 2,20 0)))", -0.6, "join=mitre", 7.12);
+  erosion_area_is("Polygon(" SQUARE ")", -1.0, "join=mitre", 0.0);
+  /* A slit only as wide as the rounding of its vertices, whose second edge is
+   * shorter than the distance: the offset of that edge starts at the cut corner
+   * of the tip, past the end of the edge, and meets the next offset there. The
+   * areas are those the strips of the edges and the corners leave */
+  #define SLIT "(-2.5 -5.2,2.2 5.6,2.655814194587886 4.313114670105287," \
+    "2.71467407969755 3.599253613632433," \
+    "2.7028819434109654 3.742270319355345,8.9 0.8,-2.5 -5.2)"
+  erosion_area_is("Polygon(" SLIT ")", -1.0, "join=mitre", 8.915696441694736);
+  erosion_area_is("Polygon(" SLIT ")", -1.0, "join=mitre mitre_limit=2",
+    14.356809571320825);
+  erosion_area_is("Polygon(" SLIT ")", -0.3, "join=mitre mitre_limit=1.3",
+    33.01779992983771);
+  /* The same ring as the hole of a square of side 20 that grows */
+  erosion_area_is("Polygon((-10 -10,10 -10,10 10,-10 10,-10 -10)," SLIT ")",
+    1.0, "join=mitre", 484.0 - 8.915696441694736);
+  /* Two triangles sharing a vertex, where an offset of each reaches past it to
+   * its own corner and the two cross there, as holes eroded and grown as two
+   * polygons: the areas of the half planes of the offsets and the cuts in 50
+   * digits */
+  #define TRI1 "(0 0,600 0,527 336,0 0)"
+  #define TRI2 "(0 0,400 400,300 400,0 0)"
+  #define AROUND "(-1000 -1000,1000 -1000,1000 1000,-1000 1000,-1000 -1000)"
+  erosion_area_is("MultiPolygon((" TRI1 "),(" TRI2 "))", 100.0,
+    "join=mitre mitre_limit=2.2", 403357.02458323653);
+  erosion_area_is("MultiPolygon((" TRI1 "),(" TRI2 "))", 10.0,
+    "join=mitre mitre_limit=2.2", 148210.56970443662);
+  erosion_area_is("Polygon(" AROUND "," TRI1 "," TRI2 ")", -100.0,
+    "join=mitre mitre_limit=2.2", 2836642.9754167635);
+  erosion_area_is("Polygon(" AROUND "," TRI1 "," TRI2 ")", -10.0,
+    "join=mitre mitre_limit=2.2", 3772189.4302955634);
+  /* A distance far beyond the polygon leaves nothing of it */
+  erosion_area_is(HOLED, -1e15, "join=mitre", 0.0);
+  erosion_area_is(HOLED, -1e300, "join=bevel", 0.0);
+  erosion_area_is(HOLED, -1e20, "join=mitre mitre_limit=0.3", 0.0);
 
   /* No exact answer */
   erosion_area_is("CurvePolygon(" DISC ")", -1.0, "join=mitre", -1.0);
