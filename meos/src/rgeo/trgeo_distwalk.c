@@ -721,8 +721,8 @@ fun_dist(const DistFun *f, double len, double t)
 }
 
 /**
- * @brief Return the distance at @p t of the piece @p p, as the walk gives it
- * at its events, see #fun_dist()
+ * @brief Return the distance at @p t of the piece @p p, as the function of
+ * its feature gives it, see #fun_dist()
  */
 double
 distpiece_dist(const DistPiece *p, double t)
@@ -1261,8 +1261,53 @@ walk_exit(const DistWalk *w, double t, bool both, double *texit,
 }
 
 /**
- * @brief Add the events in (@p t, @p tend) of the distance given by the
- * function @p f of a feature, see #walk_feature_fun()
+ * @brief Return in @p q the vector at @p t from the point (@p ax, @p ay) of A
+ * to the point (@p bx, @p by) of B
+ * @details The vector is the offset between the two rotation centers and the
+ * two turned points, so that its rounding is the one of the offset and not
+ * the one of the coordinates of the centers
+ */
+static void
+distsegm_vector(const DistSegm *seg, double ax, double ay, double bx,
+  double by, double t, double q[2])
+{
+  double a[2], b[2];
+  rotate_cs(ax, ay, seg->ma.th0 + seg->ma.w * t, &a[0], &a[1]);
+  rotate_cs(bx, by, seg->mb.th0 + seg->mb.w * t, &b[0], &b[1]);
+  q[0] = (seg->wx1 * t + seg->wx0) + (b[0] - a[0]);
+  q[1] = (seg->wy1 * t + seg->wy0) + (b[1] - a[1]);
+}
+
+/**
+ * @brief Return the distance at @p t of the two features of @p cf
+ * @details The features are placed at that time.  The function of a feature
+ * (#walk_feature_fun) is a sum of terms of the size of the square of the
+ * offset between the centers, whose rounding is above a small distance on a
+ * long segment: it gives the time of an event, and the features its distance.
+ */
+static double
+walk_feature_dist(const DistWalk *w, const DistPair *cf, double t)
+{
+  double q[2];
+  if (cf->kind == DISTPAIR_VV)
+  {
+    const DistRefVert *a = &w->ra->verts[cf->i], *b = &w->rb->verts[cf->j];
+    distsegm_vector(w->sab, a->x, a->y, b->x, b->y, t, q);
+    return hypot(q[0], q[1]);
+  }
+  bool ev = (cf->kind == DISTPAIR_EV);
+  const DistSegm *seg = ev ? w->sab : &w->sba;
+  const DistRefEdge *e = ev ? &w->ra->edges[cf->i] : &w->rb->edges[cf->j];
+  const DistRefVert *v = ev ? &w->rb->verts[cf->j] : &w->ra->verts[cf->i];
+  double ux, uy;
+  distsegm_vector(seg, e->sx, e->sy, v->x, v->y, t, q);
+  rotate_cs(e->ux, e->uy, seg->ma.th0 + seg->ma.w * t, &ux, &uy);
+  return fabs(q[0] * uy - q[1] * ux) / e->len;
+}
+
+/**
+ * @brief Add the events in (@p t, @p tend) of the distance of the features of
+ * @p cf, given by the function @p f, see #walk_feature_fun()
  * @details The events are the extrema of the distance, which are the
  * crossings of the derivative of @p f.  A contact, where the distance touches
  * zero, is one of them.  If @p level is not negative, the events also include
@@ -1271,29 +1316,36 @@ walk_exit(const DistWalk *w, double t, bool both, double *texit,
  * the other threshold functions changes.  Then the distance is on the same
  * side of @p level on each piece of the result, thus the linear interpolation
  * of the result gives the exact answer for the threshold.
+ *
+ * The value at an extremum is the one of the placed features, see
+ * #walk_feature_dist().  A crossing beside an extremum that lies on the other
+ * side of @p level is one of the rounding of @p f and is no event.
  * @return #DISTWALK_OK or #DISTWALK_SOLVE
  */
 static int
-walk_interval_events(const DistFun *f, double len, double t, double tend,
-  double ftol, double level, DistEvents *events)
+walk_interval_events(const DistWalk *w, const DistPair *cf, const DistFun *f,
+  double len, double t, double tend, double level, DistEvents *events)
 {
   if (t >= tend)
     return DISTWALK_OK;
+  /* The direction of an extremum is 0 */
   double times[2 * DISTFUN_MAXROOTS], values[2 * DISTFUN_MAXROOTS];
-  int dirs[DISTFUN_MAXROOTS];
+  int dirs[2 * DISTFUN_MAXROOTS];
   int count = 0;
 
   DistFun df;
   distfun_deriv(f, &df);
   double roots[DISTFUN_MAXROOTS];
-  int n = distfun_crossings(&df, 0.0, t, tend, ftol, roots, dirs,
+  int rdirs[DISTFUN_MAXROOTS];
+  int n = distfun_crossings(&df, 0.0, t, tend, w->ftol, roots, rdirs,
     DISTFUN_MAXROOTS);
   if (n < 0 && n != DISTFUN_ZERO)
     return DISTWALK_SOLVE;
   for (int k = 0; k < n; k++)
   {
     times[count] = roots[k];
-    values[count++] = fun_dist(f, len, roots[k]);
+    dirs[count] = 0;
+    values[count++] = walk_feature_dist(w, cf, roots[k]);
   }
 
   if (level >= 0.0)
@@ -1301,13 +1353,14 @@ walk_interval_events(const DistFun *f, double len, double t, double tend,
     /* The distance is sqrt(f) for a vertex and f / len for an edge.  On an
      * edge outside the difference, f is not negative. */
     double flevel = (len == 0.0) ? level * level : level * len;
-    n = distfun_crossings(f, flevel, t, tend, ftol, roots, dirs,
+    n = distfun_crossings(f, flevel, t, tend, w->ftol, roots, rdirs,
       DISTFUN_MAXROOTS);
     if (n < 0 && n != DISTFUN_ZERO)
       return DISTWALK_SOLVE;
     for (int k = 0; k < n; k++)
     {
       times[count] = roots[k];
+      dirs[count] = rdirs[k];
       values[count++] = level;
     }
   }
@@ -1316,18 +1369,30 @@ walk_interval_events(const DistFun *f, double len, double t, double tend,
   for (int i = 1; i < count; i++)
   {
     double ti = times[i], vi = values[i];
+    int di = dirs[i];
     int j = i - 1;
     while (j >= 0 && times[j] > ti)
     {
       times[j + 1] = times[j];
       values[j + 1] = values[j];
+      dirs[j + 1] = dirs[j];
       j--;
     }
     times[j + 1] = ti;
     values[j + 1] = vi;
+    dirs[j + 1] = di;
   }
   for (int i = 0; i < count; i++)
+  {
+    /* The side of the level the crossing goes to, and comes from */
+    if (dirs[i] != 0 &&
+        ((i + 1 < count && dirs[i + 1] == 0 &&
+          dirs[i] * (values[i + 1] - level) <= 0.0) ||
+         (i > 0 && dirs[i - 1] == 0 &&
+          dirs[i] * (values[i - 1] - level) >= 0.0)))
+      continue;
     distevents_add(events, times[i], values[i]);
+  }
   return DISTWALK_OK;
 }
 
@@ -1477,7 +1542,7 @@ distwalk_segm(const DistSegm *seg, const DistRefPoly *ra,
 
     DistFun f;
     double len = walk_feature_fun(&w, &cur, &f);
-    distevents_add(events, t, fun_dist(&f, len, t));
+    distevents_add(events, t, walk_feature_dist(&w, &cur, t));
 
     /* The origin enters the difference when the cross function of the edge
      * crosses zero down */
@@ -1491,7 +1556,7 @@ distwalk_segm(const DistSegm *seg, const DistRefPoly *ra,
         tentry = tnext;
     }
 
-    rc = walk_interval_events(&f, len, t, tentry, ftol, level, events);
+    rc = walk_interval_events(&w, &cur, &f, len, t, tentry, level, events);
     if (rc != DISTWALK_OK)
       return rc;
     distevents_add_piece(events, t, tentry, &f, len);
@@ -1517,7 +1582,7 @@ distwalk_segm(const DistSegm *seg, const DistRefPoly *ra,
       distevents_add(events, tnext, 0.0);
     if (tnext >= 1.0)
     {
-      distevents_add(events, 1.0, fun_dist(&f, len, 1.0));
+      distevents_add(events, 1.0, walk_feature_dist(&w, &cur, 1.0));
       *cf = cur;
       return DISTWALK_OK;
     }

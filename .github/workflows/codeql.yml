@@ -45,8 +45,13 @@ jobs:
 
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v4
+      env:
+        # The job compiles MobilityDB for CodeQL to follow, and an incremental (overlay)
+        # database exists for C only without a build, so each run builds the full one.
+        CODEQL_OVERLAY_DATABASE_MODE: none
       with:
         languages: ${{ matrix.language }}
+        build-mode: manual
         config-file: ./.github/codeql/codeql-config.yml
         # If you wish to specify custom queries, you can do so here or in a config file.
         # By default, queries listed here will override any specified in a config file.
