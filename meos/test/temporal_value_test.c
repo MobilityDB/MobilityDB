@@ -199,7 +199,7 @@ int main(void)
   GSERIALIZED *gs2 = tgeo_start_value(inst);
   str = geo_as_text(gs, 6, &size_out);
   printf("tgeo_value: %s, errno %d\n", str, meos_errno());
-  assert(strcmp(str, "POINT(1 2)") == 0 && geo_same(gs, gs2) &&
+  assert(strcmp(str, "POINT(1 2)") == 0 && geo_eq(gs, gs2) &&
     meos_errno() == 0);
   meos_free(gs); meos_free(gs2); meos_free(str);
   REFUSED("tgeo_value(sequence)", tgeo_value(seq) == NULL,

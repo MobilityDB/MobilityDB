@@ -153,7 +153,7 @@ int main(void)
   /* Geometries */
   GSERIALIZED *gs = geom_in("SRID=4326;Linestring(1 1, 2 2, 3 1)", -1);
   assert(gs);
-  CHECK_IMAGE(GSERIALIZED, "geo", gs, geo_mem_size, geo_copy, geo_same);
+  CHECK_IMAGE(GSERIALIZED, "geo", gs, geo_mem_size, geo_copy, geo_eq);
   meos_free(gs);
 
   /* Circular buffers */

@@ -162,7 +162,7 @@ int main(void)
   Set *g = geomset_in("{\"Point(1 1)\", \"Linestring(0 0, 1 1)\"}");
   assert(g);
   GSERIALIZED *g1 = spatialset_to_geom(g), *g2 = geoset_to_geo(g);
-  assert(g1 && g2 && geo_same(g1, g2));
+  assert(g1 && g2 && geo_eq(g1, g2));
   meos_free(g1); meos_free(g2);
 
   /* Cells */

@@ -1050,7 +1050,7 @@
 					<para><link linkend="geo_spatialrels"><varname>contains</varname>, <varname>covers</varname>, <varname>disjoint</varname>, <varname>intersects</varname>, <varname>touches</varname>, <varname>geoEquals</varname></link>: Return true if two geometries satisfy a spatial relationship</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="geo_orderingequals"><varname>orderingEquals</varname></link>: Return true if two geometries have the same vertices in the same order</para>
+					<para><link linkend="geo_orderingequals"><varname>geoOrderingEquals</varname></link>: Return true if two geometries have the same vertices in the same order</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="geo_dwithin"><varname>dwithin</varname></link>: Return true if two geometries are within a distance</para>

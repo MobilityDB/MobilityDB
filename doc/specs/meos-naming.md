@@ -366,7 +366,7 @@ overloads apart.
 A MobilityDB function answering an operation of PostGIS takes the PostGIS name
 without `ST_`, first letter lower case: `buffer`, `convexHull`,
 `symDifference`, `isSimple`, `asMVTGeom`, `points`, `unaryUnion`, `azimuth`,
-`orderingEquals`. A host library's operation keeps the library's word
+`shortestLine`. A host library's operation keeps the library's word
 sequence in camel case (`tjsonbExtractPath` for `jsonb_extract_path`), as the
 library writes its name in camel-case languages.
 
@@ -378,6 +378,10 @@ its family takes it too, so that a family is never split: `geoUnion`
 `stboxIntersection`; `poseNormalize` (`normalize` is routed to the standard
 function); `getValue` (`value` is reserved). On a collision a name is renamed,
 never quoted.
+
+A function that PostGIS declares on the same arguments forbids the bare name
+as a reserved word does, and its family follows: `geoEquals`, since PostGIS
+declares `equals(geometry, geometry)`, with `geoOrderingEquals`.
 
 A type stem is part of a name only where it tells apart two operations that
 would otherwise share a name and argument types (`tjsonbContains`, value

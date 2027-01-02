@@ -1818,6 +1818,9 @@ SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,3 0)')
  f
 (1 row)
 
+/* Errors */
+SELECT geoEquals(geometry 'Linestring Z(0 0 0,1 1 1)', geometry 'Linestring Z(0 0 1,1 1 0)');
+ERROR:  The geometry cannot have Z dimension
 -- A relationship over two geometries with Z is tested in 3D, as the PostGIS
 -- functions with the prefix ST_3D; over a geometry with Z and one without, in 2D
 SELECT intersects(geometry 'Point(1 1 1)', geometry 'Point(1 1 2)'),
@@ -2936,8 +2939,8 @@ WITH g(id, geom) AS (VALUES
   (5, geometry 'SRID=3812;Linestring(0 0,1 1)'), (6, geometry 'Linestring(0 0,1 1)')),
 pairs AS (SELECT a.geom AS a, b.geom AS b FROM g a, g b WHERE ST_SRID(a.geom) = ST_SRID(b.geom))
 SELECT count(*) AS pairs,
-  count(*) FILTER (WHERE orderingEquals(a, b) IS DISTINCT FROM ST_OrderingEquals(a, b)) AS orderingequals,
-  count(*) FILTER (WHERE orderingEquals(a, b)) AS holds
+  count(*) FILTER (WHERE geoOrderingEquals(a, b) IS DISTINCT FROM ST_OrderingEquals(a, b)) AS orderingequals,
+  count(*) FILTER (WHERE geoOrderingEquals(a, b)) AS holds
 FROM pairs;
  pairs | orderingequals | holds 
 -------+----------------+-------
@@ -3356,10 +3359,16 @@ FROM (VALUES
  212101212 | 212101212 | t          | f
 (3 rows)
 
-SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
- orderingequals 
-----------------
+SELECT geoOrderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
+ geoorderingequals 
+-------------------
  f
+(1 row)
+
+SELECT geoOrderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(-0 0,1 1)');
+ geoorderingequals 
+-------------------
+ t
 (1 row)
 
 -- A geography answers its SRID, size and emptiness, and the union of an array

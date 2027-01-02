@@ -393,7 +393,7 @@ envelope_matches(const GSERIALIZED *actual, const GSERIALIZED *expected,
   }
   /* The two agree outright, which a degenerate rectangle answers as a line or
    * a point and which no area comparison is defined on */
-  if (geo_equals(actual, expected) == 1)
+  if (geo_equals(actual, expected))
     return true;
   GEOSGeometry *g1 = geos_stroked(actual);
   GEOSGeometry *g2 = geos_stroked(expected);
@@ -578,7 +578,7 @@ main(int argc, char **argv)
       buffer_matches(actual, expected, distance, reason, sizeof(reason)) :
       (is_envelope ?
         envelope_matches(actual, expected, gs, reason, sizeof(reason)) :
-        geo_equals(actual, expected) == 1);
+        geo_equals(actual, expected));
     if (! ok)
     {
       nfailed++;

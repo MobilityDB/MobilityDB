@@ -71,10 +71,6 @@
 #include <meos.h>
 #include <meos_geo.h>
 
-/* Internal to MEOS (geo/geo_funcs.h), exported by the library */
-extern int geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern uint32_t geo_hash(const GSERIALIZED *gs);
-
 /* Write a word over the word at the given index of the first run of the
  * three words of a pattern in a value, which the program builds so that the
  * pattern occurs in it */

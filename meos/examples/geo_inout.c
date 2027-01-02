@@ -71,13 +71,13 @@ int main()
   GSERIALIZED *polygon1 = geo_from_text(polygon_text, 4326);
 
   /* Ensure that the reverted types are equal to the original ones */
-  if (! geo_same(point, point1))
+  if (! geo_eq(point, point1))
     printf("ERROR: Distinct input and output geometries in WKT\n%s\n%s\n",
       point_wkt, point_text);
-  if (! geo_same(linestring, linestring1))
+  if (! geo_eq(linestring, linestring1))
     printf("ERROR: Distinct input and output geometries in WKT\n%s\n%s\n",
       linestring_wkt, linestring_text);
-  if (! geo_same(polygon, polygon1))
+  if (! geo_eq(polygon, polygon1))
     printf("ERROR: Distinct input and output geometries in WKT\n%s\n%s\n",
       polygon_wkt, polygon_text);
 
@@ -92,13 +92,13 @@ int main()
   GSERIALIZED *polygon2 = geo_from_geojson(polygon_geojson);
 
   /* Ensure that the reverted types are equal to the original ones */
-  if (! geo_same(point, point2))
+  if (! geo_eq(point, point2))
     printf("ERROR: Distinct input and output geometries in GeoJSON\n%s\n%s\n",
       point_wkt, point_geojson);
-  if (! geo_same(linestring, linestring2))
+  if (! geo_eq(linestring, linestring2))
     printf("ERROR: Distinct input and output geometries in GeoJSON\n%s\n%s\n",
       linestring_wkt, linestring_geojson);
-  if (! geo_same(polygon, polygon2))
+  if (! geo_eq(polygon, polygon2))
     printf("ERROR: Distinct input and output geometries in GeoJSON\n%s\n%s\n",
       polygon_wkt, polygon_geojson);
 
@@ -113,13 +113,13 @@ int main()
   GSERIALIZED *polygon3 = geom_from_hexewkb(polygon_hexwkb);
 
   /* Ensure that the reverted types are equal to the original ones */
-  if (! geo_same(point, point3))
+  if (! geo_eq(point, point3))
     printf("ERROR: Distinct input and output geometries in HexEWKB\n%s\n%s\n",
       point_wkt, point_hexwkb);
-  if (! geo_same(linestring, linestring3))
+  if (! geo_eq(linestring, linestring3))
     printf("ERROR: Distinct input and output geometries in HexEWKB\n%s\n%s\n",
       linestring_wkt, linestring_hexwkb);
-  if (! geo_same(polygon, polygon3))
+  if (! geo_eq(polygon, polygon3))
     printf("ERROR: Distinct input and output geometries in HexEWKB\n%s\n%s\n",
       polygon_wkt, polygon_hexwkb);
 

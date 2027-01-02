@@ -442,6 +442,7 @@ extern bool geo_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geo_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geo_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid);
 extern bool geo_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist, bool spheroid);
+extern bool geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geo_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid);
 extern char *geo_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out);
 extern bool geo_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2, const char *patt);
@@ -464,8 +465,15 @@ extern GSERIALIZED *geo_shortestline(const GSERIALIZED *gs1, const GSERIALIZED *
 
 /* Comparison functions */
 
-extern int geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern bool geo_same(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern int geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geo_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geo_ge(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geo_gt(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern uint32 geo_hash(const GSERIALIZED *gs);
+extern uint64 geo_hash_extended(const GSERIALIZED *gs, uint64 seed);
+extern bool geo_le(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geo_lt(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geo_ne(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 
 /*****************************************************************************
  * Functions for spatial sets

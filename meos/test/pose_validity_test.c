@@ -139,7 +139,7 @@ int main(void)
   GSERIALIZED *point = pose_to_point(p1);
   printf("posearr_points(posearr, 1): %s, errno %d\n",
     points ? "a geometry" : "NULL", meos_errno());
-  assert(points && geo_same(points, point)); assert(meos_errno() == 0);
+  assert(points && geo_eq(points, point)); assert(meos_errno() == 0);
   meos_free(points); meos_free(point);
   points = posearr_points(posearr, 2);
   printf("posearr_points(posearr, 2): %d geometries, errno %d\n",

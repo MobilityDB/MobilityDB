@@ -27703,8 +27703,9 @@ geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @brief Return -1, 0, or 1 depending on whether the first geometry or
- * geography is less than, equal to, or greater than the second one
+ * @ingroup meos_geo_base_comp
+ * @brief Return -1, 0, or 1 depending on whether the first
+ * geometry/geography is less than, equal to, or greater than the second one
  * @details The values are ordered by value, field by field in the order
  * #geo_sortkey_write writes them: the SRID, the Z, M and geodetic flags, the
  * geometry type, so that a point precedes any other geometry, the counts of
@@ -27718,12 +27719,15 @@ geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * keys whose pieces before a place are the same describe the same types and
  * counts up to it, so that their pieces at that place are of one kind and one
  * size
- * @param[in] gs1,gs2 Geometries or geographies
+ * @param[in] gs1,gs2 Geometries/geographies
  * @errval INT_MAX
  */
 int
 geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(gs1, INT_MAX); VALIDATE_NOT_NULL(gs2, INT_MAX);
+
   if (geo_point_pair(gs1, gs2))
     return geopoint_cmp(gs1, gs2);
   /* Two values stored in the same bytes have the same sort key, which
@@ -27784,16 +27788,24 @@ geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @brief Return true if two geometries or geographies are equal by value,
- * which #geo_cmp answers 0 for
- * @details Two points of one SRID and one set of flags, as #geo_point_pair
- * reads them, are answered on their number of points and their coordinates
- * @param[in] gs1,gs2 Geometries or geographies
- * @errval false
+ * @ingroup meos_geo_base_comp
+ * @brief Return true if the first geometry/geography is equal to the second
+ * one
+ * @details Two values are equal when #geo_cmp answers 0: the same SRID, flags
+ * and type, and the same vertices in the same order, where #geo_equals
+ * compares the sets of points. PostGIS function @p ST_OrderingEquals compares
+ * the vertices as well, by their bytes, so that it tells -0 from 0. Two points
+ * of one SRID and one set of flags, as #geo_point_pair reads them, are
+ * answered on their number of points and their coordinates
+ * @param[in] gs1,gs2 Geometries/geographies
+ * @csqlfn #Geo_eq()
  */
 bool
 geo_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(gs1, false); VALIDATE_NOT_NULL(gs2, false);
+
   uint32_t n1, n2;
   if (gs_same_srid_flags(gs1, gs2) &&
       geo_point_npoints(gs1, &n1) && geo_point_npoints(gs2, &n2))
@@ -27809,16 +27821,80 @@ geo_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @brief Return the 32-bit hash of a geometry or a geography, which two values
- * #geo_eq holds equal share
- * @details A point read by its coordinates (#geo_point_by_coords) hashes
+ * @ingroup meos_geo_base_comp
+ * @brief Return true if the first geometry/geography is not equal to the
+ * second one
+ * @param[in] gs1,gs2 Geometries/geographies
+ */
+bool
+geo_ne(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  return ! geo_eq(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_comp
+ * @brief Return true if the first geometry/geography is less than the second
+ * one
+ * @param[in] gs1,gs2 Geometries/geographies
+ */
+bool
+geo_lt(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  return geo_cmp(gs1, gs2) < 0;
+}
+
+/**
+ * @ingroup meos_geo_base_comp
+ * @brief Return true if the first geometry/geography is less than or equal to
+ * the second one
+ * @param[in] gs1,gs2 Geometries/geographies
+ */
+bool
+geo_le(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  return geo_cmp(gs1, gs2) <= 0;
+}
+
+/**
+ * @ingroup meos_geo_base_comp
+ * @brief Return true if the first geometry/geography is greater than the
+ * second one
+ * @param[in] gs1,gs2 Geometries/geographies
+ */
+bool
+geo_gt(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  return geo_cmp(gs1, gs2) > 0;
+}
+
+/**
+ * @ingroup meos_geo_base_comp
+ * @brief Return true if the first geometry/geography is greater than or equal
+ * to the second one
+ * @param[in] gs1,gs2 Geometries/geographies
+ */
+bool
+geo_ge(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  return geo_cmp(gs1, gs2) >= 0;
+}
+
+/**
+ * @ingroup meos_geo_base_comp
+ * @brief Return the 32-bit hash value of a geometry/geography
+ * @details Two values that #geo_eq holds equal share their hash. A point read
+ * by its coordinates (#geo_point_by_coords) hashes
  * them (#geopoint_hash), and any other value the bytes of its sort key
- * @param[in] gs Geometry or geography
+ * @param[in] gs Geometry/geography
  * @errval UINT32_MAX
  */
 uint32
 geo_hash(const GSERIALIZED *gs)
 {
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(gs, UINT32_MAX);
+
   if (geo_point_by_coords(gs))
     return geopoint_hash(gs);
   uint8_t stack[GEO_SORTKEY_STACK], *key;
@@ -27832,18 +27908,22 @@ geo_hash(const GSERIALIZED *gs)
 }
 
 /**
- * @brief Return the 64-bit hash of a geometry or a geography under a seed,
- * which two values #geo_eq holds equal share
- * @details A point read by its coordinates (#geo_point_by_coords) hashes
+ * @ingroup meos_geo_base_comp
+ * @brief Return the 64-bit hash value of a geometry/geography using a seed
+ * @details Two values that #geo_eq holds equal share their hash. A point read
+ * by its coordinates (#geo_point_by_coords) hashes
  * them (#geopoint_hash_extended), and any other value the bytes of its sort
  * key
- * @param[in] gs Geometry or geography
+ * @param[in] gs Geometry/geography
  * @param[in] seed Seed
  * @errval UINT64_MAX
  */
 uint64
 geo_hash_extended(const GSERIALIZED *gs, uint64 seed)
 {
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(gs, UINT64_MAX);
+
   if (geo_point_by_coords(gs))
     return geopoint_hash_extended(gs, seed);
   uint8_t stack[GEO_SORTKEY_STACK], *key;

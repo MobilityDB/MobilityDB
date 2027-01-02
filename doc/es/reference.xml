@@ -1050,7 +1050,7 @@
 					<para><link linkend="geo_spatialrels"><varname>contains</varname>, <varname>covers</varname>, <varname>disjoint</varname>, <varname>intersects</varname>, <varname>touches</varname>, <varname>geoEquals</varname></link>: Devuelve verdadero si dos geometrías satisfacen una relación espacial</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="geo_orderingequals"><varname>orderingEquals</varname></link>: Devuelve verdadero si dos geometrías tienen los mismos vértices en el mismo orden</para>
+					<para><link linkend="geo_orderingequals"><varname>geoOrderingEquals</varname></link>: Devuelve verdadero si dos geometrías tienen los mismos vértices en el mismo orden</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="geo_dwithin"><varname>dwithin</varname></link>: Devuelve verdadero si dos geometrías están a una distancia dada</para>
