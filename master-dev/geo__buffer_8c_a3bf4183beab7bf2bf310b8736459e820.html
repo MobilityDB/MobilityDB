@@ -151,7 +151,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a30017853d4c058eef60544b31a42d3f1.html#a30017853d4c058eef60544b31a42d3f1">buffer_curve_ring_sense</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a0e80e922fb31e92cbb2943f427e5a234.html#a0e80e922fb31e92cbb2943f427e5a234">buffer_curve_walk_back</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a5674eaec1b0b96d7d7efe6c1a7a7aeb8.html#a5674eaec1b0b96d7d7efe6c1a7a7aeb8">buffer_curvepoly_add_ring</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__buffer_8c_aa6a8c8717c806bca5e5973c9281ef27e.html#aa6a8c8717c806bca5e5973c9281ef27e">buffer_curvepoly_offsets</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__buffer_8c_a3bf4183beab7bf2bf310b8736459e820.html#a3bf4183beab7bf2bf310b8736459e820">buffer_curvepoly_offsets</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a2cec50521d20585de0d68b3efc3f0bcf.html#a2cec50521d20585de0d68b3efc3f0bcf">buffer_curvepoly_straight</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_ad48af87758e737036bf40267ac0a7888.html#ad48af87758e737036bf40267ac0a7888">buffer_curvepoly_take</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a0d0188603565ac81d2b75c07e0040914.html#a0d0188603565ac81d2b75c07e0040914">buffer_distance_is_told</a></td></tr>
@@ -305,6 +305,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_af5a1511a6c7a83662d4bbdf3dd5ec592.html#af5a1511a6c7a83662d4bbdf3dd5ec592">buffer_ring_write</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a78dccd7bf1f52d1d639406a855e00709.html#a78dccd7bf1f52d1d639406a855e00709">buffer_rings_add_loops</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_aae062757d59d87019a3f22769789d981.html#aae062757d59d87019a3f22769789d981">buffer_rings_serialize</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_af4a554d850cbea8874b352c2406340fd.html#af4a554d850cbea8874b352c2406340fd">buffer_round_curve_erosion</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_abc79b28b50a35d6bb0c717eceb565748.html#abc79b28b50a35d6bb0c717eceb565748">buffer_round_curve_offsets</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a0a5056faafa0105ca9ea94445fd72bcf.html#a0a5056faafa0105ca9ea94445fd72bcf">buffer_round_curve_ring_offsets</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a4857aba9569f5c1bd58510c06f54e411.html#a4857aba9569f5c1bd58510c06f54e411">buffer_round_erosion</a></td></tr>
@@ -408,8 +409,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="aa6a8c8717c806bca5e5973c9281ef27e" name="aa6a8c8717c806bca5e5973c9281ef27e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa6a8c8717c806bca5e5973c9281ef27e">&#9670;&#160;</a></span>buffer_curvepoly_offsets()</h2>
+<a id="a3bf4183beab7bf2bf310b8736459e820" name="a3bf4183beab7bf2bf310b8736459e820"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3bf4183beab7bf2bf310b8736459e820">&#9670;&#160;</a></span>buffer_curvepoly_offsets()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -428,6 +429,12 @@ $(function() {
           <td></td>
           <td class="paramtype">double&#160;</td>
           <td class="paramname"><em>radius</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>inward</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -455,7 +462,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Add to an edge array the offset curves of the rings of a curve polygon with round joins, every piece of them exact, as <a class="el" href="geo__buffer_8c_a3b276a01048af04d3c9b403ef64db452.html#a3b276a01048af04d3c9b403ef64db452" title="Add to an edge array the offset curves of the rings of a polygon with round or bevel joins,...">buffer_polygon_offsets</a> offsets a polygon. </p>
-<p >Every ring of segments and arcs is offset with round joins (<a class="el" href="geo__buffer_8c_a0a5056faafa0105ca9ea94445fd72bcf.html#a0a5056faafa0105ca9ea94445fd72bcf" title="Add to an edge array the offset curve of a ring of segments and arcs with round joins,...">buffer_round_curve_ring_offsets</a>), the shell turning counterclockwise and the holes clockwise </p><dl class="section return"><dt>Returns</dt><dd>False where a ring's sense or a turn is not told or a hole of arcs lies within a circle of the distance </dd></dl>
+<p >Every ring of segments and arcs is offset with round joins (<a class="el" href="geo__buffer_8c_a0a5056faafa0105ca9ea94445fd72bcf.html#a0a5056faafa0105ca9ea94445fd72bcf" title="Add to an edge array the offset curve of a ring of segments and arcs with round joins,...">buffer_round_curve_ring_offsets</a>), the shell turning counterclockwise and the holes clockwise. Inward, both turn the other way, as those of the complement of the polygon, whose hole the shell is: a shell the distance covers holds no point of the erosion and the polygon adds no curve (<a class="el" href="geo__buffer_8c_af4a554d850cbea8874b352c2406340fd.html#af4a554d850cbea8874b352c2406340fd" title="Return the erosion of a curve polygon or a multisurface with round joins, the region the exact offset...">buffer_round_curve_erosion</a>); it is the cover of the shell, and of no hole, that has then to be told </p><dl class="section return"><dt>Returns</dt><dd>False where a ring's sense or a turn is not told or a hole of arcs lies within a circle of the distance </dd></dl>
 
 </div>
 </div>
