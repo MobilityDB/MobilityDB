@@ -2428,6 +2428,46 @@ tpointseq_dwithin_geom3d(const TSequence *seq, const void *ctx, double dist,
   return;
 }
 
+/* Compute the periods during which a temporal point in 3D with linear
+ * interpolation is within a distance of a geometry, NULL where there is none.
+ * Return false on a geometry with an arc or with a solid inside a collection */
+static bool
+tpoint_dwithin_geom3d_periods(const Temporal *temp, const GSERIALIZED *gs,
+  double dist, SpanSet **result)
+{
+  assert(temp); assert(gs); assert(! gserialized_is_empty(gs));
+  assert(temp->temptype == T_TGEOMPOINT); assert(dist >= 0.0);
+  assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
+  assert(MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags));
+  *result = NULL;
+  /* Boxes farther apart than the distance hold no period */
+  if (tpoint_geom_box_apart(temp, gs, dist) != 0)
+    return true;
+  void *ctx = geom_motion3d_make(gs);
+  if (! ctx)
+  {
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "The distance in 3D to a geometry of type %s is not supported",
+      lwtype_name(gserialized_get_type(gs)));
+    return false;
+  }
+  MeosArray *spans = meos_array_create(sizeof(Span));
+  if (temp->subtype == TSEQUENCE)
+    tpointseq_dwithin_geom3d((const TSequence *) temp, ctx, dist, spans);
+  else /* TSEQUENCESET */
+  {
+    const TSequenceSet *ss = (const TSequenceSet *) temp;
+    for (int i = 0; i < ss->count; i++)
+      tpointseq_dwithin_geom3d(TSEQUENCESET_SEQ_N(ss, i), ctx, dist, spans);
+  }
+  geom_motion3d_free(ctx);
+  if (spans->count)
+    *result = spanset_make_exp(spans->elems, spans->count, spans->count,
+      NORMALIZE, ORDER);
+  meos_array_destroy(spans);
+  return true;
+}
+
 /**
  * @ingroup meos_internal_geo
  * @brief Return a temporal Boolean that states whether a temporal geometric
@@ -2445,39 +2485,12 @@ Temporal *
 tpoint_linear_dwithin_geom3d(const Temporal *temp, const GSERIALIZED *gs,
   double dist)
 {
-  assert(temp); assert(gs); assert(! gserialized_is_empty(gs));
-  assert(temp->temptype == T_TGEOMPOINT); assert(dist >= 0.0);
-  assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
-  assert(MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags));
-  MeosArray *spans = meos_array_create(sizeof(Span));
-  /* Boxes farther apart than the distance answer false throughout */
-  if (tpoint_geom_box_apart(temp, gs, dist) == 0)
-  {
-    void *ctx = geom_motion3d_make(gs);
-    if (! ctx)
-    {
-      meos_array_destroy(spans);
-      meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-        "The distance in 3D to a geometry of type %s is not supported",
-        lwtype_name(gserialized_get_type(gs)));
-      return NULL;
-    }
-    if (temp->subtype == TSEQUENCE)
-      tpointseq_dwithin_geom3d((const TSequence *) temp, ctx, dist, spans);
-    else /* TSEQUENCESET */
-    {
-      const TSequenceSet *ss = (const TSequenceSet *) temp;
-      for (int i = 0; i < ss->count; i++)
-        tpointseq_dwithin_geom3d(TSEQUENCESET_SEQ_N(ss, i), ctx, dist, spans);
-    }
-    geom_motion3d_free(ctx);
-  }
-  SpanSet *ss = spans->count ? spanset_make_exp(spans->elems, spans->count,
-    spans->count, NORMALIZE, ORDER) : NULL;
+  SpanSet *ss;
+  if (! tpoint_dwithin_geom3d_periods(temp, gs, dist, &ss))
+    return NULL;
   Temporal *result = tbool_value_on_tstzspanset(temp, ss, true);
   if (ss)
     pfree(ss);
-  meos_array_destroy(spans);
   return result;
 }
 
@@ -3260,18 +3273,37 @@ tpoint_linear_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
 
   /* If "minus" restriction, compute the complement wrt time */
   if (! result_at)
-    /* Nothing intersects the geometry, so the result is the whole value. Return
-     * it in the same container the partial-minus path below produces (a
-     * continuous sequence yields a sequence set) so that minusGeometry is
-     * container-consistent with tgeo_restrict_geom whether or not the geometry
-     * is met. */
-    return (temp->subtype == TSEQUENCE) ?
-      (Temporal *) tsequence_as_tsequenceset((const TSequence *) temp) :
-      temporal_copy(temp);
+    /* Nothing meets the geometry, so the result is the whole value, in the
+     * container the complement of a part of it has, a sequence set */
+    return (Temporal *) temporal_tsequenceset(temp, LINEAR);
 
   SpanSet *ss = temporal_time(result_at);
   Temporal *result = temporal_restrict_tstzspanset(temp, ss, atfunc);
   pfree(ss); pfree(result_at);
+  return result;
+}
+
+/**
+ * @brief Return a temporal geometric point with linear interpolation
+ * restricted to a geometry, both in 3D
+ * @details The temporal point is restricted to the time at which it meets the
+ * geometry, the one at which #tpoint_linear_dwithin_geom3d is true at a
+ * distance of zero (#geom_motion3d_dwithin_periods). A geometry with an arc
+ * raises an error, as for that function
+ * @pre The arguments have the same SRID and have Z, they are planar, and the
+ * geometry is not empty. This is verified in #tgeo_restrict_geom
+ */
+Temporal *
+tpoint_linear_restrict_geom3d(const Temporal *temp, const GSERIALIZED *gs,
+  bool atfunc)
+{
+  SpanSet *ss;
+  if (! tpoint_dwithin_geom3d_periods(temp, gs, 0.0, &ss))
+    return NULL;
+  if (! ss)
+    return atfunc ? NULL : (Temporal *) temporal_tsequenceset(temp, LINEAR);
+  Temporal *result = temporal_restrict_tstzspanset(temp, ss, atfunc);
+  pfree(ss);
   return result;
 }
 
