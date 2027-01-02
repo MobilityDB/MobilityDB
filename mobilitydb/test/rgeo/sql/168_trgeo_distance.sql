@@ -438,3 +438,12 @@ SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 SELECT ST_Length(shortestLine(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(50 0),0)@2001-01-01, Pose(Point(50 0),0)@2001-01-02, Pose(Point(50 0),0)@2001-01-03), [Pose(Point(6 0),0)@2001-01-03, Pose(Point(6 0),0)@2001-01-05]}'));
 
 -------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- A vertex of a body that turns touches the point, and the body leaves it at
+-- once: the distance is 0 at that time alone
+SELECT round(tDistance(trgeometry 'Polygon((0 0,2 0,0 1,0 0));[Pose(Point(-2 7),0)@2001-01-01, Pose(Point(-2 7),-3)@2001-01-02]', geometry 'Point(-2 5)'), 6);
+SELECT tDwithin(trgeometry 'Polygon((0 0,2 0,0 1,0 0));[Pose(Point(-2 7),0)@2001-01-01, Pose(Point(-2 7),-3)@2001-01-02]', geometry 'Point(-2 5)', 0.5);
+-- An edge of the body passes parallel to the line while its corner stands
+-- opposite the end of the line: the edge faces that end afterwards
+SELECT round(tDistance(trgeometry 'Polygon((0 0,1 0,1 3,0 3,0 0));[Pose(Point(-2 -7),0)@2001-01-01, Pose(Point(-2 -7),1.5)@2001-01-02]', geometry 'LineString(-4 3,6 5)'), 6);

@@ -213,6 +213,56 @@ SELECT buffer(geometry 'Linestring(12.272387 57.059013,12.272383 57.059013,
 -- The outer side of a turn is filled by the join the style names
 SELECT ST_AsText(round(buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'join=bevel'), 6));
 SELECT ST_AsText(round(buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'join=mitre'), 6));
+-- The two strips of the line are of area 20 each and share a unit square; a
+-- bevel join adds half the square of the distance and a mitre join all of it,
+-- of which the limit 1.2 cuts a right isosceles triangle of height
+-- sqrt(2) - 1.2, and a square cap adds 2 at each end
+SELECT round(area(buffer(geometry 'Linestring(0 0,10 0,10 10)', 1,
+  'endcap=flat join=bevel'))::numeric, 6);
+SELECT round(area(buffer(geometry 'Linestring(0 0,10 0,10 10)', 1,
+  'endcap=flat join=mitre'))::numeric, 6);
+SELECT round(area(buffer(geometry 'Linestring(0 0,10 0,10 10)', 1,
+  'endcap=flat join=mitre mitre_limit=1.2'))::numeric, 6);
+SELECT round(area(buffer(geometry 'Linestring(0 0,10 0,10 10)', 1,
+  'endcap=square join=mitre'))::numeric, 6);
+-- The steps of a track recorded on a grid, shorter than the distance
+SELECT ST_AsText(round(buffer(geometry 'Linestring(0 0,1 0,1 1,2 1,2 2,3 2)', 2,
+  'endcap=flat join=mitre'), 6));
+-- A line walking a segment twice and back and running straight on
+SELECT round(area(buffer(geometry 'Linestring(0 0,1 0,2 0,3 0,2 0,3 0,3 2)', 1,
+  'endcap=flat join=bevel'))::numeric, 6);
+SELECT round(area(buffer(geometry 'Linestring(0 0,1 0,2 0,3 0,2 0,3 0,3 2)', 1,
+  'endcap=flat join=mitre'))::numeric, 6);
+-- A corner between two edges of length sqrt(29): the piece the two strips
+-- share is as large as the corner, so the area is 4 sqrt(29); and the same
+-- corner on a line crossing itself
+SELECT round(area(buffer(geometry 'Linestring(6 0,1 2,6 4)', 1,
+  'endcap=flat join=mitre'))::numeric, 6);
+SELECT round(area(buffer(geometry 'Linestring(6 0,1 2,6 4,1 0,2 5)', 1,
+  'endcap=square join=mitre'))::numeric, 6);
+-- Several lines, and the members of a collection, apart: the sum of their
+-- buffers, a disc for a point and the grown square for a polygon
+SELECT round(area(buffer(geometry
+  'Multilinestring((0 0,10 0,10 10),(20 0,30 0,30 10))', 1,
+  'endcap=flat join=bevel'))::numeric, 6);
+SELECT round((area(buffer(geometry
+  'Geometrycollection(Point(20 0),Linestring(0 0,10 0,10 10),
+  Polygon((30 0,40 0,40 10,30 10,30 0)))', 1,
+  'endcap=flat join=mitre')) - pi())::numeric, 6);
+-- A line of one point repeated is that point, its buffer a disc, beside the
+-- rectangle of the other line under square caps
+SELECT round((area(buffer(geometry 'Multilinestring((1 1,1 1),(5 5,9 5))', 1,
+  'endcap=square join=mitre')) - pi())::numeric, 6);
+-- A track whose steps along y end at the point furthest along x: a point of
+-- the offset of the last step, and the same point a distance past it
+SELECT covers(b, geometry 'Point(229388.691001 4983.68)'),
+  covers(b, geometry 'Point(229389.691001 4983.68)')
+FROM (SELECT buffer(geometry 'Linestring(229387.691 4983.68,229387.567 4983.68,
+  229387.567 4984.904,229387.567 4984.348,229387.691 4984.904,
+  229387.567 4984.904,229387.691 4984.348,229387.691 4984.904,
+  229387.815 4984.904,229387.691 4984.348,229387.815 4984.904,
+  229387.815 4984.348,229387.691 4984.348,229387.815 4984.348)', 1,
+  'join=mitre mitre_limit=1.2') AS b) t;
 -- A join or an end cap the parameters do not name is refused
 SELECT buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'join=pointy');
 SELECT buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'endcap=pointy');
