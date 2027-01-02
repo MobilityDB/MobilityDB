@@ -128,7 +128,7 @@ set_grow(const Set *set, size_t size_elem)
   size_t room = MEOS_FLAGS_GET_BYVAL(set->flags) ? 0 :
     2 * (used + DOUBLE_PAD(size_elem));
 #ifdef DEBUG_EXPAND
-  meos_error(WARNING, " Set -> %d\n", maxcount);
+  meos_error(WARNING, 0, " Set -> %d\n", maxcount);
 #endif /* DEBUG_EXPAND */
   Set *result = palloc(newpdata + room);
   memcpy(result, set, hdrsize);
