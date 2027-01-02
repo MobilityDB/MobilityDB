@@ -263,8 +263,9 @@ written +0 at the guards that refuse a NaN or an infinity, stated in
 `doc/specs/meos-finite-values.md`; none of 72 inputs and operations stores a -0), branch
 `fix/transformed-box-holds-its-region`, not on GitHub, in audit (the transform of a box holds the
 transform of its every position, by the extremes of the common projections and by a measured margin
-for the others: none of 22 million positions over 4,595 EPSG systems is outside, where the box of
-the two corners leaves out 2.2% of the side of Belgium), `fix/pointcloud-lib-failure-values`
+for the others: none of 27.9 million positions of 5,812 boxes, over the projected and geographic
+systems of EPSG, is outside, where the box of the two corners leaves out 2.2% of the side of
+Belgium), `fix/pointcloud-lib-failure-values`
 (MobilityDB #4126, merged as `eb140a5bfe`: the vendored point cloud library answers its failure
 value after an error report where it went on, the no-point dimensional WKB ending on SIGSEGV in
 `pc_patch_dimensional_compress` without it under a handler that returns; valgrind clean on the 13

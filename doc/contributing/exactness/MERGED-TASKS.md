@@ -547,4 +547,5 @@ each commit it rewrites, and the lines it is approved for.
 | `beb915e0a4` | #4494 | `docs/portable-names-of-engines` |
 | `17cf73d606` | #4505 | `fix/arc-middle-far-centre` |
 | `ad71563291` | #4507 | `meos/sql-signatures-reach-the-catalog` |
+| `c1d6c7c9fb` | #4523 | `fix/buffer-negative-curve-surfaces` |
 | `bd372bf0f2` | #4508 | `geo/buffer-line-joins` |
