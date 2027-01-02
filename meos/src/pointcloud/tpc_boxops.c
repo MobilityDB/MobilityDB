@@ -103,6 +103,10 @@ pcpoint_fill_tpcbox_spatial(const Pcpoint *pt, TPCBox *box)
   if (schema->ydim) pc_point_get_y(&pcpt, &y);
   if (hasz) pc_point_get_z(&pcpt, &z);
 
+  /* A stored 0 is read as -0 under a negative scale */
+  x = double_zero_canon(x);
+  y = double_zero_canon(y);
+  z = double_zero_canon(z);
   box->xmin = box->xmax = x;
   box->ymin = box->ymax = y;
   if (hasz) { box->zmin = box->zmax = z; }

@@ -4494,4 +4494,28 @@ SELECT pg_column_compression(temp) IS NOT NULL FROM tbl_tbool_toast;
 SELECT extent(temp) FROM tbl_tbool_toast;
 DROP TABLE tbl_tbool_toast;
 
+-- A zero is stored as 0, never as -0, whether it is read from a text or is the
+-- answer of a function of PostgreSQL or of MobilityDB, so that two equal values
+-- are one value to what reads their bytes
+SELECT tfloat '-0@2001-01-01', floatspan '[-0, 1]', floatset '{-0, 1}',
+  tbox 'TBOXFLOAT X([-0, 1])';
+SELECT tfloat(float '-0', timestamptz '2001-01-01'), span(float '-0', 1.0),
+  set(ARRAY[float '-0', 1.0]);
+SELECT tfloat '[-1@2001-01-01, 1@2001-01-02]' * float '0',
+  round(tfloat '-0.3@2001-01-01', 0);
+SELECT COUNT(DISTINCT t) FROM (VALUES (tfloat '-0@2001-01-01'),
+  (tfloat '0@2001-01-01')) v(t);
+SELECT t, COUNT(*) FROM (VALUES (tfloat '-0@2001-01-01'),
+  (tfloat '0@2001-01-01')) v(t) GROUP BY t;
+SELECT bool_and(temporal_send(t) = temporal_send(tfloat '0@2001-01-01'))
+FROM (VALUES (tfloat '-0@2001-01-01'),
+  (tfloat(float '-0', timestamptz '2001-01-01')),
+  (tfloat '-1@2001-01-01' * float '0')) v(t);
+CREATE TEMP TABLE tbl_tfloat_zero(t tfloat PRIMARY KEY);
+INSERT INTO tbl_tfloat_zero VALUES (tfloat '0@2001-01-01');
+INSERT INTO tbl_tfloat_zero VALUES (tfloat '-0@2001-01-01')
+  ON CONFLICT DO NOTHING;
+SELECT COUNT(*) FROM tbl_tfloat_zero;
+DROP TABLE tbl_tfloat_zero;
+
 -------------------------------------------------------------------------------

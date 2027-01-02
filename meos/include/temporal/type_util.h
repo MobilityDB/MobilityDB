@@ -55,6 +55,8 @@
 /* Miscellaneous functions */
 
 extern Datum datum_copy(Datum value, MeosType typid);
+extern Datum datum_zero_canon(Datum value, MeosType basetype);
+extern void datum_ptr_zero_canon(void *value, MeosType basetype);
 extern double datum_double(Datum d, MeosType type);
 extern Datum double_datum(double d, MeosType type);
 extern bytea *bstring2bytea(const uint8_t *wkb, size_t size);

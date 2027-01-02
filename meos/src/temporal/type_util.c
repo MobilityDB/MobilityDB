@@ -1144,6 +1144,42 @@ datum_sortkey_put(Datum d, MeosType type, uint8_t *out)
  *****************************************************************************/
 
 /**
+ * @brief Return a value passed by value as a MEOS value stores it, a float
+ * -0.0 as 0.0 (#double_zero_canon)
+ * @param[in] value Value
+ * @param[in] basetype Type of the value, passed by value
+ */
+Datum
+datum_zero_canon(Datum value, MeosType basetype)
+{
+  assert(basetype_byvalue(basetype));
+  return (basetype == T_FLOAT8) ?
+    Float8GetDatum(double_zero_canon(DatumGetFloat8(value))) : value;
+}
+
+/**
+ * @brief Write in place the copy of a value passed by reference as a MEOS
+ * value stores it, every coordinate -0.0 of a geometry or a pcpoint as 0.0
+ * @details The values of the other types passed by reference are written so
+ * by their own constructors. The points of a pcpatch stay as pgpointcloud
+ * stores them, compressed or not
+ * @param[in,out] value Copy of the value, which the caller owns
+ * @param[in] basetype Type of the value, passed by reference
+ */
+void
+datum_ptr_zero_canon(void *value, MeosType basetype)
+{
+  assert(value); assert(! basetype_byvalue(basetype));
+  if (geo_basetype(basetype))
+    geo_zero_canon((GSERIALIZED *) value);
+#if POINTCLOUD
+  else if (basetype == T_PCPOINT)
+    pcpoint_zero_canon((Pcpoint *) value);
+#endif
+  return;
+}
+
+/**
  * @brief Copy a Datum if it is passed by reference
  */
 Datum
