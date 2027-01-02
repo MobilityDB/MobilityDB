@@ -1297,9 +1297,7 @@ tposeseq_points(const TSequence *seq)
     const Pose *pose = DatumGetPoseP(tinstant_value_p(TSEQUENCE_INST_N(seq, i)));
     values[i] = PointerGetDatum(pose_to_point(pose));
   }
-  datumarr_sort(values, seq->count, T_GEOMETRY);
-  int count = datumarr_remove_duplicates(values, seq->count, T_GEOMETRY);
-  Set *result = set_make_exp(values, count, count, T_GEOMETRY, ORDER_NO);
+  Set *result = set_make(values, seq->count, T_GEOMETRY, ORDER);
   for (int i = 0; i < seq->count; i++)
     pfree(DatumGetPointer(values[i]));
   pfree(values);
@@ -1324,9 +1322,7 @@ tposeseqset_points(const TSequenceSet *ss)
       values[nvalues++] = PointerGetDatum(pose_to_point(pose));
     }
   }
-  datumarr_sort(values, ss->totalcount, T_GEOMETRY);
-  int count = datumarr_remove_duplicates(values, ss->totalcount, T_GEOMETRY);
-  Set *result = set_make_exp(values, count, count, T_GEOMETRY, ORDER_NO);
+  Set *result = set_make(values, ss->totalcount, T_GEOMETRY, ORDER);
   for (int i = 0; i < ss->totalcount; i++)
     pfree(DatumGetPointer(values[i]));
   pfree(values);
