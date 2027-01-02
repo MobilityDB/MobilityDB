@@ -569,3 +569,4 @@ each commit it rewrites, and the lines it is approved for.
 | `62bee3b0cc` | #4550 | `fix/erosion-touching-hole` |
 | `2b2ae6d5e3` | #4552 | `fix/buffer-mitre-erosion` |
 | `196763936a` | #4553 | `fix/ever-excluded-bounds` |
+| `99fa91de99` | #4558 | `fix/erosion-slit-hole` |
