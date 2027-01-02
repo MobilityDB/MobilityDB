@@ -83,8 +83,8 @@ static void
 check_turn(double t1, double t2, const char *name)
 {
   char msg[256];
-  Pose *start = pose_make_2d(0, 0, t1, false, 0);
-  Pose *end = pose_make_2d(2, 0, t2, false, 0);
+  Pose *start = pose_make2d(0, 0, t1, false, 0);
+  Pose *end = pose_make2d(2, 0, t2, false, 0);
   Pose *mid = posesegm_interpolate(start, end, 0.5);
   double theta = mid->data[2];
   if (t1 == t2)
@@ -149,9 +149,9 @@ main(void)
    * or in the position lie on no segment the temporal pose takes */
   Temporal *line = tpose_in("[Pose(Point(0 0), 0)@2001-01-01, "
     "Pose(Point(4 0), 1)@2001-01-03]");
-  Pose *on = pose_make_2d(2, 0, 0.5, false, 0);
-  Pose *off_angle = pose_make_2d(2, 0, 0.5 + 0x1p-30, false, 0);
-  Pose *off_position = pose_make_2d(2 + 0x1p-30, 0, 0.5, false, 0);
+  Pose *on = pose_make2d(2, 0, 0.5, false, 0);
+  Pose *off_angle = pose_make2d(2, 0, 0.5 + 0x1p-30, false, 0);
+  Pose *off_position = pose_make2d(2 + 0x1p-30, 0, 0.5, false, 0);
   Pose *p0 = tpose_start_value(line), *p1 = tpose_end_value(line);
   check(locate_at(p0, p1, on) == DAYS2 / 2,
     "the pose on the line is located at 1/2");

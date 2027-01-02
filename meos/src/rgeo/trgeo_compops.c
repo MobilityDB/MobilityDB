@@ -1031,8 +1031,8 @@ trgeometry_geo_still(const Temporal *temp, const GSERIALIZED *gs)
   bool geodetic = MEOS_FLAGS_GET_GEODETIC(temp->flags);
   int32_t srid = tspatial_srid(temp);
   Pose *id = MEOS_FLAGS_GET_Z(temp->flags) ?
-    pose_make_3d(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, geodetic, srid) :
-    pose_make_2d(0.0, 0.0, 0.0, geodetic, srid);
+    pose_make3d(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, geodetic, srid) :
+    pose_make2d(0.0, 0.0, 0.0, geodetic, srid);
   Temporal *tpose = temporal_from_base_temp(PosePGetDatum(id), T_TPOSE,
     temp);
   Temporal *result = geometry_tpose_to_trgeometry_intl(gs, tpose);

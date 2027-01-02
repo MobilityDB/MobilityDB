@@ -1444,7 +1444,7 @@ pose_tprecision_value(const Temporal *temp)
     poseseq_tprecision_accum(seq, &sx, &sy, &ssin, &scos, &td);
     if (td <= 0)
       return datum_copy(tinstant_value_p(TSEQUENCE_INST_N(seq, 0)), T_POSE);
-    return PointerGetDatum(pose_make_2d(sx / td, sy / td,
+    return PointerGetDatum(pose_make2d(sx / td, sy / td,
       atan2(ssin / td, scos / td), MEOS_FLAGS_GET_GEODETIC(p0->flags), srid));
   }
   /* TSEQUENCESET: combine the step-weighted sums over component sequences */
@@ -1458,7 +1458,7 @@ pose_tprecision_value(const Temporal *temp)
       &td);
   if (td <= 0)
     return datum_copy(tinstant_value_p(first), T_POSE);
-  return PointerGetDatum(pose_make_2d(sx / td, sy / td,
+  return PointerGetDatum(pose_make2d(sx / td, sy / td,
     atan2(ssin / td, scos / td), MEOS_FLAGS_GET_GEODETIC(pfirst->flags), srid));
 }
 #endif /* POSE */

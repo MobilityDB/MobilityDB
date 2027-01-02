@@ -97,7 +97,7 @@ int main(void)
   Interval *usec = interval_in("1 microsecond", -1);
   TimestampTz torig = timestamptz_in("2001-01-01", -1);
   GSERIALIZED *o2 = geompoint_make2d(0, 0, 0);
-  GSERIALIZED *o3 = geompoint_make3dz(0, 0, 0, 0);
+  GSERIALIZED *o3 = geompoint_make3d(0, 0, 0, 0);
   void *r;
 
   /* The bins along one dimension, past the largest integer */

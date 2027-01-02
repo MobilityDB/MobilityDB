@@ -159,6 +159,10 @@ answer it cannot give (`geom_buffer`). A temporal operation is never split
 into `tgeom_` and `tgeog_`: it is `tgeo_X`, which dispatches on the flags of
 its argument.
 
+The number of dimensions ends the word it qualifies, `2d` or `3d`, with no
+underscore and no letter of the third dimension: `geom_distance3d`,
+`tgeo_force2d`, `geompoint_make3d`, `pose_make2d`.
+
 A MEOS function answering an operation of PostGIS takes the PostGIS name
 without `ST_`, written in snake case after its class token (`geo_relate` for
 `ST_Relate`).

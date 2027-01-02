@@ -947,8 +947,8 @@ Geom_unary_union(PG_FUNCTION_ARGS)
   PG_RETURN_GSERIALIZED_P(result);
 }
 
-PGDLLEXPORT Datum Geom_makepoint(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_makepoint);
+PGDLLEXPORT Datum Geompoint_make2d(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geompoint_make2d);
 /**
  * @ingroup mobilitydb_geo_base_spatial
  * @brief Return a 2D geometry point from its coordinates and SRID
@@ -957,7 +957,7 @@ PG_FUNCTION_INFO_V1(Geom_makepoint);
  * @sqlfn makePoint()
  */
 Datum
-Geom_makepoint(PG_FUNCTION_ARGS)
+Geompoint_make2d(PG_FUNCTION_ARGS)
 {
   double x = PG_GETARG_FLOAT8(0);
   double y = PG_GETARG_FLOAT8(1);
@@ -965,23 +965,23 @@ Geom_makepoint(PG_FUNCTION_ARGS)
   PG_RETURN_GSERIALIZED_P(geompoint_make2d(srid, x, y));
 }
 
-PGDLLEXPORT Datum Geom_makepoint3dz(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_makepoint3dz);
+PGDLLEXPORT Datum Geompoint_make3d(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geompoint_make3d);
 /**
  * @ingroup mobilitydb_geo_base_spatial
- * @brief Return a 3DZ geometry point from its coordinates and SRID
+ * @brief Return a 3D geometry point from its coordinates and SRID
  * @details The arguments come in the order of the PostGIS function
- * @p ST_PointZ, which #geompoint_make3dz takes with the SRID first
+ * @p ST_PointZ, which #geompoint_make3d takes with the SRID first
  * @sqlfn makePoint()
  */
 Datum
-Geom_makepoint3dz(PG_FUNCTION_ARGS)
+Geompoint_make3d(PG_FUNCTION_ARGS)
 {
   double x = PG_GETARG_FLOAT8(0);
   double y = PG_GETARG_FLOAT8(1);
   double z = PG_GETARG_FLOAT8(2);
   int32_t srid = PG_GETARG_INT32(3);
-  PG_RETURN_GSERIALIZED_P(geompoint_make3dz(srid, x, y, z));
+  PG_RETURN_GSERIALIZED_P(geompoint_make3d(srid, x, y, z));
 }
 
 /*****************************************************************************

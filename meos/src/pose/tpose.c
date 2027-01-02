@@ -257,7 +257,7 @@ tgeompoint_tfloat_to_tposeinst(const TInstant *inst1, const TInstant *inst2)
   const GSERIALIZED *gs = DatumGetGserializedP(tinstant_value_p(inst1));
   const POINT4D *p = (const POINT4D *) GS_POINT_PTR(gs);
   double radius = DatumGetFloat8(tinstant_value_p(inst2));
-  Pose *pose = pose_make_2d(p->x, p->y, radius,
+  Pose *pose = pose_make2d(p->x, p->y, radius,
     FLAGS_GET_GEODETIC(gs->gflags), gserialized_get_srid(gs));
   if (! pose)
     return NULL;
@@ -828,7 +828,7 @@ datum_pose_force2d(Datum value)
   const Pose *pose = DatumGetPoseP(value);
   if (! MEOS_FLAGS_GET_Z(pose->flags))
     return PosePGetDatum(pose_copy(pose));
-  return PosePGetDatum(pose_make_2d(pose->data[0], pose->data[1],
+  return PosePGetDatum(pose_make2d(pose->data[0], pose->data[1],
     pose_yaw(pose), MEOS_FLAGS_GET_GEODETIC(pose->flags), pose_srid(pose)));
 }
 
