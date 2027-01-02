@@ -29,7 +29,8 @@ difference between a binding and this document is a defect of the binding.
 
 The bindings it governs are those generated from the MEOS-API catalog:
 PyMEOS and PyMEOS-CFFI, JMEOS and the Spark, Flink and Kafka layers generated
-from it, GoMEOS, MEOS.NET, MEOS.js, meos-rs, MobilityDuck and MobilityNebula.
+from it, GoMEOS, MEOS.NET, MEOS.js, MEOS.jl, meos-rs, MobilityDuck and
+MobilityNebula.
 
 ## 2. Notation
 
@@ -451,7 +452,7 @@ type:
 | Spark (MobilitySpark) | 4.0.1 | none; 4.1 has one, off by default, and 4.2 has it on | the same | 4, then 3 |
 | Flink (MobilityFlink) | 2.1.3 | none | none | 4 |
 | NebulaStream (MobilityNebula) | its main branch | none | none | 4 |
-| Python, Java, Go, .NET, JavaScript, Rust | | none in the language | none in the language | the classes of the object layer |
+| Python, Java, Go, .NET, JavaScript, Rust, Julia | | none in the language | none in the language | the classes of the object layer |
 
 Two libraries have a geography beside the engine, both over S2, and rule 5
 applies to each: the community extension `geography` of DuckDB, whose type is

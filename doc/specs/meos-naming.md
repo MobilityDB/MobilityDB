@@ -773,6 +773,7 @@ value, `<base>_to_<type>`, is the method `from<Base>` of the class it builds:
 | GoMEOS | upper camel case | `TintToTfloat` | upper camel case | `AtGeometry` | `<TypeCamel>` |
 | MEOS.NET | upper camel case | `TintToTfloat` | upper camel case | `AtGeometry` | `<TypeCamel>` |
 | MEOS.js | lower camel case | `tintToTfloat` | lower camel case | `atGeometry` | `<TypeCamel>` |
+| MEOS.jl | C name | `tint_to_tfloat` | snake case | `at_geometry` | `<TypeCamel>` |
 
 A type token inside a method name is one word, as the SQL type spells it
 (`spanset`, `tstzspan`), although the class is `SpanSet`. A function the
@@ -813,6 +814,16 @@ the catalog derives (`readableName`: `everLessThan`, `alwaysIntersects`,
 canonical method into scope brings the readable one too (Rust's prelude
 re-exports the trait that declares it). A size is the member of its
 MEOS name, hooked into the language's size protocol where one exists.
+
+The language of MEOS.jl, the binding for Julia, chooses a method from the types
+of all its arguments, and a method belongs to no class. Such a binding declares
+one function per name, with one method per MEOS function and its exact types.
+Every operation takes its operands in SQL order under its one name, whichever
+side its value is on (`contained(3, span)`, `adjacent(5, span)`), so none is
+static or reflected for its right operand. A member that takes no value of its
+class takes the class first (`from_text(TInt, text)`). A name that the standard
+library exports with another meaning stays a name of the module, which its
+import does not bring (`MEOS.length`).
 
 ### 12.3 Aggregates, enumerations, errors
 
