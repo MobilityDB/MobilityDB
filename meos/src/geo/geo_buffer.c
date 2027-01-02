@@ -9537,8 +9537,8 @@ cert_neighbours_meet(const ArrangePiece *p, const ArrangePiece *q, double wx,
       bool barc = b->etype == EDGE_LINEARC || b->etype == EDGE_POLYARC;
       if (! aarc && ! barc)
       {
-        ArrangePiece sa = {a->x1, a->y1, a->x2, a->y2, 0, 0, false};
-        ArrangePiece sb = {b->x1, b->y1, b->x2, b->y2, 0, 0, false};
+        ArrangePiece sa = {a->x1, a->y1, a->x2, a->y2, 0, 0, false, false};
+        ArrangePiece sb = {b->x1, b->y1, b->x2, b->y2, 0, 0, false, false};
         res = cert_segs_meet(&sa, &sb) ? 1 : 0;
       }
       else if (aarc != barc)
