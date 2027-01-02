@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include "liblwgeom_internal.h"
 #include "lwgeom_log.h"
 
@@ -85,28 +86,106 @@ void printLWPSURFACE(LWPSURFACE *psurf)
 
 
 
-/*
- * TODO rewrite all this stuff to be based on a truly topological model
- */
-
-struct struct_psurface_arcs
+/* An edge of a face, its lower end point first */
+typedef struct
 {
-	double ax, ay, az;
-	double bx, by, bz;
-	uint32_t cnt, face;
-};
-typedef struct struct_psurface_arcs *psurface_arcs;
+	double c[6];
+	uint32_t face;
+} surface_arc;
 
-/* We supposed that the geometry is valid
-   we could have wrong result if not */
+/* Order two edges by their end points, 0 where they are the same */
+static int
+surface_arc_cmp_ends(const surface_arc *a, const surface_arc *b)
+{
+	for (int i = 0; i < 6; i++)
+	{
+		if (a->c[i] < b->c[i]) return -1;
+		if (a->c[i] > b->c[i]) return 1;
+	}
+	return 0;
+}
+
+static int
+surface_arc_cmp(const void *pa, const void *pb)
+{
+	const surface_arc *a = (const surface_arc *) pa;
+	const surface_arc *b = (const surface_arc *) pb;
+	int cmp = surface_arc_cmp_ends(a, b);
+	return cmp ? cmp : (a->face > b->face) - (a->face < b->face);
+}
+
+/**
+ * Return true if the faces of a surface in 3D, given by the point arrays of
+ * the rings of each one, meet two by two along every edge, those of the holes
+ * of a face included. The geometry is supposed to be valid.
+ */
+static int
+surface_rings_are_closed(POINTARRAY **rings, const uint32_t *faces,
+	uint32_t nrings, uint32_t nfaces)
+{
+	size_t narcs = 0, n = 0;
+	int result = LW_FALSE;
+	surface_arc *arcs;
+
+	/* The maximum number of edges, reached when none is shared */
+	for (uint32_t i = 0; i < nrings; i++)
+		narcs += rings[i]->npoints;
+	if (! narcs) return LW_FALSE;
+
+	arcs = lwalloc(sizeof(surface_arc) * narcs);
+	for (uint32_t i = 0; i < nrings; i++)
+	{
+		for (uint32_t j = 1; j < rings[i]->npoints; j++)
+		{
+			POINT4D p, q;
+			int cmp;
+			getPoint4d_p(rings[i], j - 1, &p);
+			getPoint4d_p(rings[i], j, &q);
+			/* A face through a point that is not finite bounds nothing */
+			if (! isfinite(p.x) || ! isfinite(p.y) || ! isfinite(p.z) ||
+				! isfinite(q.x) || ! isfinite(q.y) || ! isfinite(q.z))
+				goto done;
+			cmp = p.x != q.x ? (p.x < q.x ? -1 : 1) :
+				p.y != q.y ? (p.y < q.y ? -1 : 1) :
+				p.z != q.z ? (p.z < q.z ? -1 : 1) : 0;
+			/* remove redundant points if any */
+			if (! cmp) continue;
+			if (cmp > 0)
+			{
+				POINT4D tmp = p;
+				p = q;
+				q = tmp;
+			}
+			arcs[n].c[0] = p.x; arcs[n].c[1] = p.y; arcs[n].c[2] = p.z;
+			arcs[n].c[3] = q.x; arcs[n].c[4] = q.y; arcs[n].c[5] = q.z;
+			arcs[n++].face = faces[i];
+		}
+	}
+
+	/* The surface is closed if each edge is shared by exactly 2 faces, so the
+	 * sorted edges are equal two by two, and different from one pair to the next */
+	if (! n || n % 2 || n / 2 < nfaces) goto done;
+	qsort(arcs, n, sizeof(surface_arc), surface_arc_cmp);
+	for (size_t i = 0; i < n; i += 2)
+	{
+		const surface_arc *a = &arcs[i];
+		if (surface_arc_cmp_ends(&a[0], &a[1]) || a[0].face == a[1].face)
+			goto done;
+		if (i + 2 < n && ! surface_arc_cmp_ends(&a[1], &a[2])) goto done;
+	}
+	result = LW_TRUE;
+
+done:
+	lwfree(arcs);
+	return result;
+}
+
 int lwpsurface_is_closed(const LWPSURFACE *psurface)
 {
-	uint32_t i, j, k;
-	uint32_t narcs, carc;
-	int found;
-	psurface_arcs arcs;
-	POINT4D pa, pb;
-	LWPOLY *patch;
+	uint32_t nrings = 0, n = 0;
+	POINTARRAY **rings;
+	uint32_t *faces;
+	int result;
 
 	/* If surface is not 3D, it's can't be closed */
 	if (!FLAGS_GET_Z(psurface->flags)) return 0;
@@ -114,94 +193,54 @@ int lwpsurface_is_closed(const LWPSURFACE *psurface)
 	/* If surface is less than 4 faces hard to be closed too */
 	if (psurface->ngeoms < 4) return 0;
 
-	/* Max theoretical arcs number if no one is shared ... */
-	for (i=0, narcs=0 ; i < psurface->ngeoms ; i++)
+	for (uint32_t i = 0; i < psurface->ngeoms; i++)
 	{
-		patch = (LWPOLY *) psurface->geoms[i];
-		narcs += patch->rings[0]->npoints - 1;
+		/* A face with no ring bounds nothing */
+		if (lwpoly_is_empty(psurface->geoms[i])) return 0;
+		nrings += psurface->geoms[i]->nrings;
 	}
 
-	arcs = lwalloc(sizeof(struct struct_psurface_arcs) * narcs);
-	for (i=0, carc=0; i < psurface->ngeoms ; i++)
+	rings = lwalloc(sizeof(POINTARRAY *) * nrings);
+	faces = lwalloc(sizeof(uint32_t) * nrings);
+	for (uint32_t i = 0; i < psurface->ngeoms; i++)
 	{
-
-		patch = (LWPOLY *) psurface->geoms[i];
-		for (j=0; j < patch->rings[0]->npoints - 1; j++)
+		for (uint32_t j = 0; j < psurface->geoms[i]->nrings; j++)
 		{
-
-			getPoint4d_p(patch->rings[0], j,   &pa);
-			getPoint4d_p(patch->rings[0], j+1, &pb);
-
-			/* remove redundant points if any */
-			if (pa.x == pb.x && pa.y == pb.y && pa.z == pb.z) continue;
-
-			/* Make sure to order the 'lower' point first */
-			if ( (pa.x > pb.x) ||
-			        (pa.x == pb.x && pa.y > pb.y) ||
-			        (pa.x == pb.x && pa.y == pb.y && pa.z > pb.z) )
-			{
-				pa = pb;
-				getPoint4d_p(patch->rings[0], j, &pb);
-			}
-
-			for (found=0, k=0; k < carc ; k++)
-			{
-
-				if (  ( arcs[k].ax == pa.x && arcs[k].ay == pa.y &&
-				        arcs[k].az == pa.z && arcs[k].bx == pb.x &&
-				        arcs[k].by == pb.y && arcs[k].bz == pb.z &&
-				        arcs[k].face != i) )
-				{
-					arcs[k].cnt++;
-					found = 1;
-
-					/* Look like an invalid PolyhedralSurface
-					      anyway not a closed one */
-					if (arcs[k].cnt > 2)
-					{
-						lwfree(arcs);
-						return 0;
-					}
-				}
-			}
-
-			if (!found)
-			{
-				arcs[carc].cnt=1;
-				arcs[carc].face=i;
-				arcs[carc].ax = pa.x;
-				arcs[carc].ay = pa.y;
-				arcs[carc].az = pa.z;
-				arcs[carc].bx = pb.x;
-				arcs[carc].by = pb.y;
-				arcs[carc].bz = pb.z;
-				carc++;
-
-				/* Look like an invalid PolyhedralSurface
-				      anyway not a closed one */
-				if (carc > narcs)
-				{
-					lwfree(arcs);
-					return 0;
-				}
-			}
+			rings[n] = psurface->geoms[i]->rings[j];
+			faces[n++] = i;
 		}
 	}
+	result = surface_rings_are_closed(rings, faces, nrings, psurface->ngeoms);
+	lwfree(rings);
+	lwfree(faces);
+	return result;
+}
 
-	/* A polyhedron is closed if each edge
-	       is shared by exactly 2 faces */
-	for (k=0; k < carc ; k++)
+int lwtin_is_closed(const LWTIN *tin)
+{
+	POINTARRAY **rings;
+	uint32_t *faces;
+	int result;
+
+	/* If surface is not 3D, it's can't be closed */
+	if (!FLAGS_GET_Z(tin->flags) || ! tin->ngeoms) return 0;
+
+	rings = lwalloc(sizeof(POINTARRAY *) * tin->ngeoms);
+	faces = lwalloc(sizeof(uint32_t) * tin->ngeoms);
+	for (uint32_t i = 0; i < tin->ngeoms; i++)
 	{
-		if (arcs[k].cnt != 2)
+		/* A face with no ring bounds nothing */
+		if (lwtriangle_is_empty(tin->geoms[i]))
 		{
-			lwfree(arcs);
+			lwfree(rings);
+			lwfree(faces);
 			return 0;
 		}
+		rings[i] = tin->geoms[i]->points;
+		faces[i] = i;
 	}
-	lwfree(arcs);
-
-	/* Invalid Polyhedral case */
-	if (carc < psurface->ngeoms) return 0;
-
-	return 1;
+	result = surface_rings_are_closed(rings, faces, tin->ngeoms, tin->ngeoms);
+	lwfree(rings);
+	lwfree(faces);
+	return result;
 }
