@@ -1732,8 +1732,8 @@ typedef enum
                              along it (#towerseg_meet) */
   MEET_ORIGIN           /**< The point of the circle of the centred arc p
                              furthest along -x, where the circle starts
-                             (sigma 0) or ends (sigma 1): read by the
-                             arrangement alone, before or after every other
+                             (sigma 0) or ends (sigma 1), which the
+                             arrangement reads before or after every other
                              point of the circle */
 } MeetKind;
 
