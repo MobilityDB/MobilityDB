@@ -147,8 +147,8 @@ case_tint_in_out(void)
 static void
 geo_case_pose_distance(void)
 {
-  Pose *pose1 = pose_make_2d(1, 1, 0.5, false, 0);
-  Pose *pose2 = pose_make_2d(4, 5, 0, false, 0);
+  Pose *pose1 = pose_make2d(1, 1, 0.5, false, 0);
+  Pose *pose2 = pose_make2d(4, 5, 0, false, 0);
   double dist = distance_pose_pose(pose1, pose2);
   assert(dist == 5.0);
   meos_free(pose1); meos_free(pose2);
@@ -157,7 +157,7 @@ geo_case_pose_distance(void)
 static void
 geo_case_pose_to_point(void)
 {
-  Pose *pose = pose_make_3d(1, 2, 3, 1, 0, 0, 0, false, 0);
+  Pose *pose = pose_make3d(1, 2, 3, 1, 0, 0, 0, false, 0);
   GSERIALIZED *gs = pose_to_point(pose);
   assert(gs != NULL);
   meos_free(gs); meos_free(pose);

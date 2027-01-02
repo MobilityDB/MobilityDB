@@ -437,7 +437,7 @@ posesegm_interpolate(const Pose *start, const Pose *end, double ratio)
       theta = start->data[2] + (2 * M_PI + theta_delta) * ratio;
     if (theta > M_PI)
       theta = theta - 2 * M_PI;
-    result = pose_make_2d(x, y, theta, MEOS_FLAGS_GET_GEODETIC(start->flags),
+    result = pose_make2d(x, y, theta, MEOS_FLAGS_GET_GEODETIC(start->flags),
       pose_srid(start));
   }
   else
@@ -463,7 +463,7 @@ posesegm_interpolate(const Pose *start, const Pose *end, double ratio)
     }
     /* The constructor stores the unit quaternion of the product
      * (#pose_quaternion_unit) */
-    result = pose_make_3d(x, y, z, W, X, Y, Z,
+    result = pose_make3d(x, y, z, W, X, Y, Z,
       MEOS_FLAGS_GET_GEODETIC(start->flags), pose_srid(start));
   }
   return result;
@@ -1498,7 +1498,7 @@ pose2d_split_value(const Pose *start, const Pose *end, int64 turns, int k,
     num = dyadic_wide_add(ar, num, nturn);
   v[2] = dyadic_wide_nearest_quotient(num, wn);
   dyadic_wide_arena_free(ar);
-  return pose_make_2d(v[0], v[1], v[2], MEOS_FLAGS_GET_GEODETIC(start->flags),
+  return pose_make2d(v[0], v[1], v[2], MEOS_FLAGS_GET_GEODETIC(start->flags),
     pose_srid(start));
 }
 
@@ -1754,7 +1754,7 @@ pose3d_split_run(const Pose **poses, int count, Pose **values)
       break;
     double pos[3];
     pose_split_position(start, end, k, n, 3, pos);
-    values[k - 1] = pose_make_3d(pos[0], pos[1], pos[2], q[0], q[1], q[2],
+    values[k - 1] = pose_make3d(pos[0], pos[1], pos[2], q[0], q[1], q[2],
       q[3], MEOS_FLAGS_GET_GEODETIC(start->flags), pose_srid(start));
   }
   /* The rounded values turn every segment in the direction of the run */
@@ -1956,7 +1956,7 @@ pose_quaternion_unit(double *q)
  * the same rotation, that a pose stores
  * @details The first nonzero component of (W, X, Y, Z) is made positive, so
  * that a rotation by half a turn, whose W is zero, is stored in one form as
- * every other rotation is, as #pose_make_2d stores the planar half turn -pi
+ * every other rotation is, as #pose_make2d stores the planar half turn -pi
  * as pi, and two poses holding the same rotation are equal. A zero component
  * is written as 0.0, never -0.0, so that the stored bytes, which #pose_hash
  * reads, are also those of one form
@@ -2121,7 +2121,7 @@ pose_parse(const char **str, bool end)
       return NULL;
     }
     const POINT4D *p = (const POINT4D *) GS_POINT_PTR(point);
-    result = pose_make_2d(p->x, p->y, theta, geodetic, srid);
+    result = pose_make2d(p->x, p->y, theta, geodetic, srid);
   }
   else
   {
@@ -2149,7 +2149,7 @@ pose_parse(const char **str, bool end)
       return NULL;
     }
     const POINT4D *p = (const POINT4D *) GS_POINT_PTR(point);
-    result = pose_make_3d(p->x, p->y, p->z, W, X, Y, Z, geodetic, srid);
+    result = pose_make3d(p->x, p->y, p->z, W, X, Y, Z, geodetic, srid);
   }
   pfree(point);
 
@@ -2528,7 +2528,7 @@ pose_as_hexewkb(const Pose *pose, uint8 variant, size_t *size_out)
  * @csqlfn #Pose_constructor_2d()
  */
 Pose *
-pose_make_2d(double x, double y, double theta, bool geodetic, int32 srid)
+pose_make2d(double x, double y, double theta, bool geodetic, int32 srid)
 {
   /* Ensure the validity of the arguments: finite numbers, as #cbuffer_make
    * requires of its centre and radius, since the range test of the
@@ -2604,7 +2604,7 @@ pose_make_point2d(const GSERIALIZED *gs, double theta)
  * @csqlfn #Pose_constructor_3d()
  */
 Pose *
-pose_make_3d(double x, double y, double z, double W, double X, double Y,
+pose_make3d(double x, double y, double z, double W, double X, double Y,
   double Z, bool geodetic, int32 srid)
 {
   /* Ensure the validity of the arguments: finite numbers, as #cbuffer_make
@@ -2666,7 +2666,7 @@ pose_make_point3d(const GSERIALIZED *gs, double W, double X, double Y,
    * owns those invariants. */
   const POINT4D *p = (const POINT4D *) GS_POINT_PTR(gs);
   const double *coordarr = (const double *) p;
-  return pose_make_3d(coordarr[0], coordarr[1], coordarr[2], W, X, Y, Z,
+  return pose_make3d(coordarr[0], coordarr[1], coordarr[2], W, X, Y, Z,
     FLAGS_GET_GEODETIC(gs->gflags), gserialized_get_srid(gs));
 }
 
@@ -3262,9 +3262,9 @@ pose_compose(const Pose *body, const Pose *frame)
   if (! pose_compose_values(frame->data, body->data, hasz, geodetic, result))
     return NULL;
   return hasz ?
-    pose_make_3d(result[0], result[1], result[2], result[3], result[4],
+    pose_make3d(result[0], result[1], result[2], result[3], result[4],
       result[5], result[6], geodetic, pose_srid(frame)) :
-    pose_make_2d(result[0], result[1], result[2], geodetic, pose_srid(frame));
+    pose_make2d(result[0], result[1], result[2], geodetic, pose_srid(frame));
 }
 
 /**
@@ -3299,7 +3299,7 @@ pose_inverse(const Pose *pose)
     double th = -pose->data[2], s = sin(th), c = cos(th);
     double x = -(c * pose->data[0] - s * pose->data[1]);
     double y = -(s * pose->data[0] + c * pose->data[1]);
-    return pose_make_2d(x, y, th, false, pose_srid(pose));
+    return pose_make2d(x, y, th, false, pose_srid(pose));
   }
 
   /* The inverse of a unit quaternion is its conjugate */
@@ -3308,7 +3308,7 @@ pose_inverse(const Pose *pose)
   double x, y, z;
   quaternion_rotate_vector(W, X, Y, Z, pose->data[0], pose->data[1],
     pose->data[2], &x, &y, &z);
-  return pose_make_3d(-x, -y, -z, W, X, Y, Z, false, pose_srid(pose));
+  return pose_make3d(-x, -y, -z, W, X, Y, Z, false, pose_srid(pose));
 }
 
 /*****************************************************************************
@@ -3370,9 +3370,9 @@ pose_motion(const Pose *pose, const Pose *frame)
   }
   int32_t srid = pose_srid(pose);
   if (posez || framez)
-    return pose_make_3d(result[0], result[1], result[2], result[3], result[4],
+    return pose_make3d(result[0], result[1], result[2], result[3], result[4],
       result[5], result[6], false, srid);
-  return pose_make_2d(result[0], result[1], result[2], false, srid);
+  return pose_make2d(result[0], result[1], result[2], false, srid);
 }
 
 /**
@@ -3412,8 +3412,8 @@ pose_motion_translate(double deltax, double deltay, double deltaz,
   int32_t srid)
 {
   if (deltaz == 0.0)
-    return pose_make_2d(deltax, deltay, 0.0, false, srid);
-  return pose_make_3d(deltax, deltay, deltaz, 1.0, 0.0, 0.0, 0.0, false,
+    return pose_make2d(deltax, deltay, 0.0, false, srid);
+  return pose_make3d(deltax, deltay, deltaz, 1.0, 0.0, 0.0, 0.0, false,
     srid);
 }
 
@@ -3431,7 +3431,7 @@ Pose *
 pose_motion_rotate(double angle, double x0, double y0, int32_t srid)
 {
   double s = sin(angle), c = cos(angle);
-  return pose_make_2d(x0 - (c * x0 - s * y0), y0 - (s * x0 + c * y0),
+  return pose_make2d(x0 - (c * x0 - s * y0), y0 - (s * x0 + c * y0),
     pose_angle_wrap(angle), false, srid);
 }
 
@@ -3444,7 +3444,7 @@ pose_motion_rotate(double angle, double x0, double y0, int32_t srid)
 Pose *
 pose_motion_rotate_x(double angle, int32_t srid)
 {
-  return pose_make_3d(0.0, 0.0, 0.0, cos(angle / 2.0), sin(angle / 2.0), 0.0,
+  return pose_make3d(0.0, 0.0, 0.0, cos(angle / 2.0), sin(angle / 2.0), 0.0,
     0.0, false, srid);
 }
 
@@ -3457,7 +3457,7 @@ pose_motion_rotate_x(double angle, int32_t srid)
 Pose *
 pose_motion_rotate_y(double angle, int32_t srid)
 {
-  return pose_make_3d(0.0, 0.0, 0.0, cos(angle / 2.0), 0.0, sin(angle / 2.0),
+  return pose_make3d(0.0, 0.0, 0.0, cos(angle / 2.0), 0.0, sin(angle / 2.0),
     0.0, false, srid);
 }
 
@@ -3480,7 +3480,7 @@ pose_normalize(const Pose *pose)
   if (! MEOS_FLAGS_GET_Z(pose->flags))
     return pose_copy(pose);
 
-  return pose_make_3d(pose->data[0], pose->data[1], pose->data[2],
+  return pose_make3d(pose->data[0], pose->data[1], pose->data[2],
     pose->data[3], pose->data[4], pose->data[5], pose->data[6],
     MEOS_FLAGS_GET_GEODETIC(pose->flags), pose_srid(pose));
 }
@@ -3515,12 +3515,12 @@ pose_round(const Pose *pose, int maxdd)
     double Y = float8_round(pose->data[5], maxdd);
     double Z = float8_round(pose->data[6], maxdd);
     /* Each component is rounded alone, so the rotation is normalized back
-     * to unit length (#pose_quaternion_unit), as #pose_make_3d does; a zero
-     * quaternion is left to the refusal of #pose_make_3d */
+     * to unit length (#pose_quaternion_unit), as #pose_make3d does; a zero
+     * quaternion is left to the refusal of #pose_make3d */
     double q[4] = {W, X, Y, Z};
     if (W != 0.0 || X != 0.0 || Y != 0.0 || Z != 0.0)
       pose_quaternion_unit(q);
-    result = pose_make_3d(x, y, z, q[0], q[1], q[2], q[3],
+    result = pose_make3d(x, y, z, q[0], q[1], q[2], q[3],
       MEOS_FLAGS_GET_GEODETIC(pose->flags), pose_srid(pose));
   }
   else
@@ -3528,7 +3528,7 @@ pose_round(const Pose *pose, int maxdd)
     double x = float8_round(pose->data[0], maxdd);
     double y = float8_round(pose->data[1], maxdd);
     double theta = float8_round(pose->data[2], maxdd);
-    result = pose_make_2d(x, y, theta, MEOS_FLAGS_GET_GEODETIC(pose->flags),
+    result = pose_make2d(x, y, theta, MEOS_FLAGS_GET_GEODETIC(pose->flags),
       pose_srid(pose));
   }
   return result;

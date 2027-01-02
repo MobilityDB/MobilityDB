@@ -659,7 +659,7 @@ pose_from_geopose_advanced(json_object *frame, json_object *root)
   double W, X, Y, Z;
   if (! geopose_quaternion_from_json(jq, &W, &X, &Y, &Z))
     return NULL;
-  return pose_make_3d(lon, lat, h, W, X, Y, Z, true,
+  return pose_make3d(lon, lat, h, W, X, Y, Z, true,
     GEOPOSE_GEOGRAPHIC_SRID);
 }
 
@@ -709,8 +709,8 @@ pose_from_geopose_object(json_object *root)
     if (! geopose_quaternion_from_json(jq, &W, &X, &Y, &Z))
       return NULL;
     /* The quaternion is stored as the unit quaternion and representative a
-     * pose stores (#pose_make_3d) */
-    result = pose_make_3d(lon, lat, h, W, X, Y, Z, true,
+     * pose stores (#pose_make3d) */
+    result = pose_make3d(lon, lat, h, W, X, Y, Z, true,
       GEOPOSE_GEOGRAPHIC_SRID);
   }
   else if (jyp != NULL && json_object_is_type(jyp, json_type_object))
@@ -734,7 +734,7 @@ pose_from_geopose_object(json_object *root)
     if (! have_h && pitch_deg == 0.0 && roll_deg == 0.0)
     {
       double theta_rad = GEOPOSE_DEG2RAD(yaw_deg);
-      result = pose_make_2d(lon, lat, theta_rad, true,
+      result = pose_make2d(lon, lat, theta_rad, true,
         GEOPOSE_GEOGRAPHIC_SRID);
     }
     else
@@ -743,7 +743,7 @@ pose_from_geopose_object(json_object *root)
       pose_ypr_to_quaternion(GEOPOSE_DEG2RAD(yaw_deg),
         GEOPOSE_DEG2RAD(pitch_deg), GEOPOSE_DEG2RAD(roll_deg),
         &W, &X, &Y, &Z);
-      result = pose_make_3d(lon, lat, h, W, X, Y, Z, true,
+      result = pose_make3d(lon, lat, h, W, X, Y, Z, true,
         GEOPOSE_GEOGRAPHIC_SRID);
     }
   }
@@ -1516,7 +1516,7 @@ geopose_pose_from_inner_frame(const GeoPoseAnchor *anchor, json_object *frame)
   geopose_anchor_rotation(anchor, lat_rad, lon_rad, &rw, &rx, &ry, &rz);
   pose_quaternion_mul(rw, -rx, -ry, -rz, r[0], r[1], r[2], r[3],
     &W, &X, &Y, &Z);
-  return pose_make_3d(lon, lat, h, W, X, Y, Z, true, GEOPOSE_GEOGRAPHIC_SRID);
+  return pose_make3d(lon, lat, h, W, X, Y, Z, true, GEOPOSE_GEOGRAPHIC_SRID);
 }
 
 /**
@@ -2470,7 +2470,7 @@ geopose_chain_link_pose(json_object *frame)
       "'translation' and a 4-element 'rotation'");
     return NULL;
   }
-  return pose_make_3d(t[0], t[1], t[2], r[0], r[1], r[2], r[3], false,
+  return pose_make3d(t[0], t[1], t[2], r[0], r[1], r[2], r[3], false,
     SRID_UNKNOWN);
 }
 

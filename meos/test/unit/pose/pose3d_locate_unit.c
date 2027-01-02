@@ -40,7 +40,7 @@
  * half the angle is taken, while the quaternion at the same angle to q1 but
  * rotated off the axis, and the one past the end, are not.
  * The quaternions are the doubles of (cos a, sin a cos b, sin a sin b, 0),
- * whose norm lies within the tolerance #pose_make_3d keeps a quaternion
+ * whose norm lies within the tolerance #pose_make3d keeps a quaternion
  * unchanged at, so the poses hold exactly these doubles.
  */
 
@@ -88,7 +88,7 @@ locate_at(const Pose *start, const Pose *end, const Pose *value)
 static Pose *
 pose_at(double a, double b)
 {
-  return pose_make_3d(1, 2, 3, cos(a), sin(a) * cos(b), sin(a) * sin(b), 0,
+  return pose_make3d(1, 2, 3, cos(a), sin(a) * cos(b), sin(a) * sin(b), 0,
     false, 0);
 }
 
@@ -141,10 +141,10 @@ main(void)
    * the rounding of c, so the pose at (1 0 0) lies on the segment at 1/2,
    * and the same quaternion at (0.5 0 0), a quarter of the way, does not */
   double c = sqrt(0.5);
-  Pose *h0 = pose_make_3d(0, 0, 0, 1, 0, 0, 0, false, 0);
-  Pose *h1 = pose_make_3d(2, 0, 0, 0, 1, 0, 0, false, 0);
-  Pose *hmid = pose_make_3d(1, 0, 0, c, c, 0, 0, false, 0);
-  Pose *hquarter = pose_make_3d(0.5, 0, 0, c, c, 0, 0, false, 0);
+  Pose *h0 = pose_make3d(0, 0, 0, 1, 0, 0, 0, false, 0);
+  Pose *h1 = pose_make3d(2, 0, 0, 0, 1, 0, 0, false, 0);
+  Pose *hmid = pose_make3d(1, 0, 0, c, c, 0, 0, false, 0);
+  Pose *hquarter = pose_make3d(0.5, 0, 0, c, c, 0, 0, false, 0);
   check(locate_at(h0, h1, hmid) == DAYS2 / 2, "half turn: the quaternion at "
     "half the turn lies on the segment at 1/2");
   check(locate_at(h0, h1, hquarter) < 0, "half turn: the same "
