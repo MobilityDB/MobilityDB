@@ -578,7 +578,9 @@ ensure_valid_tinstarr_gaps(TInstant **instants, int count, bool merge,
   int k = 0;
   for (int i = 1; i < count; i++)
   {
-    if (! ensure_increasing_timestamps(instants[i - 1], instants[i], merge) ||
+    if (! ensure_same_temporal_type((Temporal *) instants[i - 1],
+          (Temporal *) instants[i]) ||
+        ! ensure_increasing_timestamps(instants[i - 1], instants[i], merge) ||
         ! ensure_spatial_validity((Temporal *) instants[i - 1],
           (Temporal *) instants[i]))
     {
@@ -663,6 +665,8 @@ tsequenceset_make_gaps(TInstant **instants, int count, interpType interp,
     return NULL;
   if (! ensure_not_empty_array(count))
     return NULL;
+  for (int i = 0; i < count; i++)
+    VALIDATE_NOT_NULL(instants[i], NULL);
 #if RGEO
   /* A rigid geometry splits keeping the reference geometry of its instants,
    * when they carry it */
