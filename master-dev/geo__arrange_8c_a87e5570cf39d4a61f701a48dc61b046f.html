@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: arr_piece_middle</title>
+<title>MobilityDB: arr_stretches_join</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -218,7 +218,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a66baf16f7ad3460a4e8573bbaf0f6850.html#a66baf16f7ad3460a4e8573bbaf0f6850">arr_piece_holds_right</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_afb0e1ab9a447040b6e83dcb0feb74f80.html#afb0e1ab9a447040b6e83dcb0feb74f80">arr_piece_holds_right_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a1ca937898352709814896a939baa7d2f.html#a1ca937898352709814896a939baa7d2f">arr_piece_member</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__arrange_8c_a5ce164ce3b3cca252f71fd7bfaf02cbd.html#a5ce164ce3b3cca252f71fd7bfaf02cbd">arr_piece_middle</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ada41277cc59d669bfba1547a5883ad80.html#ada41277cc59d669bfba1547a5883ad80">arr_piece_middle</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_afbabb2d5a51a8592422792f5375651b0.html#afbabb2d5a51a8592422792f5375651b0">arr_piece_nmembers</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a3059af97aa9eb0e211bb37f1e245007f.html#a3059af97aa9eb0e211bb37f1e245007f">arr_piece_past_right</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_add3a9ec0bfd4aa82477906518911bd25.html#add3a9ec0bfd4aa82477906518911bd25">arr_piece_ray</a></td></tr>
@@ -270,6 +270,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_abfe2cdcb1c3cb3bab6ece54238cec74b.html#abfe2cdcb1c3cb3bab6ece54238cec74b">arr_stretch_set</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_af11d81a0bfdbb35f9a52d0f3db280417.html#af11d81a0bfdbb35f9a52d0f3db280417">arr_stretch_where</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a036ed72c33834070e3b0e1072ccb7194.html#a036ed72c33834070e3b0e1072ccb7194">arr_stretches_apart</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__arrange_8c_a87e5570cf39d4a61f701a48dc61b046f.html#a87e5570cf39d4a61f701a48dc61b046f">arr_stretches_join</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a70903c920f7764897206c71cb7987ded.html#a70903c920f7764897206c71cb7987ded">arr_stretches_share</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ab328b9c390feb21bd160bece375b9906.html#ab328b9c390feb21bd160bece375b9906">arr_stretches_write</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a615587d9f8327c3875abc0b6f8490899.html#a615587d9f8327c3875abc0b6f8490899">arr_suffix_hi</a></td></tr>
@@ -365,8 +366,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a5ce164ce3b3cca252f71fd7bfaf02cbd" name="a5ce164ce3b3cca252f71fd7bfaf02cbd"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a5ce164ce3b3cca252f71fd7bfaf02cbd">&#9670;&#160;</a></span>arr_piece_middle()</h2>
+<a id="a87e5570cf39d4a61f701a48dc61b046f" name="a87e5570cf39d4a61f701a48dc61b046f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a87e5570cf39d4a61f701a48dc61b046f">&#9670;&#160;</a></span>arr_stretches_join()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -375,7 +376,7 @@ $(function() {
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static bool arr_piece_middle </td>
+          <td class="memname">static bool arr_stretches_join </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structArr.html">Arr</a> *&#160;</td>
           <td class="paramname"><em>a</em>, </td>
@@ -383,20 +384,14 @@ $(function() {
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="structArrPiece.html">ArrPiece</a> *&#160;</td>
-          <td class="paramname"><em>p</em>, </td>
+          <td class="paramtype">uint32_t&#160;</td>
+          <td class="paramname"><em>i</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="structIval.html">Ival</a> *&#160;</td>
-          <td class="paramname"><em>x</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="structIval.html">Ival</a> *&#160;</td>
-          <td class="paramname"><em>y</em>&#160;</td>
+          <td class="paramtype">uint32_t&#160;</td>
+          <td class="paramname"><em>j</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -406,7 +401,7 @@ $(function() {
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">static</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
