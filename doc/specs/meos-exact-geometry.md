@@ -602,6 +602,9 @@ clockwise at least once. That holds however a grown hole meets the contracted
 exterior: inside it, around it, or crossing it. A polygon whose smallest
 enclosing circle is no larger than `r` holds no point of its erosion. The rings
 of a curve polygon are offset the same way, their arcs as arcs.
+A hole of a polygon that winds around no point, out and back along itself or one
+point repeated, is offset as the line it draws, so the buffer of that line is
+taken out.
 
 **With bevel or mitre joins the corner pieces are taken out as the strips
 are.** As a sum of loops, the curves of a polygon are the polygon walked
@@ -634,8 +637,8 @@ raise the same error, and a polygon that encloses no area answers an empty one.
 built on the older path, whose answers read the tolerances of section 3 and
 are outside this document's guarantee; the buffer of a line, of a curve, of a
 curve polygon and of any geometry holding one is declined, since no other path
-answers it exactly; the erosion with round joins of a polygon with a ring that
-encloses no area is built on the older path. So is the buffer of a lone point,
+answers it exactly; with round joins, the erosion of a polygon is built on the
+older path. So is the buffer of a lone point,
 whose disc that path writes as its whole circle, of a curve under
 a flat or a square cap ending in an arc whose radius is not told apart from
 the distance, of a curve polygon ring whose point furthest right is not told,
