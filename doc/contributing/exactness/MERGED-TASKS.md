@@ -18,7 +18,10 @@ row: its commit on master, its pull request and its branch.
 One line for each branch not yet merged, naming the branch, the word `rewrites` and the commit for
 each commit it rewrites, and the lines it is approved for.
 
-None.
+- `fix/arc-past-doubles` rewrites `e37f4d941c` and rewrites `de9bf39a43`: 5 lines of the first
+  (#4163) in `emit_arc_edge` and the comment of `arc_circle_nearest`, and 10 of the second (#4223)
+  in `arc_geometry`, all in `geo_funcs.c`, which read an arc around a circle past the largest
+  double as straight segments or as no arc.
 
 ## The merged tasks
 
