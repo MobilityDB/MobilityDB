@@ -1174,7 +1174,21 @@ SELECT contains(geography 'Point(1 1)', geography 'Point(1 1)'),
   touches(geography 'Point(1 1)', geography 'Point(1 1)'),
   contains(geography 'Point empty', geography 'Point(1 1)'),
   touches(geography 'Point empty', geography 'Point(1 1)');
+-- An arc around a circle of radius 1e300, within the doubles, its middle
+-- point beyond an end
+SELECT intersects(geometry 'Circularstring(0 0,3 0,1 1e-300)', geometry 'Point(2 0)'),
+  intersects(geometry 'Circularstring(0 0,3 0,1 1e-300)', geometry 'Point(3 0)');
 /* Errors */
+-- An arc around a circle whose radius lies past the largest double, its
+-- middle point beyond an end and between its ends
+SELECT covers(geometry 'Curvepolygon(Circularstring(-2 -1,1 0,0 3,-3 2,-2 -1))',
+  geometry 'Curvepolygon(Compoundcurve((-1.5 0,-1.5 -5e-324),
+    Circularstring(-1.5 -5e-324,0 3,-1 1),(-1 1,-1 1.0000000000000004,-1.5 0)))');
+SELECT intersects(geometry 'Circularstring(-1 0,0 1e-309,1 0)', geometry 'Point(0.5 6e-310)');
+SELECT ST_AsText(centroid(geometry 'Circularstring(-1 0,0 1e-309,1 0)'));
+-- A whole circle whose radius does
+SELECT intersects(geometry 'Circularstring(-1.7e308 -1.7e308,1.7e308 1.7e308,-1.7e308 -1.7e308)', geometry 'Point(0 0)');
+SELECT ST_AsText(centroid(geometry 'Circularstring(-1.7e308 -1.7e308,1.7e308 1.7e308,-1.7e308 -1.7e308)'));
 -- Whether a geography covers a line or a polygon needs the meeting of two
 -- great-circle arcs decided exactly
 SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Linestring(1 1,2 2)');

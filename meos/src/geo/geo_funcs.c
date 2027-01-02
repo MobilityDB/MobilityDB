@@ -619,6 +619,22 @@ arc_edge_hold(Edge *e)
 }
 
 /**
+ * @brief Ensure that the doubles state the circle of an arc
+ * @details A circle past the largest double is none they state: read as the
+ * segments of its points, an arc loses the points between it and them, and the
+ * far side of the circle where its middle point lies beyond an end
+ */
+static bool
+ensure_finite_circle(double cx, double cy, double radius)
+{
+  if (isfinite(cx) && isfinite(cy) && isfinite(radius))
+    return true;
+  meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+    "An arc around a circle beyond the range of doubles is not supported");
+  return false;
+}
+
+/**
  * @brief Add to the dynamic array in the last argument the edge obtained from
  * three consecutive points of a circular string
  * @details The three points are the start, an intermediate point, and the end
@@ -646,6 +662,8 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
     t.ext->diameter = true;
     double mx, my, radius;
     arc_circle_nearest(&t, &mx, &my, &radius);
+    if (! ensure_finite_circle(mx, my, radius))
+      return;
     double theta_a = angles ? atan2(pa->y - my, pa->x - mx) : 0.0;
     double theta_b = angles ? atan2(pb->y - my, pb->x - mx) : 0.0;
     /* The points given, as the ends of an arc are */
@@ -699,10 +717,12 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
     arc_circle_nearest(&t, &ccx, &ccy, &rad);
   }
 
+  if (! ensure_finite_circle(ccx, ccy, rad))
+    return;
+
   /* Collinear points, decided exactly by the turn, are the straight line
-   * edges they lie on, as is a triangle so flat that its centre lies past
-   * the largest double */
-  if (turn == 0 || ! isfinite(ccx) || ! isfinite(ccy) || ! isfinite(rad))
+   * edges they lie on */
+  if (turn == 0)
   {
     /* The points given, as the ends of an arc are */
     const double px[3] = {pa->x, pb->x, pc->x};
@@ -834,7 +854,11 @@ void
 edges_add_half_circles(MeosArray *edges, const POINT2D *a, const POINT2D *m)
 {
   assert(edges); assert(a); assert(m);
+  uint32_t count = edges->count;
   emit_arc_edge(a, m, a, edges, EDGE_POLYSEG, EDGE_POLYARC, false);
+  /* No edge is added where the circle is refused (#ensure_finite_circle) */
+  if (edges->count == count)
+    return;
   arc_half_own_ends((Edge *) meos_array_get_intl(edges, edges->count - 1));
   return;
 }
@@ -12682,8 +12706,7 @@ arc_circle_nearest(const Edge *e, double *cx, double *cy, double *radius)
   DyadicWideArena *ar = arena.warena;
   arcarc_centre_exact(&arena, e, &mx, &my, &wnx, &wny, &wd, &r2);
   /* A coordinate that is not finite has no exact value, and the circle no
-   * centre: answered as not finite, which #emit_arc_edge writes as the
-   * straight edges of the points */
+   * centre: answered as not finite, which #ensure_finite_circle refuses */
   if (arena.unsafe)
   {
     *cx = *cy = *radius = NAN;
@@ -41950,9 +41973,10 @@ centroid_mean(const CentroidAcc *acc, POINT4D *result)
 /**
  * @brief Return the centre and the angles an arc through three points spans
  * @details The circle is the one #arc_circle_nearest reads, each of its centre
- * and its radius within a few units in its last place. Answers false when the three points are
- * collinear, which is a straight segment rather than an arc, and where the
- * circle lies past the largest double.
+ * and its radius within a few units in its last place. Answers false when the
+ * three points are collinear, which is a straight segment rather than an arc,
+ * and raises where the circle lies past the largest double
+ * (#ensure_finite_circle).
  */
 static bool
 arc_geometry(const POINT4D *p1, const POINT4D *p2, const POINT4D *p3,
@@ -41973,8 +41997,7 @@ arc_geometry(const POINT4D *p1, const POINT4D *p2, const POINT4D *p3,
     t.ext->diameter = true;
     arc_circle_nearest(&t, cx, cy, radius);
     *sweep = 2 * M_PI;
-    return isfinite(*cx) && isfinite(*cy) && isfinite(*radius) &&
-      *radius > 0.0;
+    return ensure_finite_circle(*cx, *cy, *radius) && *radius > 0.0;
   }
   /* The arc turns counterclockwise where the three points turn left, and
    * three points on one line, both decided exactly, are a straight segment */
@@ -41984,11 +42007,7 @@ arc_geometry(const POINT4D *p1, const POINT4D *p2, const POINT4D *p3,
     return false;
   t.ext->mx = p2->x; t.ext->my = p2->y; t.ext->ex = p3->x; t.ext->ey = p3->y;
   arc_circle_nearest(&t, cx, cy, radius);
-  /* Points so nearly on one line that their centre lies past the largest
-   * double draw a circle wider than the doubles can state, its segment no
-   * area they can either */
-  if (! isfinite(*cx) || ! isfinite(*cy) || ! isfinite(*radius) ||
-      *radius == 0.0)
+  if (! ensure_finite_circle(*cx, *cy, *radius) || *radius == 0.0)
     return false;
 
   /* The angle from the radius to p1 to the one to p3, read off their cross
