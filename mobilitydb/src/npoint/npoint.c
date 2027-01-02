@@ -75,6 +75,7 @@ npoint_recv(StringInfo buf)
   Npoint *result = palloc0(sizeof(Npoint));
   result->rid = pq_getmsgint64(buf);
   result->pos = pq_getmsgfloat8(buf);
+  result->pos = double_zero_canon(result->pos);
   return result;
 }
 
@@ -102,6 +103,8 @@ nsegment_recv(StringInfo buf)
   result->rid = pq_getmsgint64(buf);
   result->pos1 = pq_getmsgfloat8(buf);
   result->pos2 = pq_getmsgfloat8(buf);
+  result->pos1 = double_zero_canon(result->pos1);
+  result->pos2 = double_zero_canon(result->pos2);
   return result;
 }
 

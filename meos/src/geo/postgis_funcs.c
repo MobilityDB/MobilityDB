@@ -140,22 +140,22 @@ gbox_make(bool hasz, bool hasm, bool geodetic, double xmin, double xmax,
 
   GBOX *result = gbox_new(lwflags(hasz, hasm, geodetic));
   /* Process X min/max */
-  result->xmin = Min(xmin, xmax);
-  result->xmax = Max(xmin, xmax);
+  result->xmin = double_zero_canon(Min(xmin, xmax));
+  result->xmax = double_zero_canon(Max(xmin, xmax));
   /* Process Y min/max */
-  result->ymin = Min(ymin, ymax);
-  result->ymax = Max(ymin, ymax);
+  result->ymin = double_zero_canon(Min(ymin, ymax));
+  result->ymax = double_zero_canon(Max(ymin, ymax));
   if (hasz)
   {
     /* Process Z min/max */
-    result->zmin = Min(zmin, zmax);
-    result->zmax = Max(zmin, zmax);
+    result->zmin = double_zero_canon(Min(zmin, zmax));
+    result->zmax = double_zero_canon(Max(zmin, zmax));
   }
   if (hasm)
   {
     /* Process M min/max */
-    result->mmin = Min(mmin, mmax);
-    result->mmax = Max(mmin, mmax);
+    result->mmin = double_zero_canon(Min(mmin, mmax));
+    result->mmax = double_zero_canon(Max(mmin, mmax));
   }
   return result;
 }
@@ -233,14 +233,14 @@ box3d_make(double xmin, double xmax, double ymin, double ymax, double zmin,
   /* Note: zero-fill is required here, just as in heap tuples */
   BOX3D *result = palloc0(sizeof(BOX3D));
   /* Process X min/max */
-  result->xmin = Min(xmin, xmax);
-  result->xmax = Max(xmin, xmax);
+  result->xmin = double_zero_canon(Min(xmin, xmax));
+  result->xmax = double_zero_canon(Max(xmin, xmax));
   /* Process Y min/max */
-  result->ymin = Min(ymin, ymax);
-  result->ymax = Max(ymin, ymax);
+  result->ymin = double_zero_canon(Min(ymin, ymax));
+  result->ymax = double_zero_canon(Max(ymin, ymax));
   /* Process Z min/max */
-  result->zmin = Min(zmin, zmax);
-  result->zmax = Max(zmin, zmax);
+  result->zmin = double_zero_canon(Min(zmin, zmax));
+  result->zmax = double_zero_canon(Max(zmin, zmax));
   /* Process SRID */
   result->srid = srid;
   return result;
@@ -9998,6 +9998,7 @@ geom_serialize(LWGEOM *lwgeom)
   if (! result)
     return NULL;
   SET_VARSIZE(result, ret_size);
+  geo_zero_canon(result);
   return result;
 }
 
@@ -10018,6 +10019,7 @@ geog_serialize(LWGEOM *lwgeom)
   /** Set geodetic **/
   FLAGS_SET_GEODETIC(result->gflags, 1);
   SET_VARSIZE(result, ret_size);
+  geo_zero_canon(result);
   return result;
 }
 

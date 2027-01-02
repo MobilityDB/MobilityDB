@@ -143,6 +143,32 @@ spans or of temporal floats. A span whose bounds are farther apart than
 and the statistics are those of the other spans, as those of a raster band are
 those of its other pixels. Its row counts as one holding a value.
 
+### 3.5 Zero has one form
+
+A double holds two zeros, `0` and `-0`, which are the same number with
+different bytes. A MEOS value holds `0` alone: every number of the first table
+is written as `0` where it is `-0`, where the number is read and where the
+result of an operation is stored. Two equal values then hold the same bytes,
+so a hash, a sort key and a comparison of bytes tell them equal as `=` does,
+and `DISTINCT`, `GROUP BY` and an index agree with it.
+
+A value prints `0`, never `-0`: `round(tfloat '-0.3@2001-01-01', 0)` is
+`0@2001-01-01`. The sign of a zero is no information a value keeps.
+
+A bare `float8` is that of PostgreSQL, a `geometry` in the extension is that of
+PostGIS, and a `pcpoint` and a `pcpatch` there are those of pgPointCloud: each
+keeps its bytes as its own type writes them. The rule holds for the copy of a
+float, a geometry or a point that a MEOS value makes, and for the geometries
+and the points MEOS builds. The points of a patch stay as pgPointCloud stores
+them, compressed or not, in a MEOS value too.
+
+The comparison, the hash and the sort key of a `pcpoint` read a zero of either
+sign as `0`, as those of a `float8` and of a geometry do, so a set of points
+contains the point it is built from whichever zero that point stores. The box
+a geometry stores beside its coordinates, the boxes `box3d` and `tpcbox`, the
+reference geometry of a `trgeometry` and the nodata value of a `raquet` hold
+`0` alone as well.
+
 ## 4. Results
 
 ### 4.1 The rule
@@ -516,6 +542,13 @@ test each of its double arguments. `meos/test/nan_input_test.c` and
 `meos/test/nan_refusal_test.c` exercise each input class of a number, and
 `meos/test/infinite_time_refusal_test.c` each one of a timestamp and a date. Corrections are
 filed as issues of the MobilityDB repository.
+
+The one form of zero is `double_zero_canon` (`meos/include/base/meos_ensure.h`),
+which the readers of a number and the functions storing a value go through:
+`datum_zero_canon` and `datum_ptr_zero_canon`
+(`meos/src/temporal/type_util.c`) for the values of a set, a span and an
+instant, and `geo_zero_canon` (`meos/src/geo/geo_funcs.c`) for a geometry.
+`meos/test/negative_zero_test.c` exercises each type.
 
 The test of an interval is `ensure_finite_interval`
 (`meos/include/temporal/temporal.h`). `tools/scripts/check_nan_guards.py` lists

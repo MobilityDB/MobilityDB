@@ -565,9 +565,10 @@ cbuffer_make_coords(int32_t srid, double x, double y, double radius)
   Cbuffer *result = palloc0(sizeof(Cbuffer));
   SET_VARSIZE(result, sizeof(Cbuffer));
   result->srid = srid;
+  radius = double_zero_canon(radius);
   result->radius = radius;
-  result->x = x;
-  result->y = y;
+  result->x = double_zero_canon(x);
+  result->y = double_zero_canon(y);
   return result;
 }
 

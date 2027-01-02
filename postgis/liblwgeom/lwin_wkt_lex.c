@@ -1201,7 +1201,8 @@ case 1:
 YY_RULE_SETUP
 {
 	LWDEBUG(5,"DOUBLE");
-	yylval->doublevalue = atof(yytext);
+	/* MEOS: -0 is read as 0, so that a ring closed by it is closed */
+	yylval->doublevalue = atof(yytext) + 0.0;
 	yyless(yyleng-1);
 	return DOUBLE_TOK;
 	}

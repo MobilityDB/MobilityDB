@@ -48,6 +48,26 @@ SELECT (SELECT count(*) FROM ordered) = 3
   AND bool_and(a.pt <= b.pt)
 FROM ordered a JOIN ordered b ON b.rn = a.rn + 1;
 
+-- A point keeps the sign of its zeros as pgPointCloud stores them, and a zero
+-- of either sign is 0 to the comparison, the hash and a set of points.
+-- The dimensions of the pcid 1 are integers, those of this one are doubles.
+INSERT INTO pointcloud_formats (pcid, srid, schema)
+SELECT 3, srid, replace(replace(schema, 'int32_t', 'double'),
+  '<pc:size>4<', '<pc:size>8<') FROM pointcloud_formats WHERE pcid = 1;
+SELECT PC_AsBinary(PC_MakePoint(3, ARRAY[float8 '-0', 1, 1])) <>
+  PC_AsBinary(PC_MakePoint(3, ARRAY[float8 '0', 1, 1])) AS bytes_differ;
+WITH v(neg, pos) AS (
+  SELECT PC_MakePoint(3, ARRAY[float8 '-0', 1, 1]),
+    PC_MakePoint(3, ARRAY[float8 '0', 1, 1])
+)
+SELECT neg = pos AS eq, cmp(neg, pos) AS cmp, set(neg) = set(pos) AS set_eq,
+  setContains(set(neg), neg) AS has_neg, setContains(set(neg), pos) AS has_pos
+FROM v;
+SELECT count(DISTINCT pt) FROM (VALUES
+  (PC_MakePoint(3, ARRAY[float8 '-0', 1, 1])),
+  (PC_MakePoint(3, ARRAY[float8 '0', 1, 1]))) AS t(pt);
+DELETE FROM pointcloud_formats WHERE pcid = 3;
+
 -------------------------------------------------------------------------------
 -- pcpatch
 -------------------------------------------------------------------------------

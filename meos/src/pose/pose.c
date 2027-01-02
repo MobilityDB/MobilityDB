@@ -1972,8 +1972,7 @@ pose_quaternion_canon(double *W, double *X, double *Y, double *Z)
   {
     if (first < 0.0)
       *q[i] = - *q[i];
-    /* Adding 0.0 writes -0.0 as 0.0 and leaves every other number as it is */
-    *q[i] += 0.0;
+    *q[i] = double_zero_canon(*q[i]);
   }
   return;
 }
@@ -1990,8 +1989,7 @@ pose_zero_canon(Pose *pose)
 {
   int count = MEOS_FLAGS_GET_Z(pose->flags) ? 7 : 3;
   for (int i = 0; i < count; i++)
-    /* Adding 0.0 writes -0.0 as 0.0 and leaves every other number as it is */
-    pose->data[i] += 0.0;
+    pose->data[i] = double_zero_canon(pose->data[i]);
   return;
 }
 
